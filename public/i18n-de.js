@@ -265,3 +265,15 @@ Object.assign(DE, { 'Setup key': 'Einrichtungsschlüssel', 'Protects a new insta
   'Wrong setup key. You find it in your hosting settings (SETUP_TOKEN).': 'Falscher Einrichtungsschlüssel. Du findest ihn in den Einstellungen deines Hostings (SETUP_TOKEN).' });
 Object.assign(DE, { 'Full backup': 'Vollständige Sicherung', ': everything in one file – to keep a safety copy or to move the platform to another computer or the cloud.': ': alles in einer Datei – als Sicherheitskopie oder für den Umzug auf einen anderen Computer bzw. in die Cloud.',
   'Export content': 'Inhalte exportieren', ': only wiki, courses, checklists, plans and tours – to copy them to another hotel.': ': nur Wiki, Kurse, Checklisten, Pläne und Touren – um sie in ein anderes Hotel zu übernehmen.' });
+
+/* new design */
+Object.assign(DE, { 'Welcome to your {0} training portal!': 'Willkommen in deinem {0} Trainingsportal!', 'Search for training, topics or guides…': 'Schulungen, Themen oder Anleitungen suchen…',
+  'My training': 'Meine Schulungen', 'Continue where you left off': 'Mach dort weiter, wo du aufgehört hast', 'Complete your tasks': 'Erledige deine Aufgaben', "Today's shift lists": 'Die Listen deiner Schicht',
+  'Track your learning': 'Behalte deinen Lernstand im Blick', 'Team overview': 'Team-Übersicht', "See your team's status": 'Stand deines Teams', 'Questions and answers': 'Fragen und Antworten',
+  'Overall progress': 'Gesamtfortschritt', 'Your training progress': 'Dein Lernfortschritt', 'View details': 'Details ansehen', 'Onboarding steps': 'Einarbeitungsschritte',
+  'Mandatory courses passed': 'Pflichtkurse bestanden', 'Competencies approved': 'Kompetenzen freigegeben', 'Qualification': 'Qualifikation', 'Next in your onboarding': 'Als Nächstes in deiner Einarbeitung',
+  'View all': 'Alle ansehen', 'Start': 'Starten', 'Quick links': 'Schnellzugriff', 'Together. Learning. Growing.': 'Gemeinsam. Lernen. Wachsen.',
+  'Upload image': 'Bild hochladen', 'Image address (e.g. /img/jufa-logo.png), an uploaded image, or an emoji / 1–2 letters.': 'Bildadresse (z. B. /img/jufa-logo.png), ein hochgeladenes Bild oder ein Emoji / 1–2 Buchstaben.',
+  'Image is too large (max. 300 KB).': 'Das Bild ist zu groß (max. 300 KB).' });
+
+Object.assign(DE, { 'For my department': 'Für meine Abteilung', 'Not passed yet': 'Noch nicht bestanden', 'Review': 'Wiederholen', 'No courses in this view': 'Keine Kurse in dieser Ansicht', 'Mandatory': 'Pflicht', 'All': 'Alle' });

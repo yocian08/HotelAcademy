@@ -69,7 +69,7 @@ const act = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.
 const LANG_NAME = { de: 'Deutsch', en: 'English' };
 const otherText = v => (v && typeof v === 'object') ? (v[OTHER()] || '') : '';
 function langBanner() {
-  return `<div class="help row between" style="margin-bottom:16px" data-notr><span>${LANG() === 'de' ? 'Du bearbeitest die <b>deutsche</b> Fassung.' : 'You are editing the <b>English</b> version.'} ${LANG() === 'de' ? 'Für Englisch unten links auf <b>EN</b> klicken – leere Felder zeigen den Text der anderen Sprache als Vorlage.' : 'For German, click <b>DE</b> at the bottom left – empty fields show the other language as a guide.'}</span></div>`;
+  return `<div class="help row between" style="margin-bottom:16px" data-notr><span>${LANG() === 'de' ? 'Du bearbeitest die <b>deutsche</b> Fassung.' : 'You are editing the <b>English</b> version.'} ${LANG() === 'de' ? 'Für Englisch oben rechts auf <b>EN</b> klicken – leere Felder zeigen den Text der anderen Sprache als Vorlage.' : 'For German, click <b>DE</b> at the top right – empty fields show the other language as a guide.'}</span></div>`;
 }
 /** Under an editor, show the other language's text (read-only) as a translation guide. */
 function showOther(host, v) {
@@ -360,7 +360,7 @@ async function renderAuth() {
   if (st.demo) {
     const s = st.settings;
     app.innerHTML = `<div class="auth"><div class="card stack" style="max-width:480px">
-      <div class="brand"><div class="logo">${esc(s.logo)}</div><div>${esc(s.hotelName)} · Demo<small>${esc(L(s.tagline))}</small></div></div>
+      <div class="brand">${logoHtml(s)}<div>${esc(s.hotelName)} · Demo<small>${esc(L(s.tagline))}</small></div></div>
       <div class="row" style="justify-content:center"><div class="tabs" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([v, l]) => `<button type="button" data-lang="${v}" class="${LANG() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <p class="muted" style="text-align:center;margin:0">${t('Try the training platform – no account needed. Read the wiki, take the exams and sign a checklist.')}</p>
       <button class="btn primary" id="d-staff" style="width:100%;justify-content:center;height:42px">${t('Try as a new employee')}</button>
@@ -401,7 +401,7 @@ async function renderAuth() {
   }
   const s = st.settings;
   app.innerHTML = `<div class="auth"><form class="card stack" id="lf">
-    <div class="brand"><div class="logo">${esc(s.logo)}</div><div>${esc(s.hotelName)}<small>${esc(L(s.tagline))}</small></div></div>
+    <div class="brand">${logoHtml(s)}<div>${esc(s.hotelName)}<small>${esc(L(s.tagline))}</small></div></div>
     <div class="row" style="justify-content:center"><div class="tabs" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([v, l]) => `<button type="button" data-lang="${v}" class="${LANG() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <label class="f"><span>Username</span><input type="text" id="l-user" autocomplete="username"></label>
     <label class="f"><span>Password</span><input type="password" id="l-pass" autocomplete="current-password"></label>
@@ -412,8 +412,19 @@ async function renderAuth() {
   $('#lf').onsubmit = act(async e => { e.preventDefault(); const r = await POST('/api/login', { username: $('#l-user').value, password: $('#l-pass').value }); setToken(r.token); boot(); });
 }
 
+/** Logo: an image address (/img/…, https://…, data:…) or an emoji / letters. */
+const isImgLogo = v => /^(\/|https?:|data:image)/.test(String(v || ''));
+const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}">` : `<div class="${cls}">${esc(s.logo || '🏨')}</div>`;
 function applyTheme(s) {
-  if (s.accent) document.documentElement.style.setProperty('--accent', s.accent);
+  if (s.accent) {
+    const root = document.documentElement.style, h = s.accent.replace('#', '');
+    root.setProperty('--accent', s.accent);
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+    // dark text on light brand colours (e.g. JUFA yellow), white text on dark ones
+    if (h.length === 6) root.setProperty('--on-accent', 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? '#1c1c1c' : '#ffffff');
+  }
+  const fav = document.querySelector('link[rel=icon]');
+  if (fav && isImgLogo(s.logo)) fav.href = s.logo;
   document.title = s.hotelName ? s.hotelName + ' · HotelHub' : 'HotelHub';
 }
 
@@ -485,18 +496,20 @@ function renderShell() {
   const item = n => `<a href="#/${n.id}" data-nav="${n.id}" data-tour="nav-${n.id}"><span class="ico">${navIcon(n.id)}</span>${esc(n.label)}</a>`;
   $('#app').innerHTML = `<div class="shell">
     <aside class="side" id="side">
-      <div class="brand"><div class="logo">${esc(s.logo)}</div><div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div></div>
+      <a class="brand side-brand ${isImgLogo(s.logo) ? 'has-img' : ''}" href="#/home">${logoHtml(s)}${isImgLogo(s.logo) ? '' : `<div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div>`}</a>
       ${navSections(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && navAllowed(n)), item)}
       ${(adm => adm.length ? `<details class="nav-manage" id="nav-manage" ${localStorage.getItem('hh-manage') === '0' && !adm.some(n => n.id === currentRoute()[0]) ? '' : 'open'}><summary class="nav-label">${t('Manage')}</summary>${navSections(adm, item, true)}</details>` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
-      <div class="side-foot">
-        <div class="avatar">${initials(S.me.name)}</div>
-        <div class="who"><b>${esc(S.me.name)}</b><span class="muted small">${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</span></div>
-        <button class="btn ghost sm" id="lang-btn" data-notr title="Deutsch / English">${LANG() === 'de' ? 'EN' : 'DE'}</button>
-        ${m.tours ? '<button class="btn ghost sm" id="help-btn" title="Show the guided tour for this page">?</button>' : ''}
-        <button class="btn ghost sm" id="acct-btn" title="Account">⋯</button>
-      </div>
     </aside>
-    <div class="main">${IS_DEMO ? `<div class="demo-bar" data-notr>${t('Demo – test environment. All entries are deleted automatically.')} <a href="javascript:void 0" id="demo-exit">${t('End demo')}</a></div>` : ''}<div class="mobile-bar"><button class="btn ghost sm" id="menu-btn">☰</button><b>${esc(s.hotelName)}</b></div><div id="page"></div></div>
+    <div class="main">${IS_DEMO ? `<div class="demo-bar" data-notr>${t('Demo – test environment. All entries are deleted automatically.')} <a href="javascript:void 0" id="demo-exit">${t('End demo')}</a></div>` : ''}
+      <header class="topbar">
+        <button class="btn ghost sm menu-btn" id="menu-btn" aria-label="Menu">☰</button><b class="top-hotel">${esc(s.hotelName)}</b>
+        <div class="top-right">
+          <span class="top-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-10-5 4-2-6-2 6-5-4z"/></svg>${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</span>
+          <button class="top-user" id="acct-btn" title="Account"><span class="avatar">${initials(S.me.name)}</span><span class="top-name">${esc(S.me.name)}</span><span class="caret">▾</span></button>
+          <button class="btn ghost sm top-btn" id="lang-btn" data-notr title="Deutsch / English">${LANG() === 'de' ? 'EN' : 'DE'}</button>
+          ${m.tours ? '<button class="btn ghost sm top-btn" id="help-btn" title="Show the guided tour for this page">?</button>' : ''}
+        </div>
+      </header><div id="page"></div></div>
   </div>`;
   $('#menu-btn').onclick = () => $('#side').classList.toggle('open');
   $('#nav-manage') && ($('#nav-manage').ontoggle = e => localStorage.setItem('hh-manage', e.target.open ? '1' : '0'));

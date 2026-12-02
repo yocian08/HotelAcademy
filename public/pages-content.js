@@ -5,14 +5,52 @@ route('home', async page => {
   const d = await GET('/api/home');
   const m = S.settings.modules;
   const ob = d.onboarding;
+  const me = can('progress.view') && m.learning ? await GET('/api/academy/person/me').catch(() => null) : null;
+  const q = me?.qualification;
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  page.innerHTML = `<div class="page">
-    <div class="page-head" data-tour="home-head"><div><h1>${greet}, ${esc(S.me.name.split(' ')[0])}</h1><p>${esc(L(S.settings.tagline))}</p></div></div>
-    ${ob && m.onboarding && ob.done < ob.total ? `<div class="card" data-tour="home-onboarding" style="margin-bottom:14px">
-      <div class="card-head"><div><h3>${esc(L(ob.name))}</h3><p class="muted small" style="margin:4px 0 0">${esc(L(S.settings.welcome))}</p></div><a class="btn primary" href="#/onboarding">Continue</a></div>
-      ${progressBar(pct(ob.done, ob.total))}<p class="muted small" style="margin:6px 0 0">${t('{0} of {1} steps done', ob.done, ob.total)}</p></div>` : ''}
-    <div class="grid c2">
+  const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const tile = (href, icon, title, sub, main) => `<a class="tile ${main ? 'main' : ''}" href="${href}"><span class="tile-ico">${navIcon(icon)}</span><span class="tile-txt"><b>${esc(t(title))}</b><span>${esc(t(sub))}</span></span><span class="tile-go">${arrow}</span></a>`;
+  const tiles = [
+    ob && m.onboarding ? tile('#/onboarding', 'learning', 'My onboarding', 'Continue where you left off', true) : m.learning && can('training.view', 'content.edit') ? tile('#/learning', 'learning', 'My training', 'Continue where you left off', true) : '',
+    m.learning && can('daily.view', 'daily.manage') ? tile('#/daily', 'daily', 'Daily tasks', 'Complete your tasks') : m.checklists && can('checklists.use') ? tile('#/checklists', 'checklists', 'Checklists', "Today's shift lists") : '',
+    me ? tile('#/progress', 'stats', 'My progress', 'Track your learning') : '',
+    can('dashboard.view') ? tile('#/stats', 'people', 'Team overview', "See your team's status") : can('threads.view') && m.threads ? tile('#/threads', 'threads', 'Threads', 'Questions and answers') : '',
+  ].filter(Boolean);
+  // progress ring: onboarding plan first, otherwise the qualification
+  const ringPct = ob && ob.total ? pct(ob.done, ob.total) : q ? q.pct : null;
+  const ring = p => `<div class="ring" style="--p:${p}"><div><b>${p}%</b><span>${t('Overall progress')}</span></div></div>`;
+  const stat = (icon, label, val) => `<div class="pstat"><span class="pstat-ico">${navIcon(icon)}</span><span>${esc(t(label))}</span><b>${val}</b></div>`;
+  const next = ob ? ob.steps.filter(s => !s.done).slice(0, 3) : [];
+  const stepIco = { wiki: 'wiki', course: 'learning', checklist: 'checklists', task: 'onboarding' };
+  const quick = [['wiki', 'Wiki', m.wiki && can('wiki.view')], ['practice', 'Practice screen', m.learning && can('practice.use')], ['live', 'Live Shiji', m.learning && S.settings.shijiUrl && can('live.view')], ['checklists', 'Checklists', m.checklists && can('checklists.use')], ['threads', 'Threads', m.threads && can('threads.view')], ['reports', 'Reports', can('reports.view')]].filter(x => x[2]);
+  page.innerHTML = `<div class="page home">
+    <section class="hero" data-tour="home-head">
+      <div class="hero-txt">
+        <p class="hero-greet">${greet}, ${esc(S.me.name.split(' ')[0])}</p>
+        <h1>${t('Welcome to your {0} training portal!', esc(S.settings.hotelName))}</h1>
+        <p class="hero-sub">${esc(L(S.settings.tagline))}</p>
+        <span class="hero-swoosh"></span>
+        ${m.wiki && can('wiki.view') ? `<form class="hero-search" id="hs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg><input type="search" id="hq" placeholder="${esc(t('Search for training, topics or guides…'))}"></form>` : ''}
+      </div>
+      <div class="hero-img"></div>
+    </section>
+    ${tiles.length ? `<div class="tiles">${tiles.join('')}</div>` : ''}
+    ${ringPct != null || next.length ? `<div class="home-row">
+      ${ringPct != null ? `<div class="card home-card" data-tour="home-onboarding"><div class="card-head"><h2 class="hc-title"><span class="hc-ico">${navIcon('stats')}</span>${t('Your training progress')}</h2><a class="more" href="#/${ob ? 'onboarding' : 'progress'}">${t('View details')} →</a></div>
+        <div class="prog-wrap">${ring(ringPct)}<div class="pstats">
+          ${ob ? stat('onboarding', 'Onboarding steps', ob.done + ' / ' + ob.total) : ''}
+          ${q ? stat('learning', 'Mandatory courses passed', q.coursesDone + ' / ' + q.coursesTotal) : ''}
+          ${q && q.compsTotal ? stat('competencies', 'Competencies approved', q.compsDone + ' / ' + q.compsTotal) : ''}
+          ${q ? `<div class="pstat goal"><span>${t('Qualification')}</span><b>${q.pct}%</b></div>${progressBar(q.pct, q.status === 'approved')}` : ''}
+        </div></div></div>` : ''}
+      ${next.length ? `<div class="card home-card"><div class="card-head"><h2 class="hc-title"><span class="hc-ico">${navIcon('onboarding')}</span>${t('Next in your onboarding')}</h2><a class="more" href="#/onboarding">${t('View all')} →</a></div>
+        <div class="next-list">${next.map(s => `<div class="next"><span class="next-ico">${navIcon(stepIco[s.type])}</span><div class="grow"><span class="pill accent">${t('Day {0}', s.day)}</span><b>${esc(stepTitle(s))}</b></div><a class="btn primary sm" href="${s.link || '#/onboarding'}">${t('Start')} →</a></div>`).join('')}</div></div>` : ''}
+    </div>` : ''}
+    ${quick.length ? `<div class="home-row quick-row"><div class="card home-card"><h2 class="hc-title" style="margin-bottom:12px"><span class="hc-ico">${navIcon('live')}</span>${t('Quick links')}</h2>
+      <div class="quick">${quick.map(([id, label]) => `<a href="#/${id}">${navIcon(id)}<span>${esc(t(label))}</span></a>`).join('')}</div></div>
+      <div class="promo"><b>${t('Together. Learning. Growing.')}</b><span>${esc(L(S.settings.welcome))}</span></div></div>` : ''}
+    <div class="grid c2" style="margin-top:18px">
       ${m.wiki && d.mustRead.length ? `<div class="card"><div class="card-head"><h3>Please read</h3><span class="pill warn">${d.mustRead.length}</span></div>
         <div class="list">${d.mustRead.map(w => `<a class="li" href="#/wiki/${w.id}"><div class="grow t">${esc(L(w.title))}</div><span class="muted">→</span></a>`).join('')}</div></div>` : ''}
       ${m.checklists && can('checklists.use') ? `<div class="card" data-tour="home-checklists"><div class="card-head"><h3>Today's checklists</h3><a class="btn ghost sm" href="#/checklists">All</a></div>
@@ -22,6 +60,7 @@ route('home', async page => {
       ${m.checklists && d.recentSubmissions ? `<div class="card"><div class="card-head"><h3>Recently signed off</h3><a class="btn ghost sm" href="#/history">History</a></div>
         ${d.recentSubmissions.length ? `<div class="list">${d.recentSubmissions.map(s => `<a class="li" href="${fileUrl(`/api/submissions/${s.id}/pdf`)}" target="_blank"><div class="grow"><div class="t">${esc(s.title)}</div><div class="s">${esc(s.userName)} · ${fmtDate(s.date)}${s.shift ? ' · ' + esc(s.shift) : ''}</div></div><span class="pill">PDF</span></a>`).join('')}</div>` : '<p class="muted">Nothing signed off yet.</p>'}</div>` : ''}
     </div></div>`;
+  $('#hs') && ($('#hs').onsubmit = e => { e.preventDefault(); const v = $('#hq').value.trim(); location.hash = '#/wiki' + (v ? '?q=' + encodeURIComponent(v) : ''); });
 });
 
 /* ---------------- MY ONBOARDING ---------------- */
@@ -111,6 +150,8 @@ route('wiki', async (page, pid, sub) => {
   };
   let timer;
   $('#wq').oninput = e => { q = e.target.value; clearTimeout(timer); timer = setTimeout(act(search), 180); };
+  const q0 = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
+  if (q0) { q = q0; $('#wq').value = q0; act(search)(); }
   draw();
 });
 
@@ -215,18 +256,30 @@ route('learning', async (page, cid, a, b) => {
   const courses = await GET('/api/courses');
   const mine = c => !c.departments.length || c.departments.includes(S.me.department);
   const sorted = [...courses.filter(mine), ...courses.filter(c => !mine(c))];
+  // cover colour + icon per course, picked from words in the title
+  const COVERS = [['#fde68a', '#fbc71e'], ['#fef3c7', '#f5d76e'], ['#fde2b3', '#f6b443'], ['#fff1b8', '#e9c46a'], ['#fae8c8', '#f2c14e']];
+  const coverIcon = c => { const x = (L(c.title) + ' ' + Lonly(c.title)).toLowerCase();
+    return /shiji|pms|system|daylight/.test(x) ? 'practice' : /dsgvo|gdpr|recht|law|compliance|daten/.test(x) ? 'groups' : /brand|feuer|fire|safety|sicherheit|erste hilfe/.test(x) ? 'competencies' : /jahres|annual|unterweisung/.test(x) ? 'history' : /checkin|check-in|rezeption|front|reception/.test(x) ? 'home' : /nacht|night|abschluss|audit/.test(x) ? 'daily' : /leitung|manag|führung/.test(x) ? 'people' : 'learning'; };
+  let filter = sessionStorage.getItem('hh-train-f') || 'all';
+  const FILTERS = [['all', 'All'], ['mandatory', 'Mandatory'], ['mine', 'For my department'], ['open', 'Not passed yet']];
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>Training</h1><p>Short courses with an exam at the end. Pass the exam to complete a course.</p></div>
       ${isEditor() ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
-    ${sorted.length ? `<div class="grid c3">${sorted.map(c => {
-      const prog = c.passed ? 100 : pct(c.lessonsDone, c.lessonCount + (c.questionCount ? 1 : 0));
-      return `<a class="card link" href="#/learning/${c.id}">
-        <div class="row between" style="margin-bottom:10px">${c.passed ? '<span class="pill ok">✓ Passed</span>' : c.best !== null ? `<span class="pill warn">${t('Best {0}%', c.best)}</span>` : '<span class="pill">Not started</span>'}${!c.published ? '<span class="pill bad">Draft</span>' : ''}${c.mandatory ? '<span class="pill accent">Mandatory</span>' : ''}${c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : `<span class="pill">${t('Valid until {0}', fmtDate(e.toISOString()))}</span>`; })() : ''}</div>
-        <h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
-        <div class="row" style="margin:12px 0 8px">${c.departments.map(d => `<span class="pill accent">${esc(d)}</span>`).join('') || '<span class="pill accent">Everyone</span>'}<span class="muted small">${t('{0} lessons · {1} questions', c.lessonCount, c.questionCount)}</span></div>
-        ${progressBar(prog, c.passed)}</a>`;
-    }).join('')}</div>` : emptyState('No courses yet', isEditor() ? 'Build your first course: lessons + an exam.' : 'Your manager hasn’t published any courses yet.', isEditor() ? '<a class="btn primary" href="#/learning/new">Create a course</a>' : '')}
+    ${sorted.length ? `<div class="tabs" id="tf" style="margin-bottom:16px">${FILTERS.map(([v, l]) => `<button data-f="${v}" class="${filter === v ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div><div id="tlist"></div>` : emptyState('No courses yet', isEditor() ? 'Build your first course: lessons + an exam.' : 'Your manager hasn’t published any courses yet.', isEditor() ? '<a class="btn primary" href="#/learning/new">Create a course</a>' : '')}
   </div>`;
+  const draw = () => {
+    const list = sorted.filter(c => filter === 'all' || (filter === 'mandatory' ? c.mandatory : filter === 'mine' ? mine(c) && c.departments.length : !c.passed));
+    $('#tlist').innerHTML = list.length ? `<div class="grid c3">${list.map((c, i) => {
+      const prog = c.passed ? 100 : pct(c.lessonsDone, c.lessonCount + (c.questionCount ? 1 : 0));
+      const [c1, c2] = COVERS[i % COVERS.length];
+      return `<a class="card link course-card" href="#/learning/${c.id}">
+        <div class="course-cover" style="--cv1:${c1};--cv2:${c2}">${navIcon(coverIcon(c))}<div class="pills">${c.passed ? '<span class="pill ok">✓ Passed</span>' : c.best !== null ? `<span class="pill warn">${t('Best {0}%', c.best)}</span>` : ''}${!c.published ? '<span class="pill bad">Draft</span>' : ''}${c.mandatory ? '<span class="pill accent">Mandatory</span>' : ''}${c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : `<span class="pill">${t('Valid until {0}', fmtDate(e.toISOString()))}</span>`; })() : ''}</div></div>
+        <div class="course-body"><h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
+        <div class="muted small" style="margin-top:10px">${c.departments.length ? esc(c.departments.join(', ')) + ' · ' : ''}${t('{0} lessons · {1} questions', c.lessonCount, c.questionCount)}</div>
+        <div class="course-foot">${progressBar(prog, c.passed)}<span class="go">${t(c.passed ? 'Review' : prog ? 'Continue' : 'Start')} →</span></div></div></a>`;
+    }).join('')}</div>` : emptyState(t('No courses in this view'), '');
+  };
+  if ($('#tf')) { $$('#tf [data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; sessionStorage.setItem('hh-train-f', filter); $$('#tf [data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); }); draw(); }
 });
 
 async function courseView(page, cid, lid) {

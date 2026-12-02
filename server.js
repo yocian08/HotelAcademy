@@ -23,6 +23,12 @@ app.use((req, res, next) => {
 });
 // ---------- website embedding & demo sandbox ----------
 const ORIGIN_RE = /^https?:\/\/[a-z0-9.-]+(:\d+)?$/i;
+// One-time design update: JUFA installs still on the old letter logo get the real logo and JUFA yellow.
+if (main.data.settings && !main.data.settings.themeV) {
+  const s = main.data.settings;
+  if (/jufa/i.test(s.hotelName || '') && (!s.logo || s.logo.length <= 2)) { s.logo = '/img/jufa-logo.png'; s.accent = '#fbc71e'; }
+  s.themeV = 2; main.save();
+}
 const embedCfg = () => main.data.settings?.embed || { demo: false, origins: [], resetHours: 24 };
 app.use((req, res, next) => {
   const cfg = embedCfg();
@@ -333,7 +339,8 @@ app.post('/api/me/password', auth(), (req, res) => {
 app.put('/api/settings', auth('settings.manage'), (req, res) => {
   if (req.isDemo) return bad(res, 'Not allowed', 403);
   const s = db().settings, b = req.body || {};
-  for (const k of ['hotelName', 'accent', 'logo']) if (k in b) s[k] = str(b[k], 2000);
+  for (const k of ['hotelName', 'accent']) if (k in b) s[k] = str(b[k], 2000);
+  if ('logo' in b) s.logo = str(b.logo, 450000);
   for (const k of ['tagline', 'welcome']) if (k in b) s[k] = tx(b[k], 2000);
   if (LANGS.includes(b.defaultLang)) s.defaultLang = b.defaultLang;
   for (const k of ['departments', 'shifts', 'wikiCategories', 'threadCategories'])

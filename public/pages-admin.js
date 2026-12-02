@@ -208,8 +208,8 @@ route('settings', async page => {
     <div class="card stack"><h2>Your hotel</h2>
       <div class="form-grid"><label class="f"><span>Hotel name</span><input type="text" id="hn" value="${esc(s.hotelName)}"></label>
       <label class="f"><span>Tagline</span><input type="text" id="tg" value="${esc(Lonly(s.tagline))}" data-other="${esc(otherText(s.tagline))}"></label></div>
-      <div class="row" style="gap:20px"><label class="f"><span>Logo (emoji or 1–2 letters)</span><input type="text" id="lg" value="${esc(s.logo)}" maxlength="4" style="width:90px"></label>
-      <label class="f"><span>Brand colour</span><div class="row"><input type="color" id="ac" value="${esc(s.accent)}"><div class="row" id="presets">${['#4f46e5', '#0f766e', '#b45309', '#be123c', '#1d4ed8', '#18181b', '#7c3aed', '#15803d'].map(c => `<button type="button" data-c="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;background:${c};cursor:pointer"></button>`).join('')}</div></div></label></div>
+      <div class="row" style="gap:20px"><label class="f" style="flex:1;min-width:260px"><span>Logo</span><div class="row"><span class="logo-prev" id="lg-prev">${logoHtml(s)}</span><input type="text" id="lg" value="${esc(s.logo)}" style="flex:1;min-width:160px"><label class="btn sm" style="cursor:pointer"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" id="lg-file" hidden>${t('Upload image')}</label></div><small>${t('Image address (e.g. /img/jufa-logo.png), an uploaded image, or an emoji / 1–2 letters.')}</small></label>
+      <label class="f"><span>Brand colour</span><div class="row"><input type="color" id="ac" value="${esc(s.accent)}"><div class="row" id="presets">${['#fbc71e', '#4f46e5', '#0f766e', '#b45309', '#be123c', '#1d4ed8', '#18181b', '#7c3aed', '#15803d'].map(c => `<button type="button" data-c="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;background:${c};cursor:pointer"></button>`).join('')}</div></div></label></div>
       <label class="f"><span>Shiji test system (address)</span><input type="text" id="sj" value="${esc(s.shijiUrl || '')}" placeholder="https://…"><small>Shown under “Live Shiji” so staff can practise in the real test system. Leave empty to hide the page.</small></label>
       <label class="f"><span>Welcome message for new starters</span><textarea id="wm" rows="3" placeholder="${esc(otherText(s.welcome))}">${esc(Lonly(s.welcome))}</textarea></label>
       <label class="f"><span>Default language</span><select id="dl" style="width:auto">${opts([['de', 'Deutsch'], ['en', 'English']], s.defaultLang || 'en')}</select><small>For new staff until they switch with the DE/EN button. Texts like tagline and welcome are saved in the language you are using now.</small></label></div>
@@ -245,6 +245,10 @@ route('settings', async page => {
   const sync = () => areas.forEach(a => { if (a._chips) a.categories = a._chips.value; });
   $('#wa-add').onclick = () => { sync(); areas.push({ name: '', categories: [] }); drawAreas(); };
   drawAreas();
+  const lgPrev = () => { $('#lg-prev').innerHTML = logoHtml({ ...s, logo: $('#lg').value }); };
+  $('#lg').oninput = lgPrev;
+  $('#lg-file').onchange = e => { const file = e.target.files[0]; if (!file) return; if (file.size > 300 * 1024) return toast(t('Image is too large (max. 300 KB).'), true);
+    const r = new FileReader(); r.onload = () => { $('#lg').value = r.result; lgPrev(); }; r.readAsDataURL(file); };
   $('#save').onclick = act(async () => {
     sync();
     const modules = {}; $$('[data-mod]').forEach(x => modules[x.dataset.mod] = x.checked);
