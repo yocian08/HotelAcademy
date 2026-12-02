@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "jufatest", "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "process.env.PORT='3100';process.env.DATA_DIR='C:/Users/yocia/AppData/Local/Temp/claude/03d5eeec9231bbcc/532380c4-08f5-4efb-b58f-34b99cfd09f7/scratchpad/testdata';require('./server.js')"],
+      "port": 3100, "autoPort": false }
+  ]
+}

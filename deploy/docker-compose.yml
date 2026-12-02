@@ -1,0 +1,28 @@
+# Own server (e.g. Hetzner Cloud, Falkenstein/Nuremberg): HotelHub + Caddy (automatic HTTPS).
+# Usage on the server:  cd deploy && cp .env.example .env && nano .env && docker compose up -d --build
+services:
+  hotelhub:
+    build: ..
+    restart: unless-stopped
+    environment:
+      - DATA_DIR=/data
+      - TRUST_PROXY=1
+      - SETUP_TOKEN=${SETUP_TOKEN}
+    volumes:
+      - hotelhub-data:/data
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - hotelhub
+volumes:
+  hotelhub-data:
+  caddy-data:

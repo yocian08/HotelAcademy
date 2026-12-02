@@ -1,0 +1,21 @@
+# Render blueprint: https://render.com → New → Blueprint → pick this repository.
+# Frankfurt region (EU, GDPR) with a persistent disk for the data.
+services:
+  - type: web
+    name: hotelhub
+    runtime: docker
+    region: frankfurt
+    plan: starter            # a persistent disk needs a paid plan
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SETUP_TOKEN     # needed to set up or restore the first time – see "Environment" in Render
+        generateValue: true
+    disk:
+      name: hotelhub-data
+      mountPath: /var/data
+      sizeGB: 1

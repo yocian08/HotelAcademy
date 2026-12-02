@@ -1,0 +1,9 @@
+# dependencies
+node_modules/
+# your hotel's data – staff, results, signatures: never put this on GitHub
+data/
+# secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+*.log

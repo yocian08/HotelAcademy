@@ -1,0 +1,3 @@
+Fotos und Screenshots fuer die Schulung hier ablegen.
+Dateinamen: siehe Wiki-Seite "Fotos fuer die Schulung (was noch fehlt)" oder FOTOS-BENOETIGT.md.
+Danach: Einstellungen -> Vorlagen -> JUFA Hotels -> Vorlage laden.

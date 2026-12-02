@@ -1,0 +1,565 @@
+/* Core: API, router, layout and shared UI helpers. */
+const S = { me: null, settings: null, toursSeen: [], usersCache: null };
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Permission groups: every person is in one group; the group decides what they may do.
+// can('perm') or can('a', 'b') = has at least one of them.
+const can = (...ps) => !!(S.me && S.me.perms && ps.some(p => S.me.perms.includes(p)));
+const isTrainer = () => can('daily.manage');
+const isEditor = () => can('content.edit');
+const isAdmin = () => can('settings.manage');
+const isQualifier = () => can('qualification.approve');
+// group id → display name (filled from the server at start and on language change)
+const ROLE_NAMES = {};
+function refreshGroupNames() { for (const k of Object.keys(ROLE_NAMES)) delete ROLE_NAMES[k]; for (const g of S.groups || []) ROLE_NAMES[g.id] = L(g.name); }
+const initials = n => String(n || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+const LOCALE = () => LANG() === 'de' ? 'de-AT' : 'en-GB';
+const fmtDate = d => d ? new Date(d.length === 10 ? d + 'T12:00' : d).toLocaleDateString(LOCALE(), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fmtTime = d => d ? new Date(d).toLocaleString(LOCALE(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+const ago = d => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  const de = LANG() === 'de';
+  if (s < 60) return de ? 'gerade eben' : 'just now';
+  if (s < 3600) return de ? `vor ${Math.floor(s / 60)} Min.` : Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return de ? `vor ${Math.floor(s / 3600)} Std.` : Math.floor(s / 3600) + 'h ago';
+  if (s < 86400 * 7) return de ? `vor ${Math.floor(s / 86400)} Tg.` : Math.floor(s / 86400) + 'd ago';
+  return fmtDate(d);
+};
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const deepCopy = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- base path, sign-in token ---------- */
+// The public demo lives under /demo/ with its own separate data.
+const BASE = location.pathname.startsWith('/demo') ? '/demo' : '';
+const IS_DEMO = BASE === '/demo';
+const EMBEDDED = window.top !== window;
+const TOKEN_KEY = 'hh_token' + BASE;
+const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
+const setToken = tok => { try { tok ? localStorage.setItem(TOKEN_KEY, tok) : localStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ } };
+/** URL for links to files (PDFs, exports). Adds the sign-in token so it also works inside an embedded frame. */
+function fileUrl(p) {
+  const tok = getToken();
+  return BASE + p + (tok ? (p.includes('?') ? '&' : '?') + 'access=' + tok : '');
+}
+
+async function api(method, url, body) {
+  const headers = body ? { 'Content-Type': 'application/json' } : {};
+  if (getToken()) headers.Authorization = 'Bearer ' + getToken();
+  const r = await fetch(url.startsWith('/api') ? BASE + url : url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && !url.includes('/login')) { setToken(''); S.me = null; renderAuth(); throw new Error('Please sign in'); }
+  if (!r.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+const GET = u => api('GET', u), POST = (u, b = {}) => api('POST', u, b), PUT = (u, b) => api('PUT', u, b), DEL = u => api('DELETE', u);
+
+function toast(msg, bad = false) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (bad ? ' bad' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+// Wrap async UI actions: shows errors as a toast.
+const act = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+
+/* ---------- language helpers for editors ---------- */
+const LANG_NAME = { de: 'Deutsch', en: 'English' };
+const otherText = v => (v && typeof v === 'object') ? (v[OTHER()] || '') : '';
+function langBanner() {
+  return `<div class="help row between" style="margin-bottom:16px" data-notr><span>${LANG() === 'de' ? 'Du bearbeitest die <b>deutsche</b> Fassung.' : 'You are editing the <b>English</b> version.'} ${LANG() === 'de' ? 'Für Englisch unten links auf <b>EN</b> klicken – leere Felder zeigen den Text der anderen Sprache als Vorlage.' : 'For German, click <b>DE</b> at the bottom left – empty fields show the other language as a guide.'}</span></div>`;
+}
+/** Under an editor, show the other language's text (read-only) as a translation guide. */
+function showOther(host, v) {
+  const o = otherText(v);
+  if (!o) return;
+  const d = document.createElement('details');
+  d.style.marginTop = '6px';
+  d.setAttribute('data-notr', '');
+  d.innerHTML = `<summary class="muted small" style="cursor:pointer">${LANG() === 'de' ? 'Englische Fassung anzeigen' : 'Show German version'}</summary><pre style="white-space:pre-wrap;font-size:12px;background:#fafafa;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:240px;overflow:auto">${esc(o)}</pre>`;
+  host.appendChild(d);
+}
+/** Inline markdown (bold, italic, code) for one-line texts such as checklist items. */
+const mdInline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)_(.+?)_(?=\s|$)/g, '$1<i>$2</i>').replace(/`(.+?)`/g, '<code>$1</code>');
+// Empty inputs show the other language as placeholder
+document.addEventListener('focusin', e => { const el = e.target; if (el.dataset && el.dataset.other && !el.value) el.placeholder = el.dataset.other; });
+
+/* ---------- small interactive widgets inside wiki pages and checklists ---------- */
+// In a wiki page or lesson write: <div data-widget="freiplatz"></div>
+function mountWidgets(root) {
+  $$('[data-widget="freiplatz"]', root).forEach(freiplatzCalc);
+}
+/** Free place calculator: accommodation share and meals, per person and night, and the Way B totals. */
+function freiplatzCalc(host) {
+  const P = { b: 9.5, l: 12, d: 14, q: 7.5 };
+  host.innerHTML = `<div class="card stack calc">
+    <h3>${t('Free place calculator')}</h3>
+    <p class="muted small" style="margin:0">${t('School prices per person: breakfast 9.50, lunch 12.00, dinner 14.00, packed lunch 7.50 EUR.')}</p>
+    <div class="row" style="gap:16px"><label class="f"><span>${t('Package price per person and night (EUR)')}</span><input type="number" data-c="p" step="0.01" value="52.30" style="width:130px"></label>
+      <label class="f"><span>${t('Nights')}</span><input type="number" data-c="n" min="1" value="2" style="width:90px"></label></div>
+    <div class="row" style="gap:14px"><span class="muted small">${t('Meals included:')}</span>
+      <label class="toggle"><input type="checkbox" data-m="b" checked> ${t('Breakfast')}</label><label class="toggle"><input type="checkbox" data-m="l"> ${t('Lunch')}</label>
+      <label class="toggle"><input type="checkbox" data-m="d" checked> ${t('Dinner')}</label><label class="toggle"><input type="checkbox" data-m="q"> ${t('Packed lunch')}</label></div>
+    <div class="calc-out" data-out></div></div>`;
+  const eur = x => (LANG() === 'de' ? x.toFixed(2).replace('.', ',') + ' €' : '€' + x.toFixed(2));
+  const run = () => {
+    const meals = $$('[data-m]', host).filter(c => c.checked).reduce((n, c) => n + P[c.dataset.m], 0);
+    const price = parseFloat($('[data-c="p"]', host).value) || 0, nights = Math.max(1, parseInt($('[data-c="n"]', host).value) || 1);
+    const acc = price - meals, out = $('[data-out]', host);
+    out.className = 'calc-out ' + (acc < 0 ? 'bad' : 'ok');
+    out.innerHTML = acc < 0 ? esc(t('The meals are more than the package price. Check the package.')) :
+      `<div><b>${t('Accommodation')}:</b> −${eur(acc)} ${t('per person and night')} <span class="muted">(${t('code 100-112 school, 100-111 group')})</span><br>${t('Way B total for {0} night(s)', nights)}: <b>−${eur(acc * nights)}</b></div>
+       <div style="margin-top:6px"><b>${t('Meals')}:</b> −${eur(meals)} ${t('per person and night')} <span class="muted">(${t('code 200-119')})</span><br>${t('Way B total for {0} night(s)', nights)}: <b>−${eur(meals * nights)}</b></div>`;
+  };
+  host.addEventListener('input', run);
+  host.addEventListener('change', run);
+  run();
+}
+
+/* ---------- search highlighting (ignores umlauts and case) ---------- */
+const foldText = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 's');
+/** Escape text and wrap the search words in <mark>. */
+function highlight(text, words) {
+  text = String(text || '');
+  if (!words || !words.length) return esc(text);
+  // fold character by character so positions stay aligned with the original text
+  const f = [...text].map(ch => foldText(ch)[0] || ch).join('');
+  const ws = words.map(foldText).filter(Boolean);
+  const marks = new Array(text.length).fill(false);
+  for (const w of ws) { let i = f.indexOf(w); while (i >= 0) { for (let k = i; k < i + w.length; k++) marks[k] = true; i = f.indexOf(w, i + w.length); } }
+  let out = '', open = false;
+  [...text].forEach((ch, k) => { if (marks[k] && !open) { out += '<mark>'; open = true; } if (!marks[k] && open) { out += '</mark>'; open = false; } out += esc(ch); });
+  return out + (open ? '</mark>' : '');
+}
+/** Opened from a search result (#/…?q=words&h=section): highlight the words and scroll to the matching passage. */
+function jumpToHit(root) {
+  const qs = new URLSearchParams(location.hash.split('?')[1] || '');
+  const q = qs.get('q'), h = qs.get('h');
+  if (!q || !root) return;
+  markWords(root, q.split(/\s+/).filter(w => w.length >= 2));
+  const marks = $$('mark', root);
+  let target = marks[0];
+  if (h) {
+    const head = [...root.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(x => foldText(x.textContent.trim()) === foldText(h.trim()));
+    if (head) target = marks.find(m => head.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING) || head;
+  }
+  if (target) setTimeout(() => { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.classList.add('hit-flash'); }, 80);
+}
+/** Highlight words inside rendered HTML (text nodes only). Returns the number of matches. */
+function markWords(root, words) {
+  if (!root || !words.length) return 0;
+  let n = 0;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const html = highlight(node.nodeValue, words);
+    if (!html.includes('<mark>')) continue;
+    n += (html.match(/<mark>/g) || []).length;
+    const span = document.createElement('span');
+    span.innerHTML = html;
+    node.replaceWith(...span.childNodes);
+  }
+  return n;
+}
+
+/* ---------- markdown ---------- */
+function md(src) {
+  const html = marked.parse(String(src || ''), { gfm: true, breaks: true });
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  tpl.content.querySelectorAll('script,style,iframe,object,embed,form,input,link,meta').forEach(n => n.remove());
+  tpl.content.querySelectorAll('*').forEach(n => {
+    for (const a of [...n.attributes]) {
+      if (a.name.startsWith('on') || a.name === 'style') n.removeAttribute(a.name);
+      if ((a.name === 'href' || a.name === 'src') && /^\s*(javascript|data|vbscript):/i.test(a.value) && !/^data:image\//i.test(a.value)) n.removeAttribute(a.name);
+    }
+    if (n.tagName === 'A' && /^https?:/.test(n.getAttribute('href') || '')) { n.target = '_blank'; n.rel = 'noopener'; }
+    // uploaded files are protected: add the sign-in token so they also load inside an embedded frame
+    for (const a of ['src', 'href']) { const v = n.getAttribute(a); if (v && v.startsWith('/api/files/')) n.setAttribute(a, fileUrl(v)); }
+    if (n.tagName === 'VIDEO') { n.setAttribute('controls', ''); n.setAttribute('preload', 'metadata'); }
+    if (n.tagName === 'A' && (n.getAttribute('href') || '').includes('/api/files/')) n.target = '_blank';
+  });
+  return tpl.innerHTML;
+}
+
+/** Pick a file and upload it (photos, screenshots, videos, PDFs). Resolves to { url, kind, name } or null. */
+function uploadFile() {
+  return new Promise(resolve => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*,video/mp4,video/webm,video/quicktime,application/pdf';
+    inp.onchange = act(async () => {
+      const file = inp.files[0];
+      if (!file) return resolve(null);
+      if (file.size > 200 * 1024 * 1024) throw new Error(t('The file is too big (max. 200 MB)'));
+      toast(t('Uploading…'));
+      const headers = { 'X-Filename': encodeURIComponent(file.name).slice(0, 200), 'Content-Type': 'application/octet-stream' };
+      if (getToken()) headers.Authorization = 'Bearer ' + getToken();
+      const r = await fetch(BASE + '/api/files', { method: 'POST', headers, body: file });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'Upload failed');
+      data.name = file.name;
+      toast(t('Uploaded'));
+      resolve(data);
+    });
+    inp.click();
+  });
+}
+
+/** Markdown editor with a beginner-friendly toolbar and live preview. */
+function mdEditor(host, value, { rows = 16, preview = true } = {}) {
+  host.innerHTML = `
+    <div class="${preview ? 'split' : ''}">
+      <div><div class="md-toolbar">
+        <button type="button" data-w="**|**" title="Bold"><b>B</b></button>
+        <button type="button" data-w="_|_" title="Italic"><i>I</i></button>
+        <button type="button" data-l="## " title="Heading">H</button>
+        <button type="button" data-l="- " title="Bullet list">• List</button>
+        <button type="button" data-l="1. " title="Numbered list">1. List</button>
+        <button type="button" data-l="> " title="Tip box">Tip</button>
+        <button type="button" data-w="[|](https://)" title="Link">Link</button>
+        <button type="button" data-img title="Image from URL">Image</button>
+        ${can('files.upload', 'content.edit') ? '<button type="button" data-up title="Upload a photo, screenshot, video or PDF">Upload</button>' : ''}
+      </div><textarea class="code" rows="${rows}">${esc(value)}</textarea></div>
+      ${preview ? '<div class="preview md"></div>' : ''}
+    </div>`;
+  const ta = $('textarea', host), pv = $('.preview', host);
+  const upd = () => pv && (pv.innerHTML = md(ta.value) || '<p class="muted">Preview appears here…</p>');
+  ta.addEventListener('input', upd); upd();
+  $$('.md-toolbar button', host).forEach(b => b.onclick = () => {
+    const [s, e] = [ta.selectionStart, ta.selectionEnd], sel = ta.value.slice(s, e);
+    let ins;
+    if (b.dataset.w) { const [a, z] = b.dataset.w.split('|'); ins = a + (sel || 'text') + z; }
+    else if (b.dataset.l) { ins = (sel || 'text').split('\n').map(l => b.dataset.l + l).join('\n'); if (s > 0 && ta.value[s - 1] !== '\n') ins = '\n' + ins; }
+    else if (b.dataset.up !== undefined) {
+      uploadFile().then(f => {
+        if (!f) return;
+        const snip = f.kind === 'image' ? `![${f.name}](${f.url})` : f.kind === 'video' ? `\n<video src="${f.url}" controls></video>\n` : `[${f.name}](${f.url})`;
+        ta.setRangeText(snip, s, e, 'end'); ta.focus(); upd();
+      });
+      return;
+    }
+    else { const url = prompt(t('Paste the image address (URL):')); if (!url) return; ins = `![image](${url})`; }
+    ta.setRangeText(ins, s, e, 'end'); ta.focus(); upd();
+  });
+  return { get value() { return ta.value; } };
+}
+
+/* ---------- small widgets ---------- */
+function modal(title, bodyHtml, { wide = false, actions = [{ label: 'Close' }] } = {}) {
+  return new Promise(resolve => {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.innerHTML = `<div class="modal ${wide ? 'wide' : ''}"><div class="modal-h"><h2>${esc(title)}</h2><button class="btn ghost sm" data-x>✕</button></div>
+      <div class="modal-b">${bodyHtml}</div>
+      <div class="modal-f">${actions.map((a, i) => `<button class="btn ${a.primary ? 'primary' : ''} ${a.danger ? 'danger' : ''}" data-i="${i}">${esc(a.label)}</button>`).join('')}</div></div>`;
+    document.body.appendChild(back);
+    const close = v => { back.remove(); resolve(v); };
+    back.addEventListener('mousedown', e => { if (e.target === back) close(null); });
+    $('[data-x]', back).onclick = () => close(null);
+    $$('[data-i]', back).forEach(b => b.onclick = async () => {
+      const a = actions[+b.dataset.i];
+      if (a.onClick) { try { b.disabled = true; const r = await a.onClick(back); if (r === false) { b.disabled = false; return; } close(r ?? true); } catch (e) { b.disabled = false; toast(e.message, true); } }
+      else close(a.value ?? (a.primary ? true : null));
+    });
+    setTimeout(() => $('input[type=text],input[type=password],textarea,select', back)?.focus(), 30);
+    modal.last = back; // callers can read this right after modal() to wire up widgets inside
+  });
+}
+const confirmBox = (title, text, label = 'Delete') => modal(title, `<p>${esc(text)}</p>`, { actions: [{ label: 'Cancel' }, { label, primary: true, danger: true }] });
+
+function tagEditor(host, values, placeholder = 'Type and press Enter') {
+  let list = [...values];
+  const draw = () => {
+    host.innerHTML = `<div class="tag-edit">${list.map((v, i) => `<span class="tg">${esc(v)}<button type="button" data-i="${i}" title="Remove">×</button></span>`).join('')}<input type="text" placeholder="${esc(placeholder)}"></div>`;
+    $$('button', host).forEach(b => b.onclick = () => { list.splice(+b.dataset.i, 1); draw(); });
+    const inp = $('input', host);
+    inp.onkeydown = e => {
+      if ((e.key === 'Enter' || e.key === ',') && inp.value.trim()) { e.preventDefault(); list.push(inp.value.trim()); draw(); $('input', host).focus(); }
+      if (e.key === 'Backspace' && !inp.value && list.length) { list.pop(); draw(); $('input', host).focus(); }
+    };
+    inp.onblur = () => { if (inp.value.trim()) { list.push(inp.value.trim()); draw(); } };
+  };
+  draw();
+  return { get value() { return list; } };
+}
+function chipSelect(host, options, selected, { single = false } = {}) {
+  let sel = new Set(selected);
+  const draw = () => {
+    host.innerHTML = `<div class="chips">${options.map(o => `<button type="button" class="chip ${sel.has(o) ? 'on' : ''}">${esc(o)}</button>`).join('')}</div>`;
+    $$('.chip', host).forEach((b, i) => b.onclick = () => {
+      const o = options[i];
+      if (single) sel = new Set(sel.has(o) ? [] : [o]); else sel.has(o) ? sel.delete(o) : sel.add(o);
+      draw();
+    });
+  };
+  draw();
+  return { get value() { return [...sel]; } };
+}
+const opts = (list, cur, empty) => (empty !== undefined ? `<option value="">${esc(empty)}</option>` : '') + list.map(o => {
+  const [v, l] = Array.isArray(o) ? o : [o, o];
+  return `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+}).join('');
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const progressBar = (p, ok) => `<div class="bar ${ok ? 'ok' : ''}"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div>`;
+const emptyState = (title, text, btn = '') => `<div class="empty"><b>${esc(title)}</b>${esc(text)}${btn ? `<div style="margin-top:14px">${btn}</div>` : ''}</div>`;
+
+/** Signature pad. Returns { isEmpty(), toDataURL(), clear() } */
+function signaturePad(host) {
+  host.innerHTML = `<div class="sig-wrap"><canvas></canvas><div class="hint"></div></div>
+    <div class="row between" style="margin-top:6px"><span class="muted small">Sign with your finger, stylus or mouse</span><button type="button" class="btn ghost sm" data-clear>Clear</button></div>`;
+  const cv = $('canvas', host), ctx = cv.getContext('2d');
+  let empty = true, drawing = false, last = null;
+  const size = () => {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    ctx.scale(dpr, dpr); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.2;
+  };
+  requestAnimationFrame(size);
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', e => { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.arc(last.x, last.y, 1, 0, 7); ctx.fillStyle = '#111827'; ctx.fill(); empty = false; });
+  cv.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    last = p; empty = false;
+  });
+  const stop = () => { drawing = false; };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+  $('[data-clear]', host).onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); empty = true; };
+  return { isEmpty: () => empty, toDataURL: () => cv.toDataURL('image/png') };
+}
+
+/** Read an image file, shrink it so the upload stays small, return a JPEG data URL. */
+function readImage(file, max = 1800) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => reject(new Error('That file is not an image'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* ---------- auth screens ---------- */
+async function renderAuth() {
+  const st = await GET('/api/status');
+  S.settings = st.settings || { defaultLang: 'de' };
+  if (localStorage.getItem('hh-lang')) S.settings.defaultLang = localStorage.getItem('hh-lang');
+  applyTheme(st.settings || {});
+  const app = $('#app');
+  if (st.demo) {
+    const s = st.settings;
+    app.innerHTML = `<div class="auth"><div class="card stack" style="max-width:480px">
+      <div class="brand"><div class="logo">${esc(s.logo)}</div><div>${esc(s.hotelName)} · Demo<small>${esc(L(s.tagline))}</small></div></div>
+      <div class="row" style="justify-content:center"><div class="tabs" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([v, l]) => `<button type="button" data-lang="${v}" class="${LANG() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <p class="muted" style="text-align:center;margin:0">${t('Try the training platform – no account needed. Read the wiki, take the exams and sign a checklist.')}</p>
+      <button class="btn primary" id="d-staff" style="width:100%;justify-content:center;height:42px">${t('Try as a new employee')}</button>
+      <button class="btn" id="d-trainer" style="width:100%;justify-content:center;height:42px">${t('Try as a trainer (statistics, editing)')}</button>
+      <p class="muted small" style="text-align:center;margin:0">${t('Test environment with sample content only. Everything you enter is deleted automatically every {0} hours. Please do not enter real guest or personal data.', st.resetHours)}</p>
+    </div></div>`;
+    $$('[data-lang]').forEach(b => b.onclick = () => { localStorage.setItem('hh-lang', b.dataset.lang); renderAuth(); });
+    const go = as => act(async () => { const r = await POST('/api/demo/start', { as, lang: LANG() }); setToken(r.token); location.hash = ''; boot(); });
+    $('#d-staff').onclick = go('staff');
+    $('#d-trainer').onclick = go('trainer');
+    return;
+  }
+  if (!st.setup) {
+    app.innerHTML = `<div class="auth"><div class="card stack">
+      <div class="brand"><div class="logo">🏨</div><div>Welcome to HotelHub<small>Let's set up your hotel – takes 1 minute</small></div></div>
+      ${st.setupKey ? `<label class="f"><span>${t('Setup key')}</span><input type="password" id="s-key" autocomplete="off"><small>${t('Protects a new installation. You find it in your hosting settings (SETUP_TOKEN).')}</small></label>` : ''}
+      <label class="f"><span>Hotel name</span><input type="text" id="s-hotel" placeholder="e.g. Grand Harbour Hotel"></label>
+      <label class="f"><span>Your name</span><input type="text" id="s-name" placeholder="e.g. Maria Lopez"></label>
+      <div class="form-grid"><label class="f"><span>Username</span><input type="text" id="s-user" autocomplete="username"></label>
+      <label class="f"><span>Password</span><input type="password" id="s-pass" autocomplete="new-password"><small>At least 6 characters</small></label></div>
+      <div class="form-grid"><label class="f"><span>Language</span><select id="s-lang">${opts([['de', 'Deutsch'], ['en', 'English']], LANG())}</select></label>
+      <label class="f"><span>Start with</span><select id="s-tpl">${opts(st.templates.map(x => [x.id, L(x.name)]), 'jufa')}<option value="">${t('Empty')}</option></select></label></div>
+      <button class="btn primary" id="s-go" style="width:100%;justify-content:center">Create my hotel</button>
+      <p class="muted small" style="text-align:center;margin:0">${t('Moving from another computer?')} <label style="cursor:pointer;text-decoration:underline"><input type="file" accept=".json" id="s-restore" hidden>${t('Restore a full backup')}</label></p></div></div>`;
+    $('#s-restore').onchange = act(async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const backup = JSON.parse(await f.text());
+      await POST('/api/backup/restore', { backup, setupKey: $('#s-key')?.value || '' });
+      toast(t('Backup restored – please sign in.')); renderAuth();
+    });
+    $('#s-lang').onchange = e => { localStorage.setItem('hh-lang', e.target.value); renderAuth(); };
+    $('#s-go').onclick = act(async () => {
+      const r = await POST('/api/setup', { hotelName: $('#s-hotel').value, name: $('#s-name').value, username: $('#s-user').value, password: $('#s-pass').value, template: $('#s-tpl').value, lang: $('#s-lang').value, setupKey: $('#s-key')?.value || '' });
+      setToken(r.token);
+      boot();
+    });
+    return;
+  }
+  const s = st.settings;
+  app.innerHTML = `<div class="auth"><form class="card stack" id="lf">
+    <div class="brand"><div class="logo">${esc(s.logo)}</div><div>${esc(s.hotelName)}<small>${esc(L(s.tagline))}</small></div></div>
+    <div class="row" style="justify-content:center"><div class="tabs" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([v, l]) => `<button type="button" data-lang="${v}" class="${LANG() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <label class="f"><span>Username</span><input type="text" id="l-user" autocomplete="username"></label>
+    <label class="f"><span>Password</span><input type="password" id="l-pass" autocomplete="current-password"></label>
+    <button class="btn primary" style="width:100%;justify-content:center">Sign in</button>
+    <p class="muted small" style="text-align:center;margin:0">Forgot your password? Ask your manager to reset it.</p></form></div>`;
+  $$('[data-lang]').forEach(b => b.onclick = () => { localStorage.setItem('hh-lang', b.dataset.lang); renderAuth(); });
+  $('#l-user').focus();
+  $('#lf').onsubmit = act(async e => { e.preventDefault(); const r = await POST('/api/login', { username: $('#l-user').value, password: $('#l-pass').value }); setToken(r.token); boot(); });
+}
+
+function applyTheme(s) {
+  if (s.accent) document.documentElement.style.setProperty('--accent', s.accent);
+  document.title = s.hotelName ? s.hotelName + ' · HotelHub' : 'HotelHub';
+}
+
+/* ---------- layout & router ---------- */
+// Menu in sections: "me" first, then learning, shift work and exchange. sec = section label ('' = no label).
+const NAV = [
+  { id: 'home', label: 'Home', mod: null, sec: '' },
+  { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: '' },
+  { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: '' },
+  { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: '' },
+  { id: 'wiki', label: 'Wiki', mod: 'wiki', perm: ['wiki.view'], sec: 'Learn' },
+  { id: 'learning', label: 'Training', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
+  { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
+  { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
+  { id: 'checklists', label: 'Checklists', mod: 'checklists', perm: ['checklists.use', 'content.edit'], sec: 'Shift' },
+  { id: 'history', label: 'Shift history', mod: 'checklists', perm: ['history.view'], sec: 'Shift' },
+  { id: 'threads', label: 'Threads', mod: 'threads', perm: ['threads.view'], sec: 'Shift' },
+];
+// Manage area, folded into three groups
+const NAV_ADMIN = [
+  { id: 'stats', label: 'Training dashboard', perm: ['dashboard.view'], sec: 'Insights' },
+  { id: 'reports', label: 'Reports', perm: ['reports.view'], sec: 'Insights' },
+  { id: 'audit', label: 'Audit log', perm: ['audit.view'], sec: 'Insights' },
+  { id: 'people', label: 'People', perm: ['people.view', 'people.manage'], sec: 'Team' },
+  { id: 'competencies', label: 'Competencies', mod: 'learning', perm: ['competencies.signoff', 'people.view'], sec: 'Team' },
+  { id: 'groups', label: 'Permission groups', perm: ['settings.manage'], sec: 'Team' },
+  { id: 'paths', label: 'Onboarding plans', mod: 'onboarding', perm: ['content.edit'], sec: 'Setup' },
+  { id: 'tours', label: 'Guided tours', mod: 'tours', perm: ['content.edit'], sec: 'Setup' },
+  { id: 'settings', label: 'Settings', perm: ['settings.manage'], sec: 'Setup' },
+];
+/** Render nav items grouped by their sec label. */
+function navSections(items, item, sub = false) {
+  const secs = [...new Set(items.map(n => n.sec || ''))];
+  return secs.map(sec => { const its = items.filter(n => (n.sec || '') === sec); return its.length
+    ? `${sec ? `<div class="${sub ? 'nav-sub' : 'nav-label'}">${esc(t(sec))}</div>` : ''}<nav class="nav">${its.map(item).join('')}</nav>` : ''; }).join('');
+}
+const navAllowed = n => !n.perm || can(...n.perm);
+/** Simple line icons for the menu (no emojis). */
+const NAV_ICONS = {
+ "home": "M3 11l9-8 9 8M5 10v10h14V10",
+ "onboarding": "M5 21V4h11l-2 4 2 4H5",
+ "wiki": "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16",
+ "learning": "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5",
+ "practice": "M4 4h16v12H4zM9 20h6M12 16v4M9 8l5 2-5 2z",
+ "live": "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+ "checklists": "M9 11l2 2 4-4M4 4h16v16H4z",
+ "history": "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+ "threads": "M4 5h16v11H8l-4 4z",
+ "progress": "M3 17l6-6 4 4 8-8M15 7h6v6",
+ "daily": "M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4",
+ "stats": "M4 20V10M10 20V4M16 20v-7M2 20h20",
+ "competencies": "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8",
+ "reports": "M12 3v12M7 10l5 5 5-5M4 21h16",
+ "people": "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5",
+ "paths": "M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
+ "tours": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
+ "audit": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5",
+ "groups": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
+ "settings": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4"
+};
+const navIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICONS[id] || NAV_ICONS.home}"/></svg>`;
+const ROUTES = {};
+// pages a group may not open show a friendly message instead of an error
+const ROUTE_PERMS = Object.fromEntries([...NAV, ...NAV_ADMIN].filter(n => n.perm).map(n => [n.id, n.perm]));
+const route = (name, fn) => { ROUTES[name] = fn; };
+
+function renderShell() {
+  const s = S.settings, m = s.modules;
+  const item = n => `<a href="#/${n.id}" data-nav="${n.id}" data-tour="nav-${n.id}"><span class="ico">${navIcon(n.id)}</span>${esc(n.label)}</a>`;
+  $('#app').innerHTML = `<div class="shell">
+    <aside class="side" id="side">
+      <div class="brand"><div class="logo">${esc(s.logo)}</div><div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div></div>
+      ${navSections(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && navAllowed(n)), item)}
+      ${(adm => adm.length ? `<details class="nav-manage" id="nav-manage" ${localStorage.getItem('hh-manage') === '0' && !adm.some(n => n.id === currentRoute()[0]) ? '' : 'open'}><summary class="nav-label">${t('Manage')}</summary>${navSections(adm, item, true)}</details>` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
+      <div class="side-foot">
+        <div class="avatar">${initials(S.me.name)}</div>
+        <div class="who"><b>${esc(S.me.name)}</b><span class="muted small">${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</span></div>
+        <button class="btn ghost sm" id="lang-btn" data-notr title="Deutsch / English">${LANG() === 'de' ? 'EN' : 'DE'}</button>
+        ${m.tours ? '<button class="btn ghost sm" id="help-btn" title="Show the guided tour for this page">?</button>' : ''}
+        <button class="btn ghost sm" id="acct-btn" title="Account">⋯</button>
+      </div>
+    </aside>
+    <div class="main">${IS_DEMO ? `<div class="demo-bar" data-notr>${t('Demo – test environment. All entries are deleted automatically.')} <a href="javascript:void 0" id="demo-exit">${t('End demo')}</a></div>` : ''}<div class="mobile-bar"><button class="btn ghost sm" id="menu-btn">☰</button><b>${esc(s.hotelName)}</b></div><div id="page"></div></div>
+  </div>`;
+  $('#menu-btn').onclick = () => $('#side').classList.toggle('open');
+  $('#nav-manage') && ($('#nav-manage').ontoggle = e => localStorage.setItem('hh-manage', e.target.open ? '1' : '0'));
+  $('#help-btn') && ($('#help-btn').onclick = () => Tours.startForRoute(currentRoute()[0], true));
+  $('#acct-btn').onclick = accountMenu;
+  $('#demo-exit') && ($('#demo-exit').onclick = act(async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); }));
+  $('#lang-btn').onclick = act(async () => { const lang = LANG() === 'de' ? 'en' : 'de'; await PUT('/api/me/lang', { lang }); S.me.lang = lang; localStorage.setItem('hh-lang', lang); refreshGroupNames(); document.documentElement.lang = lang; Tours.invalidate(); renderShell(); router(); });
+}
+
+function accountMenu() {
+  modal('Your account', `<div class="stack">
+    <p class="muted" style="margin:0">Signed in as <b>${esc(S.me.username)}</b> · ${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</p>
+    <h3>Change password</h3>
+    <label class="f"><span>Current password</span><input type="password" id="pw-cur"></label>
+    <label class="f"><span>New password</span><input type="password" id="pw-new"></label></div>`, {
+    actions: [
+      { label: 'Sign out', onClick: async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); } },
+      { label: 'Save password', primary: true, onClick: async b => { await POST('/api/me/password', { current: $('#pw-cur', b).value, next: $('#pw-new', b).value }); toast('Password changed'); } },
+    ] });
+}
+
+const currentRoute = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
+let routeToken = 0;
+async function router() {
+  if (!S.me) return;
+  const parts = currentRoute();
+  const name = parts[0];
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  $('#side')?.classList.remove('open');
+  const page = $('#page');
+  const my = ++routeToken;
+  const fn = ROUTES[name] || ROUTES.home;
+  page.innerHTML = '';
+  if (ROUTE_PERMS[name] && !can(...ROUTE_PERMS[name]) && !(name === 'checklists' && parts[1] && can('checklists.use'))) {
+    page.innerHTML = `<div class="page">${emptyState(t('Not available for your group'), t('Ask your manager if you need access.'))}</div>`;
+    return;
+  }
+  try {
+    await fn(page, ...parts.slice(1));
+    if (my === routeToken) mountWidgets(page);
+  } catch (e) {
+    if (my === routeToken) page.innerHTML = `<div class="page">${emptyState('Something went wrong', e.message)}</div>`;
+  }
+  if (my === routeToken) { window.scrollTo(0, 0); Tours.afterRender(name); }
+}
+window.addEventListener('hashchange', router);
+
+// Leave-page guard for editors with unsaved work
+let dirtyGuard = null;
+window.addEventListener('beforeunload', e => { if (dirtyGuard) { e.preventDefault(); e.returnValue = ''; } });
+
+async function boot() {
+  try {
+    const me = await fetch(BASE + '/api/me', { headers: getToken() ? { Authorization: 'Bearer ' + getToken() } : {} }).then(r => r.ok ? r.json() : null);
+    if (!me) return renderAuth();
+    S.me = me.user; S.settings = me.settings; S.toursSeen = me.toursSeen;
+    S.groups = (await GET('/api/groups')).groups; refreshGroupNames();
+    applyTheme(S.settings);
+    document.documentElement.lang = LANG();
+    renderShell();
+    router();
+  } catch (e) {
+    $('#app').innerHTML = `<div class="auth"><div class="card">${esc(e.message)}</div></div>`;
+  }
+}
+async function users() { if (!S.usersCache) S.usersCache = await GET('/api/users'); return S.usersCache; }

@@ -1,0 +1,267 @@
+/* German translations of the interface. Keys are the English texts used in the code.
+   To change a German wording, edit the right-hand side. */
+Object.assign(DE, {
+  // navigation & shell
+  'Home': 'Start', 'My onboarding': 'Meine Einarbeitung', 'Wiki': 'Wiki', 'Training': 'Schulung', 'Checklists': 'Checklisten', 'Shift history': 'Schichtverlauf',
+  'Threads': 'Forum', 'Manage': 'Verwalten', 'Statistics': 'Statistik', 'People': 'Mitarbeitende', 'Onboarding plans': 'Einarbeitungspläne',
+  'Guided tours': 'Geführte Touren', 'Settings': 'Einstellungen', 'Show the guided tour for this page': 'Geführte Tour für diese Seite zeigen', 'Account': 'Konto',
+  'staff': 'Mitarbeiter:in', 'manager': 'Manager:in', 'admin': 'Admin', 'Staff': 'Mitarbeiter:in', 'Manager': 'Manager:in', 'Admin': 'Admin',
+  'Something went wrong': 'Etwas ist schiefgelaufen', 'Please sign in': 'Bitte anmelden', 'You do not have permission for this': 'Dafür fehlt dir die Berechtigung',
+  // auth
+  'Welcome to HotelHub': 'Willkommen bei HotelHub', "Let's set up your hotel – takes 1 minute": 'Hotel einrichten – dauert 1 Minute', 'Hotel name': 'Hotelname',
+  'Your name': 'Dein Name', 'Username': 'Benutzername', 'Password': 'Passwort', 'At least 6 characters': 'Mindestens 6 Zeichen', 'Language': 'Sprache',
+  'Start with': 'Starten mit', 'Empty': 'Leer', 'Create my hotel': 'Hotel erstellen', 'Sign in': 'Anmelden',
+  'Forgot your password? Ask your manager to reset it.': 'Passwort vergessen? Bitte deine Führungskraft, es zurückzusetzen.',
+  'e.g. Grand Harbour Hotel': 'z. B. JUFA Hotel Salzburg', 'e.g. Maria Lopez': 'z. B. Maria Huber',
+  'Wrong username or password': 'Benutzername oder Passwort falsch', 'Fill in every field. Password needs at least 6 characters.': 'Bitte alle Felder ausfüllen. Das Passwort braucht mindestens 6 Zeichen.',
+  // account
+  'Your account': 'Dein Konto', 'Signed in as': 'Angemeldet als', 'Change password': 'Passwort ändern', 'Current password': 'Aktuelles Passwort', 'New password': 'Neues Passwort',
+  'Sign out': 'Abmelden', 'Save password': 'Passwort speichern', 'Password changed': 'Passwort geändert', 'Current password is wrong': 'Aktuelles Passwort ist falsch',
+  'New password needs at least 6 characters': 'Das neue Passwort braucht mindestens 6 Zeichen',
+  // common buttons
+  'Cancel': 'Abbrechen', 'Close': 'Schließen', 'Save': 'Speichern', 'Saved': 'Gespeichert', 'Delete': 'Löschen', 'delete': 'löschen', 'Edit': 'Bearbeiten', 'Add': 'Hinzufügen',
+  'Remove': 'Entfernen', 'Back': 'Zurück', 'Next': 'Weiter', 'Done': 'Fertig', 'Skip': 'Überspringen', 'Start': 'Starten', 'Post': 'Posten', 'Reply': 'Antworten',
+  'All': 'Alle', 'Everyone': 'Alle', 'Title': 'Titel', 'Description': 'Beschreibung', 'Category': 'Kategorie', 'Department': 'Abteilung', 'Departments': 'Abteilungen',
+  'Name': 'Name', 'Role': 'Rolle', 'Shift': 'Schicht', 'Date': 'Datum', 'From': 'Von', 'To': 'Bis', 'Steps': 'Schritte', 'Required': 'Pflicht', 'required': 'Pflicht',
+  'Move up': 'Nach oben', 'Move down': 'Nach unten', 'Move section up': 'Abschnitt nach oben', 'Remove section': 'Abschnitt entfernen', 'Remove option': 'Option entfernen',
+  '— none —': '— keine —', '— all —': '— alle —', '— any —': '— beliebig —', '— choose —': '— wählen —', '— assign manually —': '— manuell zuweisen —',
+  'Unknown API route': 'Unbekannte Anfrage', 'Not found': 'Nicht gefunden', 'Not allowed': 'Nicht erlaubt',
+  // home
+  'Good morning, {0}': 'Guten Morgen, {0}', 'Good afternoon, {0}': 'Guten Tag, {0}', 'Good evening, {0}': 'Guten Abend, {0}',
+  'Continue': 'Weiter', '{0} of {1} steps done': '{0} von {1} Schritten erledigt', 'Please read': 'Bitte lesen', "Today's checklists": 'Heutige Checklisten',
+  'Done today': 'Heute erledigt', 'To do': 'Offen', 'No checklists yet.': 'Noch keine Checklisten.', 'Latest threads': 'Neueste Beiträge', 'No threads yet.': 'Noch keine Beiträge.',
+  'Recently signed off': 'Zuletzt abgezeichnet', 'History': 'Verlauf', 'Nothing signed off yet.': 'Noch nichts abgezeichnet.', 'PDF': 'PDF', 'reply': 'Antwort', 'replies': 'Antworten',
+  // onboarding
+  'No onboarding plan yet': 'Noch kein Einarbeitungsplan', 'Create a plan': 'Plan erstellen',
+  'Create a plan under “Onboarding plans” and link it to a department or person.': 'Lege unter „Einarbeitungspläne“ einen Plan an und verknüpfe ihn mit einer Abteilung oder Person.',
+  'Your manager hasn’t assigned you a plan yet.': 'Deine Führungskraft hat dir noch keinen Plan zugewiesen.',
+  '{0} of {1} done': '{0} von {1} erledigt', 'Day {0}': 'Tag {0}', 'Read: ': 'Lesen: ', 'Pass: ': 'Bestehen: ', 'Complete: ': 'Erledigen: ',
+  'Undo': 'Rückgängig', 'Tick when done': 'Abhaken, wenn erledigt',
+  'Reading, course and checklist steps tick themselves off automatically.': 'Lese-, Kurs- und Checklisten-Schritte haken sich automatisch ab.',
+  // wiki
+  'How we do things here. Search or browse by category.': 'So arbeiten wir. Suchen oder nach Kategorie stöbern.', '+ New page': '+ Neue Seite',
+  'Search the wiki…': 'Wiki durchsuchen…', 'All pages': 'Alle Seiten', 'Read': 'Gelesen', 'Must read': 'Pflichtlektüre', 'No pages match': 'Keine passenden Seiten',
+  'Try a different search.': 'Versuche einen anderen Suchbegriff.', 'The wiki is empty': 'Das Wiki ist leer', 'Create your first page to get started.': 'Lege deine erste Seite an.',
+  'Updated {0} by {1}': 'Aktualisiert {0} von {1}', 'You confirmed you have read this page.': 'Du hast bestätigt, dass du diese Seite gelesen hast.',
+  'This page is required reading.': 'Diese Seite ist Pflichtlektüre.', 'Finished reading?': 'Fertig gelesen?', 'I have read this': 'Ich habe es gelesen',
+  'Read by {0}': 'Gelesen von {0}', 'Nobody yet': 'Noch niemand', 'Thanks! Marked as read': 'Danke! Als gelesen markiert', 'Delete page?': 'Seite löschen?',
+  '“{0}” will be removed for everyone.': '„{0}“ wird für alle entfernt.', 'Trainers only': 'Nur Trainer:innen',
+  'This page is not translated yet – showing the other language.': 'Diese Seite ist noch nicht übersetzt – die andere Sprache wird angezeigt.',
+  'Edit page': 'Seite bearbeiten', 'New page': 'Neue Seite', 'e.g. How to handle a late checkout': 'z. B. Umgang mit Late Check-out', 'Add categories in Settings.': 'Kategorien unter Einstellungen hinzufügen.',
+  'Leave empty = for everyone.': 'Leer = für alle.', "Required reading – staff must confirm they've read it": 'Pflichtlektüre – Mitarbeitende müssen das Lesen bestätigen',
+  'Only managers and trainers can see this page (e.g. answer keys)': 'Nur Manager:innen und Trainer:innen sehen diese Seite (z. B. Lösungsschlüssel)',
+  'Big change? Ask everyone to read it again': 'Große Änderung? Alle sollen es erneut lesen', 'Content': 'Inhalt',
+  'Use the buttons above to format text — no coding needed. The preview on the right shows how it will look.': 'Mit den Buttons oben formatierst du Text – ohne Programmieren. Die Vorschau rechts zeigt das Ergebnis.',
+  'Save page': 'Seite speichern', 'Bold': 'Fett', 'Italic': 'Kursiv', 'Heading': 'Überschrift', 'Bullet list': 'Aufzählung', 'Numbered list': 'Nummerierte Liste',
+  'Tip box': 'Hinweisbox', 'Link': 'Link', 'Image from URL': 'Bild über URL', '• List': '• Liste', '1. List': '1. Liste', 'Tip': 'Hinweis', 'Link': 'Link', 'Image': 'Bild',
+  'Paste the image address (URL):': 'Bildadresse (URL) einfügen:', 'Preview appears here…': 'Vorschau erscheint hier…',
+  // training
+  'Short courses with an exam at the end. Pass the exam to complete a course.': 'Kurze Kurse mit Abschlussprüfung. Mit bestandener Prüfung ist der Kurs abgeschlossen.',
+  '+ New course': '+ Neuer Kurs', '✓ Passed': '✓ Bestanden', 'Best {0}%': 'Beste {0} %', 'Not started': 'Nicht begonnen', 'Draft': 'Entwurf',
+  '{0} lessons · {1} questions': '{0} Lektionen · {1} Fragen', 'No courses yet': 'Noch keine Kurse', 'Build your first course: lessons + an exam.': 'Erstelle deinen ersten Kurs: Lektionen + Prüfung.',
+  'Your manager hasn’t published any courses yet.': 'Es wurden noch keine Kurse veröffentlicht.', 'Edit course': 'Kurs bearbeiten', 'Final exam': 'Abschlussprüfung',
+  'Exam attempts: {0}': 'Prüfungsversuche: {0}', 'Best score {0}%': 'Bestes Ergebnis {0} %', 'Passed': 'Bestanden', 'Lesson {0} of {1}': 'Lektion {0} von {1}',
+  'Mark done & next lesson →': 'Erledigt & nächste Lektion →', 'Mark done & take the exam →': 'Erledigt & zur Prüfung →', 'Mark as done': 'Als erledigt markieren',
+  'No lessons': 'Keine Lektionen', 'This course has no lessons yet.': 'Dieser Kurs hat noch keine Lektionen.', 'Exam': 'Prüfung',
+  '{0} questions · you need {1}% to pass. You can retake it as often as you like.': '{0} Fragen · zum Bestehen brauchst du {1} %. Du kannst sie beliebig oft wiederholen.',
+  'Question {0}': 'Frage {0}', 'select all that apply': 'alle zutreffenden wählen', 'Submit answers': 'Antworten abgeben', 'Some questions are blank': 'Einige Fragen sind leer',
+  "You haven't answered {0} question(s). Submit anyway?": 'Du hast {0} Frage(n) nicht beantwortet. Trotzdem abgeben?', 'Go back': 'Zurück', 'Submit': 'Abgeben',
+  'You passed!': 'Bestanden!', 'Not quite yet': 'Noch nicht ganz', 'You scored {0}% (pass mark {1}%).': 'Du hast {0} % erreicht (Bestehensgrenze {1} %).',
+  'Great work.': 'Super gemacht.', 'Correct answers are shown in green above — review them and try again.': 'Die richtigen Antworten sind oben grün markiert – sieh sie dir an und versuche es erneut.',
+  'Back to training': 'Zurück zur Schulung', 'Try again': 'Nochmal versuchen', 'Review lessons': 'Lektionen wiederholen',
+  'New course': 'Neuer Kurs', 'How it works:': 'So funktioniert es:', 'Course title': 'Kurstitel', 'e.g. Housekeeping basics': 'z. B. Housekeeping-Grundlagen', 'Short description': 'Kurzbeschreibung',
+  'For departments': 'Für Abteilungen', 'Leave empty = everyone should take it.': 'Leer = für alle.', 'Published (visible to staff)': 'Veröffentlicht (für Mitarbeitende sichtbar)',
+  'Lessons': 'Lektionen', '+ Add lesson': '+ Lektion hinzufügen', 'Lesson': 'Lektion', 'Pass mark': 'Bestehensgrenze', '+ Add question': '+ Frage hinzufügen',
+  'One correct answer': 'Eine richtige Antwort', 'Several correct answers': 'Mehrere richtige Antworten', 'True / False': 'Richtig / Falsch', 'Type the question…': 'Frage eingeben…',
+  'Correct answer': 'Richtige Antwort', 'Answer option': 'Antwortmöglichkeit', '+ Add option': '+ Option hinzufügen', 'Tick the correct answer.': 'Richtige Antwort abhaken.',
+  'Tick the correct answers.': 'Richtige Antworten abhaken.', 'No questions yet – a course without questions is completed by reading every lesson.': 'Noch keine Fragen – ein Kurs ohne Fragen ist mit dem Lesen aller Lektionen abgeschlossen.',
+  'No lessons yet.': 'Noch keine Lektionen.', 'Delete course': 'Kurs löschen', 'Save course': 'Kurs speichern', 'Course saved': 'Kurs gespeichert', 'Delete course?': 'Kurs löschen?',
+  'The course and its lessons will be deleted. Past results remain in statistics until removed.': 'Kurs und Lektionen werden gelöscht. Bisherige Ergebnisse bleiben in der Statistik.',
+  'Question {0} has no correct answer ticked': 'Bei Frage {0} ist keine richtige Antwort angehakt', 'Exam': 'Prüfung', 'Course not found': 'Kurs nicht gefunden',
+  'add one or more lessons (text, lists, images), then add exam questions. Staff read the lessons in order and finish with the exam. Turn on': 'füge eine oder mehrere Lektionen hinzu (Text, Listen, Bilder), danach Prüfungsfragen. Mitarbeitende lesen die Lektionen der Reihe nach und schließen mit der Prüfung ab. Schalte',
+  'Published': 'Veröffentlicht', "when it's ready.": 'ein, wenn er fertig ist.',
+  // threads
+  'Ask questions, share tips and hand over between shifts.': 'Fragen stellen, Tipps teilen und zwischen Schichten übergeben.', '+ New thread': '+ Neuer Beitrag', 'New thread': 'Neuer Beitrag',
+  'No threads here yet': 'Hier gibt es noch keine Beiträge', 'Start the conversation!': 'Starte die Unterhaltung!', 'Message': 'Nachricht', 'You can use **bold**, lists and links.': 'Du kannst **fett**, Listen und Links verwenden.',
+  'Pin': 'Anheften', 'Unpin': 'Lösen', 'Lock': 'Sperren', 'Unlock': 'Entsperren', 'This thread is locked.': 'Dieser Beitrag ist gesperrt.', 'Write a reply…': 'Antwort schreiben…',
+  'Delete reply?': 'Antwort löschen?', 'This reply will be removed.': 'Diese Antwort wird entfernt.', 'Delete thread?': 'Beitrag löschen?', 'The thread and all replies will be removed.': 'Der Beitrag und alle Antworten werden entfernt.',
+  'Add a title and a message': 'Titel und Nachricht eingeben', 'Write a message first': 'Bitte zuerst eine Nachricht schreiben', 'This thread is locked': 'Dieser Beitrag ist gesperrt', 'Delete the whole thread instead': 'Bitte den ganzen Beitrag löschen',
+  // checklists
+  'Tick items off here, or print a paper copy and fill it in by hand. Either way, you sign off at the end and a PDF is saved to the shift history.': 'Punkte hier abhaken oder ausdrucken und von Hand ausfüllen. In beiden Fällen zeichnest du am Ende ab und ein PDF wird im Schichtverlauf gespeichert.',
+  '+ New checklist': '+ Neue Checkliste', 'Print': 'Drucken', 'Print a blank copy to fill in by hand': 'Leere Kopie zum Ausfüllen von Hand drucken', 'Signed-off history': 'Abgezeichneter Verlauf',
+  'Edit checklist': 'Checkliste bearbeiten', '{0} items': '{0} Punkte', 'Last: {0} by {1}': 'Zuletzt: {0} von {1}', 'Not completed yet': 'Noch nicht erledigt', '{0} total': '{0} gesamt',
+  'No checklists yet': 'Noch keine Checklisten', 'Build one in a minute: add sections and items.': 'In einer Minute erstellt: Abschnitte und Punkte hinzufügen.',
+  'Your manager hasn’t added any checklists yet.': 'Es wurden noch keine Checklisten angelegt.', 'Create a checklist': 'Checkliste erstellen', 'Trainer sign-off': 'Trainer-Abzeichnung',
+  'Trainer sign-off: the trainer ticks each point once the trainee has shown it, then both sign. Use the notes box for the trainee name and results.': 'Trainer-Abzeichnung: Die Trainerin bzw. der Trainer hakt jeden Punkt ab, sobald er gezeigt wurde. Name der/des Auszubildenden und Ergebnisse in die Notizen.',
+  'Tick off online': 'Online abhaken', 'Fill in on paper': 'Auf Papier ausfüllen', 'Tick all': 'Alle abhaken', 'Clear': 'Leeren', '+ note': '+ Notiz',
+  'Add a note to this item': 'Notiz zu diesem Punkt', 'Add a note for this item…': 'Notiz zu diesem Punkt…', 'Print a blank copy': 'Leere Kopie drucken', 'Fill it in by hand during your shift.': 'Während der Schicht von Hand ausfüllen.',
+  'Open printable PDF': 'Druck-PDF öffnen', 'Photograph or scan it': 'Fotografieren oder scannen', '(optional, recommended)': '(optional, empfohlen)', 'The photo is attached to the PDF in the history.': 'Das Foto wird an das PDF im Verlauf angehängt.',
+  'Add photo': 'Foto hinzufügen', 'Sign off below': 'Unten abzeichnen', 'Add the date, any shift notes and your signature.': 'Datum, Schichtnotizen und Unterschrift eintragen.',
+  'Sign off': 'Abzeichnen', 'Date of shift': 'Datum der Schicht', 'Shift notes': 'Schichtnotizen', 'Sign off & save PDF': 'Abzeichnen & PDF speichern',
+  'Anything the next shift or your manager should know? e.g. Room 204 AC noisy – reported to maintenance.': 'Was soll die nächste Schicht oder die Leitung wissen? z. B. Zimmer 204 Klimaanlage laut – an Technik gemeldet.',
+  'Pick the date of the shift': 'Bitte das Datum der Schicht wählen', 'Please tick the required items first ({0} left)': 'Bitte zuerst die Pflichtpunkte abhaken (noch {0})',
+  'Your full name': 'Dein vollständiger Name', 'Signature': 'Unterschrift', 'Sign with your finger, stylus or mouse': 'Mit Finger, Stift oder Maus unterschreiben',
+  'By signing you confirm the checklist above is accurate. A PDF record will be saved with your name, the date and time.': 'Mit deiner Unterschrift bestätigst du, dass die Checkliste stimmt. Ein PDF mit Name, Datum und Uhrzeit wird gespeichert.',
+  'Sign & save PDF': 'Unterschreiben & PDF speichern', 'Please sign in the box': 'Bitte im Feld unterschreiben', '{0} of {1} items ticked': '{0} von {1} Punkten abgehakt',
+  'Completed on paper': 'Auf Papier erledigt', 'photo attached': 'Foto angehängt', 'notes added': 'Notizen ergänzt', 'Signed off': 'Abgezeichnet',
+  'The PDF is saved in the shift history.': 'Das PDF ist im Schichtverlauf gespeichert.', 'View PDF': 'PDF ansehen', 'Back to checklists': 'Zurück zu den Checklisten',
+  'Type your name next to the signature': 'Bitte deinen Namen zur Unterschrift eingeben', 'Please sign in the signature box': 'Bitte im Unterschriftsfeld unterschreiben',
+  'Checklist not found': 'Checkliste nicht gefunden', 'Scan must be a JPG or PNG photo': 'Der Scan muss ein JPG- oder PNG-Foto sein', 'Could not create the PDF': 'PDF konnte nicht erstellt werden',
+  'That file is not an image': 'Diese Datei ist kein Bild',
+  'New checklist': 'Neue Checkliste', 'Tip:': 'Tipp:', 'group items into sections (e.g. “Lobby”, “Desk”). Mark an item': 'Punkte in Abschnitte gliedern (z. B. „Lobby“, „Schalter“). Einen Punkt als',
+  'if it must be ticked before signing off. Press': 'markieren, wenn er vor dem Abzeichnen abgehakt sein muss.', 'Enter': 'Enter', 'in an item to add the next one.': 'in einem Punkt fügt den nächsten hinzu.',
+  'Checklist name': 'Name der Checkliste', 'e.g. Bar closing': 'z. B. Bar schließen', 'When and how to use it': 'Wann und wie sie verwendet wird', 'Usual shift': 'Übliche Schicht',
+  "Trainer sign-off checklist (training records – hidden from “Today's checklists”)": 'Trainer-Abzeichnung (Schulungsnachweis – nicht unter „Heutige Checklisten“)',
+  'Section title (optional)': 'Abschnittstitel (optional)', 'Item to check': 'Zu prüfender Punkt', 'Must be ticked': 'Muss abgehakt werden', '+ Add item': '+ Punkt hinzufügen',
+  '+ Add section': '+ Abschnitt hinzufügen', 'Save checklist': 'Checkliste speichern', 'Checklist saved': 'Checkliste gespeichert', 'Add at least one item': 'Mindestens einen Punkt hinzufügen',
+  'Delete checklist?': 'Checkliste löschen?', 'The template is removed. Signed PDFs in the history are kept.': 'Die Vorlage wird entfernt. Unterschriebene PDFs im Verlauf bleiben erhalten.',
+  // history
+  'Every signed-off checklist, with date, person, ticks, notes and signature. Click a row to view the PDF.': 'Jede abgezeichnete Checkliste mit Datum, Person, Häkchen, Notizen und Unterschrift. Zeile anklicken, um das PDF zu sehen.',
+  'All checklists': 'Alle Checklisten', 'Search notes or names…': 'Notizen oder Namen suchen…', 'Checklist': 'Checkliste', 'Signed by': 'Unterschrieben von', 'Items': 'Punkte', 'Notes': 'Notizen',
+  'Paper': 'Papier', 'Download PDF': 'PDF herunterladen', '{0} record': '{0} Eintrag', '{0} records': '{0} Einträge', 'No records found': 'Keine Einträge gefunden',
+  'Signed-off checklists will appear here.': 'Abgezeichnete Checklisten erscheinen hier.', 'Open in new tab': 'In neuem Tab öffnen', 'Download': 'Herunterladen', 'to': 'bis',
+  // stats
+  'How training, reading and checklists are going across the team.': 'Wie Schulung, Lesen und Checklisten im Team laufen.', 'Print': 'Drucken',
+  'Active staff': 'Aktive Mitarbeitende', 'Published courses': 'Veröffentlichte Kurse', 'Wiki pages': 'Wiki-Seiten', 'Signed checklists': 'Abgezeichnete Checklisten',
+  'Checklists signed – last 14 days': 'Abgezeichnete Checklisten – letzte 14 Tage', 'Required reading': 'Pflichtlektüre', 'No pages marked as required reading.': 'Keine Pflichtlektüre festgelegt.',
+  'Courses': 'Kurse', 'Course': 'Kurs', 'Completion': 'Abschluss', 'Started': 'Begonnen', 'Attempts': 'Versuche', 'Avg score': 'Ø Ergebnis', 'Pass 1st try': 'Beim 1. Versuch',
+  '{0}% of {1} staff': '{0} % von {1} Mitarbeitenden', 'No published courses': 'Keine veröffentlichten Kurse', 'Hardest exam questions': 'Schwierigste Prüfungsfragen',
+  'Questions answered wrong most often – maybe the lesson needs clearer wording.': 'Am häufigsten falsch beantwortet – vielleicht braucht die Lektion klarere Worte.', '{0}× wrong': '{0}× falsch',
+  'All departments': 'Alle Abteilungen', 'Onboarding': 'Einarbeitung', 'Courses passed': 'Bestandene Kurse', 'Avg best score': 'Ø Bestwert', 'Pages read': 'Gelesene Seiten', 'No plan': 'Kein Plan',
+  // people
+  'Add new starters, assign them an onboarding plan and manage roles.': 'Neue Mitarbeitende anlegen, Einarbeitungsplan zuweisen und Rollen verwalten.', '+ Add person': '+ Person hinzufügen',
+  'Roles:': 'Rollen:', 'learn, read, post and complete checklists.': 'lernen, lesen, posten und erledigen Checklisten.', 'Managers': 'Manager:innen',
+  'can also create content, see statistics and add people.': 'erstellen zusätzlich Inhalte, sehen die Statistik und legen Personen an.', 'Admins': 'Admins', 'can change settings.': 'ändern die Einstellungen.',
+  'Start date': 'Startdatum', 'Onboarding plan': 'Einarbeitungsplan', 'Deactivated': 'Deaktiviert', 'Auto: ': 'Automatisch: ', 'Add person': 'Person hinzufügen', 'Full name': 'Vollständiger Name',
+  'Used to sign in': 'Zum Anmelden', 'Day 1 of their onboarding plan': 'Tag 1 des Einarbeitungsplans', 'Automatic (by department)': 'Automatisch (nach Abteilung)',
+  'Temporary password': 'Vorläufiges Passwort', 'Reset password': 'Passwort zurücksetzen', 'Leave empty to keep current password': 'Leer lassen, um das Passwort zu behalten',
+  'Share it with them in person; they can change it under ⋯ → Your account.': 'Persönlich weitergeben; ändern lässt es sich unter ⋯ → Dein Konto.', 'Active (can sign in)': 'Aktiv (kann sich anmelden)',
+  'Added': 'Hinzugefügt', 'Name, username and a temporary password are required': 'Name, Benutzername und ein vorläufiges Passwort sind Pflicht', 'That username is taken': 'Dieser Benutzername ist vergeben',
+  "You can't deactivate yourself": 'Du kannst dich nicht selbst deaktivieren', "You can't remove your own admin role": 'Du kannst dir die Admin-Rolle nicht selbst entziehen', 'Only an admin can edit an admin': 'Nur Admins können Admins bearbeiten',
+  // paths
+  'A day-by-day plan for new starters: pages to read, courses to pass, checklists to practise and tasks to tick off.': 'Ein Plan Tag für Tag: Seiten zum Lesen, Kurse zum Bestehen, Checklisten zum Üben und Aufgaben zum Abhaken.',
+  '+ New plan': '+ Neuer Plan', 'A plan is given automatically to everyone in its': 'Ein Plan gilt automatisch für alle in seiner', 'department': 'Abteilung',
+  ', or you can pick a plan for a specific person under': '; unter', '. Steps tick themselves off as people read, pass and sign off.': 'kannst du auch einer Person einen Plan zuweisen. Schritte haken sich beim Lesen, Bestehen und Abzeichnen selbst ab.',
+  'Any department': 'Jede Abteilung', '{0} steps over {1} days': '{0} Schritte über {1} Tage', 'No plans yet': 'Noch keine Pläne', 'Create one for each department.': 'Lege einen pro Abteilung an.',
+  'New plan': 'Neuer Plan', 'Plan name': 'Planname', 'e.g. Front Desk – first 2 weeks': 'z. B. Rezeption – erste 2 Wochen', 'Add:': 'Hinzufügen:', 'Read a page': 'Seite lesen',
+  'Pass a course': 'Kurs bestehen', 'Complete a checklist': 'Checkliste erledigen', 'Task': 'Aufgabe', 'Day': 'Tag', 'e.g. Meet the General Manager': 'z. B. Hausleitung kennenlernen',
+  'No steps yet – add some below.': 'Noch keine Schritte – unten hinzufügen.', 'Save plan': 'Plan speichern', 'Plan saved': 'Plan gespeichert', 'Delete plan?': 'Plan löschen?',
+  'People on this plan will no longer see it.': 'Personen mit diesem Plan sehen ihn nicht mehr.', 'Plan not found': 'Plan nicht gefunden',
+  // tours
+  'Step-by-step pop-ups that point at parts of the page – perfect for showing newcomers around.': 'Schritt-für-Schritt-Hinweise, die auf Teile der Seite zeigen – ideal, um Neuen alles zu zeigen.',
+  '+ New tour': '+ Neue Tour', 'Preview': 'Vorschau', 'Page': 'Seite', '{0} steps': '{0} Schritte', 'starts automatically on first visit': 'startet beim ersten Besuch automatisch',
+  'manual (via ? button)': 'manuell (über ?-Button)', 'for all': 'für alle', 'for staff': 'für Mitarbeitende', 'for manager': 'für Manager:innen', 'No tours yet': 'Noch keine Touren',
+  'Create one to welcome new staff.': 'Erstelle eine, um Neue zu begrüßen.', 'New tour': 'Neue Tour', 'How to build a tour:': 'So baust du eine Tour:',
+  'choose the page it runs on, then add steps. For each step press': 'wähle die Seite und füge Schritte hinzu. Drücke bei jedem Schritt', 'Pick on page': 'Auf der Seite wählen',
+  'and click the button, menu item or box you want to highlight. Leave it empty for a centred message.': 'und klicke auf den Button, Menüpunkt oder Bereich, der hervorgehoben werden soll. Leer = Nachricht in der Mitte.',
+  'Tour name': 'Name der Tour', 'Runs on page': 'Läuft auf Seite', 'Who sees it': 'Wer sieht sie', 'Staff only': 'Nur Mitarbeitende', 'Managers & admins': 'Manager:innen & Admins',
+  'Start automatically the first time someone opens the page': 'Automatisch starten, wenn jemand die Seite zum ersten Mal öffnet', 'Show it again to people who already saw it': 'Auch Personen erneut zeigen, die sie schon gesehen haben',
+  'Step {0}': 'Schritt {0}', 'What should they know?': 'Was sollen sie wissen?', 'No element – shows in the centre': 'Kein Element – wird in der Mitte angezeigt', '+ Add step': '+ Schritt hinzufügen',
+  'Save tour': 'Tour speichern', 'Tour saved': 'Tour gespeichert', 'Delete tour?': 'Tour löschen?', 'This tour will be removed.': 'Diese Tour wird entfernt.', 'Tour not found': 'Tour nicht gefunden',
+  'Welcome!': 'Willkommen!', 'Let me show you around.': 'Ich zeige dir alles.', 'Click the part of the page this step should point at': 'Klicke auf den Teil der Seite, auf den dieser Schritt zeigen soll',
+  'No guided tour for this page yet': 'Für diese Seite gibt es noch keine Tour',
+  // settings
+  'Make the platform yours. Changes apply to everyone.': 'Passe die Plattform an. Änderungen gelten für alle.', 'Your hotel': 'Dein Hotel', 'Tagline': 'Untertitel',
+  'Logo (emoji or 1–2 letters)': 'Logo (Emoji oder 1–2 Buchstaben)', 'Brand colour': 'Markenfarbe', 'Welcome message for new starters': 'Willkommensnachricht für Neue',
+  'Default language': 'Standardsprache', 'For new staff until they switch with the DE/EN button. Texts like tagline and welcome are saved in the language you are using now.': 'Für neue Mitarbeitende, bis sie mit DE/EN wechseln. Texte wie Untertitel und Willkommen werden in der gerade aktiven Sprache gespeichert.',
+  'Templates': 'Vorlagen', 'Replace the wiki, courses, checklists, onboarding plans and tours with a ready-made set. Staff, threads and the shift history are kept.': 'Wiki, Kurse, Checklisten, Einarbeitungspläne und Touren durch ein fertiges Paket ersetzen. Mitarbeitende, Forum und Schichtverlauf bleiben.',
+  'Load template': 'Vorlage laden', 'Load template?': 'Vorlage laden?', 'Replace content': 'Inhalte ersetzen', 'Template loaded': 'Vorlage geladen',
+  'This replaces your wiki, courses, checklists, onboarding plans and guided tours with “{0}”. Staff, threads and the shift history stay. Export your content first if you want a backup.': 'Damit werden Wiki, Kurse, Checklisten, Einarbeitungspläne und Touren durch „{0}“ ersetzt. Mitarbeitende, Forum und Schichtverlauf bleiben. Exportiere vorher deine Inhalte als Sicherung.',
+  'Features': 'Funktionen', "Turn off anything you don't need – it disappears from the menu.": 'Schalte aus, was du nicht brauchst – es verschwindet aus dem Menü.',
+  'Onboarding plans': 'Einarbeitungspläne', 'Day-by-day plans for new starters': 'Pläne Tag für Tag für Neue', 'Wiki': 'Wiki', 'Procedures, policies and info': 'Abläufe, Richtlinien und Infos',
+  'Training': 'Schulung', 'Courses with exams': 'Kurse mit Prüfungen', 'Checklists': 'Checklisten', 'With sign-off, signatures and PDF history': 'Mit Abzeichnung, Unterschrift und PDF-Verlauf',
+  'Threads': 'Forum', 'Discussions and shift handovers': 'Diskussionen und Schichtübergaben', 'Guided tours': 'Geführte Touren', 'Pop-up walkthroughs': 'Pop-up-Rundgänge',
+  'Lists': 'Listen', 'Shifts': 'Schichten', 'Wiki categories': 'Wiki-Kategorien', 'Thread categories': 'Forum-Kategorien', 'Type and press Enter': 'Eingeben und Enter drücken', 'Remove': 'Entfernen',
+  'Every item must be ticked before signing off (otherwise only items marked “required”)': 'Alle Punkte müssen vor dem Abzeichnen abgehakt sein (sonst nur Pflichtpunkte)',
+  'Backup & templates': 'Sicherung & Vorlagen', 'Backup': 'Sicherung', 'Export content': 'Inhalte exportieren', 'Import content': 'Inhalte importieren', 'Save settings': 'Einstellungen speichern',
+  'Settings saved': 'Einstellungen gespeichert', 'Import content?': 'Inhalte importieren?', 'Imported': 'Importiert', 'Unknown template': 'Unbekannte Vorlage',
+  'Download all your content (wiki, courses, checklists, plans, tours) as one file – to back it up or copy it to another hotel. Staff and shift history are not included; to back up everything, copy the': 'Lade alle Inhalte (Wiki, Kurse, Checklisten, Pläne, Touren) als eine Datei herunter – als Sicherung oder für ein anderes Hotel. Mitarbeitende und Schichtverlauf sind nicht enthalten; für eine vollständige Sicherung kopiere den Ordner',
+  'folder on the server.': 'auf dem Server.',
+  // template names & misc
+  'Deutsch': 'Deutsch', 'English': 'English', 'Trainer': 'Trainer', 'Housekeeping': 'Housekeeping',
+});
+
+/* Texts with numbers or names inside */
+DE_PATTERNS.push(
+  [/^Good (morning|afternoon|evening), (.+)$/, (w, n) => ({ morning: 'Guten Morgen', afternoon: 'Guten Tag', evening: 'Guten Abend' }[w]) + ', ' + n],
+  [/^(.+) · (gerade eben|vor .+) · (.+)$/, null],
+);
+// remove the placeholder entry above (kept simple)
+DE_PATTERNS.pop();
+
+/* German list values (departments, shifts, categories) shown to English users */
+Object.assign(EN, {
+  'Rezeption': 'Front office', 'Reservierung': 'Reservations', 'Gastronomie': 'Food & beverage', 'Technik': 'Maintenance', 'Hausleitung': 'Management',
+  'Frühdienst': 'Morning shift', 'Spätdienst': 'Late shift', 'Nachtdienst': 'Night shift',
+  'Erste Schritte': 'Getting started', 'Gruppen & Schulen': 'Groups & schools', 'Abrechnung & Kasse': 'Billing & cashiering', 'Tagesabschluss': 'End of day', 'Trainer': 'Trainers',
+  'Allgemein': 'General', 'Fragen': 'Questions', 'Schichtübergabe': 'Shift handover', 'Ideen': 'Ideas',
+  'Nachtaudit': 'Night audit', 'Recht & Compliance': 'Legal & compliance', 'Management': 'Management',
+});
+/* English list values shown to German users (example-hotel lists) */
+Object.assign(DE, {
+  'Front Desk': 'Rezeption', 'Food & Beverage': 'Gastronomie', 'Maintenance': 'Technik', 'Management': 'Hausleitung',
+  'Morning': 'Früh', 'Afternoon': 'Nachmittag', 'Night': 'Nacht', 'Getting started': 'Erste Schritte', 'Policies': 'Richtlinien', 'How-to guides': 'Anleitungen', 'Emergency': 'Notfall',
+  'General': 'Allgemein', 'Questions': 'Fragen', 'Shift handover': 'Schichtübergabe', 'Ideas': 'Ideen',
+});
+
+/* Website embedding & demo */
+Object.assign(DE, {
+  'Try the training platform – no account needed. Read the wiki, take the exams and sign a checklist.': 'Teste die Schulungsplattform – ganz ohne Konto. Lies das Wiki, mach die Prüfungen und zeichne eine Checkliste ab.',
+  'Try as a new employee': 'Als neue:r Mitarbeiter:in testen', 'Try as a trainer (statistics, editing)': 'Als Trainer:in testen (Statistik, Bearbeiten)',
+  'Test environment with sample content only. Everything you enter is deleted automatically every {0} hours. Please do not enter real guest or personal data.': 'Testumgebung mit Beispielinhalten. Alle Eingaben werden alle {0} Stunden automatisch gelöscht. Bitte keine echten Gäste- oder Personendaten eingeben.',
+  'Demo – test environment. All entries are deleted automatically.': 'Demo – Testumgebung. Alle Eingaben werden automatisch gelöscht.', 'End demo': 'Demo beenden',
+  'The demo was just reset – please try again.': 'Die Demo wurde gerade zurückgesetzt – bitte nochmal versuchen.',
+  'Website & demo': 'Website & Demo',
+  'Show the platform on your own website as a test platform. Visitors try it without an account in a separate demo copy with the JUFA content – it never touches your real staff, results or shift history.': 'Zeige die Plattform als Test-Plattform auf deiner Website. Besucher:innen testen ohne Konto in einer eigenen Demo-Kopie mit den JUFA-Inhalten – echte Mitarbeitende, Ergebnisse und Schichtverlauf bleiben unberührt.',
+  'Public demo on': 'Öffentliche Demo an', '– anyone with the link can try it at': '– alle mit dem Link können sie testen unter',
+  'Websites allowed to embed it': 'Websites, die sie einbinden dürfen',
+  "The exact address of your website, e.g. https://www.jufahotels.com (also add the version without www if you use it). Other websites can't show the platform in a frame.": 'Die genaue Adresse deiner Website, z. B. https://www.jufahotels.com (auch die Variante ohne www, falls genutzt). Andere Websites können die Plattform nicht einbinden.',
+  'Reset the demo every … hours': 'Demo zurücksetzen alle … Stunden', 'Reset demo now': 'Demo jetzt zurücksetzen', 'Demo created {0} · {1} visitors since': 'Demo erstellt {0} · seitdem {1} Besucher:innen',
+  'Code for your website': 'Code für deine Website', 'Copy code': 'Code kopieren', 'Preview how it looks embedded': 'Vorschau: so sieht es eingebunden aus',
+  'For your web developer:': 'Für deine:n Webentwickler:in:', 'paste the code where the platform should appear. The platform must be reachable on the internet over': 'den Code dort einfügen, wo die Plattform erscheinen soll. Die Plattform muss im Internet über',
+  '(e.g. https://academy.your-hotel.com) – a website on https cannot show a page from http or from localhost. Staff can also sign in to the real platform inside a frame: replace': 'erreichbar sein (z. B. https://academy.dein-hotel.at) – eine https-Website kann keine Seite von http oder localhost anzeigen. Mitarbeitende können sich auch im Rahmen an der echten Plattform anmelden: im Code',
+  'with': 'durch', 'in the code.': 'ersetzen.',
+  'Reset demo?': 'Demo zurücksetzen?', 'All demo visitors and everything they entered are deleted, and the demo starts fresh with the JUFA content.': 'Alle Demo-Besucher:innen und ihre Eingaben werden gelöscht, die Demo startet neu mit den JUFA-Inhalten.',
+  'Reset': 'Zurücksetzen', 'Demo reset': 'Demo zurückgesetzt', 'Copied': 'Kopiert',
+});
+
+Object.assign(DE, { 'Questions per attempt': 'Fragen pro Versuch', '0 = all questions': '0 = alle Fragen', 'Please open the exam again': 'Bitte die Prüfung neu öffnen' });
+Object.assign(EN, { 'Shiji-FAQ': 'Shiji FAQ' });
+
+/* SOP categories shown to English users */
+Object.assign(EN, {"SOP Rezeption":"SOP Front office","SOP Reservierung & Telefon":"SOP Reservations & phone","SOP Gästeumgang":"SOP Dealing with guests","SOP Concierge & Gästeservice":"SOP Concierge & guest services","SOP Restaurant, Frühstück & Bar":"SOP Restaurant, breakfast & bar","SOP Küche & Hygiene":"SOP Kitchen & hygiene","SOP Technik":"SOP Maintenance","SOP Sicherheit & Notfälle":"SOP Safety & emergencies","SOP Spa & Freizeit":"SOP Spa & leisure","SOP Veranstaltungen & Gruppen":"SOP Events & groups","SOP Führung & Qualität":"SOP Leadership & quality"});
+
+/* search results with passages */
+Object.assign(DE, { 'Nothing found for “{0}”': 'Nichts gefunden für „{0}“', 'Try a different or shorter word.': 'Versuche ein anderes oder kürzeres Wort.',
+  '{0} matches in {1} results for “{2}”': '{0} Treffer in {1} Ergebnissen für „{2}“', '{0} of {1} words': '{0} von {1} Wörtern',
+  '+ {0} more matches on this page': '+ {0} weitere Treffer auf dieser Seite', 'All results': 'Alle Ergebnisse' });
+
+/* tidier menu + wiki areas */
+Object.assign(DE, { 'Learn': 'Lernen', 'Insights': 'Auswertung', 'Shift': 'Schicht & Austausch', 'Overview': 'Übersicht', 'Team': 'Team', 'Setup': 'Einrichtung', 'Manage': 'Verwalten',
+  'More': 'Weitere', 'Required reading – still open': 'Pflichtlektüre – noch offen', '+ {0} more': '+ {0} weitere', 'Recently updated': 'Zuletzt aktualisiert',
+  '{0} page': '{0} Seite', '{0} pages': '{0} Seiten', 'No pages in this category': 'Keine Seiten in dieser Kategorie', 'Wiki areas': 'Wiki-Bereiche',
+  'Group the wiki categories into a few areas. The wiki start page shows one tile per area. Categories without an area appear under “More”.': 'Fasse die Wiki-Kategorien zu wenigen Bereichen zusammen. Die Wiki-Startseite zeigt pro Bereich eine Kachel. Kategorien ohne Bereich erscheinen unter „Weitere“.',
+  '+ Add area': '+ Bereich hinzufügen', 'Area name': 'Name des Bereichs', 'Remove': 'Entfernen', 'No areas yet – the wiki shows one flat list of categories.': 'Noch keine Bereiche – das Wiki zeigt eine einfache Liste der Kategorien.' });
+Object.assign(EN, { 'Erste Schritte & Einarbeitung': 'Getting started & onboarding', 'Shiji / Daylight – Anleitungen': 'Shiji / Daylight – how-to guides', 'SOPs nach Abteilung': 'SOPs by department', 'JUFA Academy, Recht & Leitung': 'JUFA Academy, law & management', 'Für Trainer:innen': 'For trainers' });
+
+/* plan assignment */
+Object.assign(DE, { '{0} people': '{0} Personen', '{0} person': '{0} Person', 'Assigned by hand': 'Manuell zugewiesen', 'Who gets this plan': 'Wer bekommt diesen Plan',
+  'Tick people to give them this plan directly – whatever their department. You can include yourself.': 'Personen ankreuzen, um ihnen diesen Plan direkt zu geben – egal in welcher Abteilung. Du kannst dich selbst auch auswählen.',
+  'Everyone in this department gets the plan automatically – unless they have another plan picked.': 'Alle in dieser Abteilung bekommen den Plan automatisch – außer, für sie ist ein anderer Plan ausgewählt.',
+  'you': 'du', 'has another plan': 'hat einen anderen Plan', 'No plan is linked to your department “{0}” and none is picked for you.': 'Mit deiner Abteilung „{0}“ ist kein Plan verknüpft und für dich ist keiner ausgewählt.',
+  'Open a plan under “Onboarding plans” and tick your name under “Who gets this plan” – or pick a plan for a person under People.': 'Öffne einen Plan unter „Einarbeitungspläne“ und kreuze unter „Wer bekommt diesen Plan“ deinen Namen an – oder wähle unter Mitarbeitende einen Plan für eine Person.',
+  'Onboarding plans': 'Einarbeitungspläne' });
+Object.assign(DE, { ', or you can give it to specific people – tick them inside the plan under': ' – oder du gibst ihn bestimmten Personen: im Plan unter',
+  ', or pick a plan for a person under': 'ankreuzen oder unter', '. Steps tick themselves off as people read, pass and sign off.': 'einen Plan wählen. Schritte haken sich beim Lesen, Bestehen und Abzeichnen selbst ab.' });
+
+/* backup, restore, setup key */
+Object.assign(DE, { 'Setup key': 'Einrichtungsschlüssel', 'Protects a new installation. You find it in your hosting settings (SETUP_TOKEN).': 'Schützt eine neue Installation. Du findest ihn in den Einstellungen deines Hostings (SETUP_TOKEN).',
+  'Moving from another computer?': 'Umzug von einem anderen Computer?', 'Restore a full backup': 'Vollständige Sicherung wiederherstellen', 'Backup restored – please sign in.': 'Sicherung wiederhergestellt – bitte anmelden.',
+  'Download full backup': 'Vollständige Sicherung herunterladen', 'Restore full backup': 'Vollständige Sicherung wiederherstellen',
+  'The full backup contains everything – staff, results, shift history, signatures and PDFs. Keep it safe: it holds personal data.': 'Die vollständige Sicherung enthält alles – Mitarbeitende, Ergebnisse, Schichtverlauf, Unterschriften und PDFs. Sicher aufbewahren: Sie enthält personenbezogene Daten.',
+  'This is not a HotelHub full backup file.': 'Das ist keine vollständige HotelHub-Sicherung.', 'Restore full backup?': 'Vollständige Sicherung wiederherstellen?', 'Restore': 'Wiederherstellen',
+  'This replaces EVERYTHING – staff, content, results and shift history – with the backup from {0}. A safety copy of the current state is saved on the server first.': 'Das ersetzt ALLES – Mitarbeitende, Inhalte, Ergebnisse und Schichtverlauf – durch die Sicherung vom {0}. Vorher wird eine Sicherheitskopie des aktuellen Stands auf dem Server gespeichert.',
+  'Too many wrong attempts. Please wait 15 minutes and try again.': 'Zu viele falsche Versuche. Bitte 15 Minuten warten und erneut versuchen.',
+  'Wrong setup key. You find it in your hosting settings (SETUP_TOKEN).': 'Falscher Einrichtungsschlüssel. Du findest ihn in den Einstellungen deines Hostings (SETUP_TOKEN).' });
+Object.assign(DE, { 'Full backup': 'Vollständige Sicherung', ': everything in one file – to keep a safety copy or to move the platform to another computer or the cloud.': ': alles in einer Datei – als Sicherheitskopie oder für den Umzug auf einen anderen Computer bzw. in die Cloud.',
+  'Export content': 'Inhalte exportieren', ': only wiki, courses, checklists, plans and tours – to copy them to another hotel.': ': nur Wiki, Kurse, Checklisten, Pläne und Touren – um sie in ein anderes Hotel zu übernehmen.' });

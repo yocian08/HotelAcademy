@@ -1,0 +1,171 @@
+# HotelHub
+
+Onboarding, wiki, training and shift checklists for hotels, in one simple web app.
+
+## Start it
+
+1. Install **Node.js 20 or newer** from https://nodejs.org (LTS version).
+2. **Windows:** double-click `start-windows.bat`.
+   **Mac/Linux:** open a terminal in this folder and run `npm install`, then `npm start`.
+3. Open http://localhost:3000. The first screen asks for your hotel name and creates your admin account.
+   Leave **"Add example content"** ticked to get sample wiki pages, a course with an exam, checklists, onboarding plans and a welcome tour that you can edit.
+
+To let staff use it on other devices (reception PC, tablets, phones), run it on a computer on the hotel network and open `http://<that-computer's-IP>:3000`. You can also put it on any host that runs Node (Render, Railway, a VPS). If it is reachable from the internet, serve it over HTTPS.
+
+## German / English
+
+- Everyone can switch language with the **DE / EN** button at the bottom left of the menu (it's remembered per person). The default for new staff is set in **Settings → Default language**.
+- All content (wiki pages, courses, exams, checklists, onboarding plans, tours) is stored in **both languages**. When you edit something, you are editing the version for the language you are currently using. Empty fields show the other language as a guide. To translate, switch to the other language and edit again.
+- Interface texts are translated in `public/i18n-de.js` (English on the left, German on the right).
+- PDFs (signed checklists and blank paper copies) are created in the language of the person who signs or prints them.
+
+## JUFA Hotels template
+
+On first setup choose **Start with: JUFA Hotels** (or later: **Settings → Templates → Load template**). It contains everything from the Shiji / Daylight training documents, in German and English:
+
+- **18 wiki pages:** Shiji overview, check-in/out, rooms and queue, profiles, reservations, Meetings & Events, school bookings in Daylight, posting free places, end of day, deposits (TSE / GlobalTrust), the cashier and lost postings, small procedures (baby cot, VIP, VCC, invoices), the 12 step-by-step guides, outages and escalation, and housekeeping logic. Two pages are visible to trainers only: the exam answer key (parts B–D) and a list of house-specific details to fill in.
+- **3 courses with exams:** *Shiji front desk – basic training* (modules 1–12, the original 20-question exam, pass mark 85 %), *School groups & free places*, and *End of day, cashier & payments*.
+- **6 checklists:** morning shift (front desk Salzburg), end of day, free place check, school group check, the full **training checklist for modules 1–13** (trainer sign-off), and the **practical exam P1–P11**.
+- **Onboarding plans** for front office (3 weeks) and reservations, and a German/English welcome tour.
+
+Loading a template replaces the wiki, courses, checklists, plans and tours. Staff, threads and the shift history are kept. Look for **[Ergänzen] / [Add]** and **[Prüfen] / [Check]** in the wiki and fill in your hotel's details (rate codes, support numbers and so on).
+
+### Wiki search
+The wiki search box searches the **full text** of every wiki page, every training lesson and every checklist, in German and English. A result shows up if **any** of your words appears; results that contain more of your words come first. Umlauts and capitals don't matter ("gaste" finds "Gäste"). Each result shows the **matching passages themselves**: the sentence, list item or table row with your words highlighted, under its section heading, so you often get the answer without opening the page. Click a passage and the page opens right at that spot.
+
+### Shiji main menu and 25 practice questions (also in the template)
+- **Wiki *Shiji-Hauptmenü*** (required reading) with the screenshot of the main menu (`public/img/shiji-hauptmenu.png`). It covers the top bar, every menu area, and a table of English and German menu names. It is also a lesson in the course *Shiji Grundlagen*, with 5 exam questions.
+- **25 questions and answers** from the Shiji/Daylight handbook and SOPs. They appear as 25 threads in **Threads → Shiji-FAQ** (question plus answer, so staff can ask follow-ups), as the wiki page *Shiji-FAQ*, and as a lesson in the course *Shiji Grundlagen*.
+
+### From the "JUFA Shiji Training" page (also in the template)
+- **Course *Shiji Grundlagen – 6 Module*** (mandatory for front office, night audit and reservations): 6 short modules and a 30-question final test, pass mark 80 %. After submitting, every question shows **why** the answer is right or wrong. Explanations can be added to any exam question.
+- **Wiki *Shiji von A bis Z*:** 39 short topics in German and English (including the age rules 0–3.99 / 4–14.99 / 15+, the *Infant* field and the CHD status).
+- **Wiki *Nachtdienst: Ablauf, Hausregeln & Eskalation*** and checklist **Nachtdienst & Nachtaudit** (9 sections from 22:30 to 07:00): rounds at 02:00 and 05:00, end of day not before 04:35, handover from 06:45 and the escalation rules.
+- **Free place calculator** in the wiki page *Freiplatz aufbuchen* and in the free place checklist. To add it to any other page, put `<div data-widget="freiplatz"></div>` in the page text.
+- **Practice screen** (menu *Übungsbildschirm*): a simplified Shiji reception dashboard with made-up guests and 4 tasks (check-in, room not ready, room change with *Do not move*, check-out). Completed tasks show on *Mein Fortschritt*.
+- **Live Shiji:** a link to the Shiji test system, shown in a frame when Shiji allows it. Set or remove the address under **Settings → Shiji test system**.
+
+### JUFA Academy master manual (also in the template)
+- **9 more wiki pages:** fundamentals and the 15 rules, Shiji Daylight ways of working, front office SOPs FO-001–010, night audit NA-001–008, housekeeping HK-001–007, FOM/management with KPIs, Austrian law (Meldegesetz, Ortstaxe, GDPR, PCI), the onboarding programme with the 12 modules, and the 10 training scenarios. The configuration register (appendix A/B) is visible to trainers only.
+- **Course *JUFA Academy – hotel operations & SOPs*:** 12 modules and a 30-question bank. Each attempt draws **15 random questions** (pass mark 85 %). In any course editor you can set *Questions per attempt*; 0 means all questions.
+- **12 checklists:** daily task lists for reception, night audit (with security walk), housekeeping, FOM and hotel management; the shift handover (FO-004); *practical assessment 1–10* and *qualification record* (trainer sign-off); and forms for incident, maintenance, group preparation and training acknowledgement. Every one of them can be signed and saved as a PDF.
+- **Onboarding plans** for night audit and housekeeping (new department *Nachtaudit*).
+
+## Permission groups
+
+Every person belongs to **one permission group**. You edit the groups under **Manage → Permission groups** (admins only): tick what each group may do, rename groups, copy a group or create a new one. Changes apply as soon as you save. People change group under **People → Edit**.
+
+| Default group | What it may do |
+|---|---|
+| **Manager / Admin** | Everything. This group always keeps every permission so nobody can lock themselves out, and it cannot be deleted. |
+| **Trainer** | Everything Rezeption can do, plus: see staff progress, create and approve daily tasks, sign off competencies, see the dashboard and reports, upload files, and see trainer-only wiki pages |
+| **Rezeption** (normal) | Only what daily front office work needs: read the wiki, training and exams, practice screen, own progress and daily tasks, fill in and sign checklists, shift history, read and post in threads, Live Shiji |
+| **Trainee** | As little as possible: wiki, training and exams, practice screen, own progress and daily tasks, and checklists (for the training sign-offs). No shift history, no threads, no Live Shiji. Trainees only see their own signed records. |
+
+The 23 permissions are grouped into Learning, Daily operations, Training others and Management. Each one is checked on the server too, not just hidden in the menu. A group with people in it can't be deleted; move the people first. Older accounts were moved automatically: admin, hotel manager and Front Office Manager → Manager / Admin; trainer → Trainer; staff → Rezeption.
+
+## 100 hotel SOPs (in the JUFA template)
+
+The wiki now has **100 general standard operating procedures for 4- and 5-star hotels** in German and English, plus an overview page (*SOP-Übersicht*). They describe good practice for any system, for example taking a reservation by phone. Each SOP has a goal, numbered steps and tips:
+
+Rezeption (16) · Reservierung & Telefon (10) · Gästeumgang (12: complaints, angry or drunk guests, guests with disabilities, families, other cultures, allergies, data protection …) · Concierge & Gästeservice (6) · Housekeeping (12) · Restaurant, Frühstück & Bar (14) · Küche & Hygiene (6) · Technik (6) · Sicherheit & Notfälle (8) · Spa & Freizeit (3) · Veranstaltungen & Gruppen (4) · Führung & Qualität (3).
+
+Use the wiki search to find them, e.g. "telefon", "beschwerde", "allergie" or "feueralarm".
+
+## Receptionist training plan (in the JUFA template)
+A full-time, 6-week plan for a receptionist in a 4-star hotel (German + English):
+- **Wiki "Ausbildungsplan Rezeption – Vollzeit"**: the role, what a receptionist must know and be able to do, and a week-by-week plan with goals, topics, the Shiji tasks to practise and the evidence for each week, plus the assessment and approval steps.
+- **Wiki "Systemaufgaben Rezeption (Shiji)"**: everything that has to be done in the system, sorted by situation (start of shift, reservations, check-in, in-house, departure and cash, groups, end of shift and night, data protection).
+- **Checklist "Systemaufgaben Rezeption – Abzeichnung"** (trainer checklist): the same tasks, signed off one by one.
+- **Course "Datenschutz an der Rezeption (DSGVO)"**: mandatory for everyone, repeated every 12 months. It has 3 lessons and a 12-question quiz with explanations; the pass mark is 80 %.
+- **Onboarding plan "Rezeption – Vollzeit (6 Wochen)"**: assigned automatically to new front office staff. The older 3-week plan is still available to assign by hand.
+
+## Training lessons with wiki content, diagrams and photos (JUFA template)
+Every training lesson now contains the full text of the wiki pages it used to point to, so trainees can learn everything inside the course. For example, the annual safety lesson includes Austria (registration, tourist tax, GDPR, PCI, health & safety), night audit NA-006 and NA-007, and the fire procedure.
+- **Diagrams:** 11 process diagrams in German and English (`public/img/diagrams`). To regenerate them, run `node tools/make-diagrams.js`.
+- **Photos and screenshots:** put a file named as listed in `FOTOS-BENOETIGT.md` into `public/img/photos` and load the template again. It then appears in every lesson that uses it, and missing photos are simply left out. The trainer-only wiki page "Fotos für die Schulung" shows which photos are present and which are still missing.
+- The mapping of lessons to wiki pages, diagrams and photos is in `lib/templates/jufa-lesson-extras.js`.
+
+## Tidy structure: menu sections and wiki areas
+- **Menu** in sections: your own items first (Home, My onboarding, Daily tasks, My progress), then **Learn** (Wiki, Training, Practice screen, Live Shiji) and **Shift & exchange** (Checklists, Shift history, Forum). **Manage** is folded into *Insights*, *Team* and *Setup* and can be collapsed; it stays open while you are on a manage page.
+- **Wiki areas:** the wiki start page shows open required reading, one tile per area with its categories, and recently updated pages. The sidebar groups categories under collapsible areas. Set the areas up in **Settings → Wiki areas**; categories without an area appear under "More", and empty areas are hidden from staff. The JUFA template comes with 5 areas: getting started, Shiji/Daylight guides, SOPs by department, Academy/law/management, and trainers.
+
+## VCC (Expedia & Booking.com via EVO Payments)
+The wiki page "VCC abbuchen" (category Abrechnung & Kasse, required reading for front office, night audit and reservations) explains how to tell a VCC from a guest-pays booking, the checks to do first, where to find the card in Partner Central or the extranet, the steps in EVO (spg.evopayments.eu), how to post it in Shiji, what to do when a charge is declined, no-shows, and PCI rules. It comes with a diagram and a forum thread, and it is part of the payment lessons.
+
+## Assigning onboarding plans
+A person gets a plan in one of three ways. The first that applies wins:
+1. **Ticked inside the plan:** Onboarding plans → open a plan → *Who gets this plan*. This works for anyone, including yourself.
+2. **Picked under People:** edit the person → *Onboarding plan*.
+3. **Automatically by department:** the first plan whose department matches the person's department.
+
+The plan cards show whether a plan is automatic or assigned by hand, and how many people have it. **Loading a template again keeps** plan assignments, read confirmations, ticked tasks, course progress, exam results, competency records and the departments you chose for plans (they are matched by title).
+
+## Cloud hosting, backup and security
+See **[CLOUD-SETUP.md](CLOUD-SETUP.md)** for step-by-step instructions: GitHub, Render or Hetzner, and moving your data.
+- **Full backup / restore:** Settings → Backup & templates. The backup holds everything, including staff, results, shift history, signatures and PDFs. On a new installation, the setup screen can restore a backup.
+- **Setup key** (`SETUP_TOKEN` environment variable): when it is set, a new installation can only be set up or restored with this key.
+- **Hosting settings:** `PORT`, `DATA_DIR` (persistent disk), `TRUST_PROXY=1` behind a proxy (HTTPS detection, secure cookies, HSTS). The health check is at `/healthz`.
+- **Login protection:** after 8 wrong passwords for one username from one address, that login is blocked for 15 minutes.
+- Files: `Dockerfile`, `render.yaml`, `deploy/` (docker-compose + Caddy + backup script for your own server).
+
+## Manager portal (JUFA Academy part 13)
+
+**Roles** (People → Edit):
+
+| Role | Can do |
+|---|---|
+| Employee | Learn, take exams, complete daily task lists and checklists, see their own progress |
+| Trainer | Also create daily task lists, give feedback, approve task lists, sign off competencies, see the dashboard and reports |
+| Front Office Manager | Also edit all training content, manage people, competencies, onboarding plans and tours |
+| Hotel manager | Also **approve final qualifications** and see the **audit log** |
+| Admin | Everything, including settings |
+
+Nobody can sign off their own competencies or approve their own task list or qualification.
+
+- **Competencies** (matrix): one row per employee, one column per skill. Click a cell to set *Not started → In training → Practised under supervision → Assessment pending → Approved* (or *Retraining required*), with a note. Every change is kept with name, date and time. A competency can expire after a number of months, which is useful for yearly fire safety and data protection. A completed online lesson never counts as practical approval.
+- **Qualification:** when all required competencies and mandatory courses are done, the person appears under *Awaiting manager approval*. The hotel manager approves it on the person's progress page.
+- **Daily tasks:** the trainer plans the day (employee, date, shift, objective, tasks). The trainee ticks off tasks, writes a reflection and submits it. The trainer comments and approves.
+- **My progress / person report:** qualification, competencies, courses with scores and expiry dates, daily tasks, signed practical records and read confirmations, ready to print.
+- **Training dashboard:** employees, active trainees, completed and outstanding modules, exam and practical results, **expiring training**, people **awaiting approval**, and completion by department.
+- **Mandatory and expiring courses:** in the course editor, tick *Mandatory* and set *Valid for … months*. The JUFA template includes a yearly safety and data-protection briefing (expires after 12 months).
+- **Reports** (CSV, opens in Excel): individual, department, exam results, practical records, outstanding training, qualification history, SOP acknowledgements and daily tasks.
+- **Audit log:** who changed what and when (never the content), including failed sign-ins.
+- **Uploads:** the **📎 Upload** button in every editor adds photos, screenshots, videos (mp4/webm/mov) or PDFs. Files are stored in `data/uploads/` and are only shown to signed-in staff.
+
+## Putting it on your website (test platform)
+
+**Settings → Website & demo:**
+1. Switch on **Public demo**. Visitors open `/demo/` and click *Try as a new employee* or *Try as a trainer*. No account is needed.
+2. The demo is a **separate copy** with the JUFA content (stored in `data/demo/`). Visitors never see or change your real staff, results or shift history. It resets automatically (every 24 h by default) or with **Reset demo now**.
+3. Enter your website's address (e.g. `https://www.jufahotels.com`) under **Websites allowed to embed it**. Other sites can't show the platform in a frame.
+4. Copy the **code for your website** (an `<iframe>`) and paste it into your HTML page. **Preview how it looks embedded** shows an example page.
+
+The platform must be online over **https** (e.g. `https://academy.your-hotel.at`), because an https website can't embed a page from `http://` or `localhost`. Sign-in works inside the frame even when the browser blocks third-party cookies. To embed the real platform for staff instead of the demo, use `/` instead of `/demo/` in the code.
+
+## What's inside
+
+| Area | What it does |
+|---|---|
+| **My onboarding** | A day-by-day plan for each new starter: pages to read, courses to pass, checklists to practise and tasks to tick. Steps tick themselves off. |
+| **Wiki** | Pages written with a simple formatting toolbar and a live preview. Categories, search, departments, and **required reading** with "I have read this" confirmations. |
+| **Training** | Courses made of lessons and a final exam (one answer, several answers, or true/false) with a pass mark. Staff can retake the exam, and every attempt is saved. |
+| **Checklists** | Build one from sections and items, and mark items as required. Staff can **tick it off online** or **print a blank copy, fill it in by hand and upload a photo**. Then they add the date, shift and shift notes, and sign in a signature box. |
+| **Shift history** | Every sign-off becomes a **PDF** with the ticks, item notes, shift notes, signature, name, date and time. Filter by checklist, person, date or text, then view or download. |
+| **Threads** | A discussion board with categories. Managers can pin, lock and delete. |
+| **Statistics** | Course completion, average scores, first-try pass rate, the hardest questions, required-reading progress, checklists per day and per-person progress. |
+| **Guided tours** | Pop-up walkthroughs that highlight parts of the page. To build one, click **Pick on page**, then click the element you want to highlight. A tour can start automatically on someone's first visit. |
+| **Settings** | Hotel name, logo, brand colour, departments, shifts, categories, and switches to turn any feature on or off. You can also export or import all your content as one file. |
+
+**Roles:** *Staff* learn, read, post and complete checklists. *Managers* can also create content, add people and see statistics. *Admins* can also change settings.
+
+## Your data
+
+Everything is stored in the `data/` folder: `db.json` plus the signed PDFs in `data/pdfs/`. **To back up, copy that folder.** To start over, stop the app and delete it.
+
+## Where the ideas came from
+
+- **Coachmark** (Compose coach-mark library): the guided-tour system, with a dimmed overlay, a spotlight and step-by-step tooltips.
+- **Employee onboarding automation platform**: structured onboarding records that are created automatically. Here, each new person gets a plan based on their department and start date.
+- **Flows.sh**: the clean, minimal look and the no-code way of building tours.
+- **LobbyWiki**: a hotel wiki with read confirmations, checklists and training in one place.

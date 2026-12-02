@@ -1,0 +1,409 @@
+/* Pages: home, onboarding, wiki, training & exams, threads */
+
+/* ---------------- HOME ---------------- */
+route('home', async page => {
+  const d = await GET('/api/home');
+  const m = S.settings.modules;
+  const ob = d.onboarding;
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  page.innerHTML = `<div class="page">
+    <div class="page-head" data-tour="home-head"><div><h1>${greet}, ${esc(S.me.name.split(' ')[0])}</h1><p>${esc(L(S.settings.tagline))}</p></div></div>
+    ${ob && m.onboarding && ob.done < ob.total ? `<div class="card" data-tour="home-onboarding" style="margin-bottom:14px">
+      <div class="card-head"><div><h3>${esc(L(ob.name))}</h3><p class="muted small" style="margin:4px 0 0">${esc(L(S.settings.welcome))}</p></div><a class="btn primary" href="#/onboarding">Continue</a></div>
+      ${progressBar(pct(ob.done, ob.total))}<p class="muted small" style="margin:6px 0 0">${t('{0} of {1} steps done', ob.done, ob.total)}</p></div>` : ''}
+    <div class="grid c2">
+      ${m.wiki && d.mustRead.length ? `<div class="card"><div class="card-head"><h3>Please read</h3><span class="pill warn">${d.mustRead.length}</span></div>
+        <div class="list">${d.mustRead.map(w => `<a class="li" href="#/wiki/${w.id}"><div class="grow t">${esc(L(w.title))}</div><span class="muted">→</span></a>`).join('')}</div></div>` : ''}
+      ${m.checklists && can('checklists.use') ? `<div class="card" data-tour="home-checklists"><div class="card-head"><h3>Today's checklists</h3><a class="btn ghost sm" href="#/checklists">All</a></div>
+        ${d.todayChecklists.length ? `<div class="list">${d.todayChecklists.slice(0, 6).map(c => `<a class="li" href="#/checklists/${c.id}"><div class="grow"><div class="t">${esc(L(c.title))}</div>${c.shift ? `<div class="s">${esc(c.shift)}</div>` : ''}</div>${c.doneToday ? '<span class="pill ok">Done today</span>' : '<span class="pill">To do</span>'}</a>`).join('')}</div>` : '<p class="muted">No checklists yet.</p>'}</div>` : ''}
+      ${m.threads && d.recentThreads ? `<div class="card"><div class="card-head"><h3>Latest threads</h3><a class="btn ghost sm" href="#/threads">All</a></div>
+        ${d.recentThreads.length ? `<div class="list">${d.recentThreads.map(t => `<a class="li" href="#/threads/${t.id}"><div class="grow t">${esc(t.title)}</div><span class="muted small">${t.replies} ${t.replies === 1 ? tr('reply') : tr('replies')}</span></a>`).join('')}</div>` : '<p class="muted">No threads yet.</p>'}</div>` : ''}
+      ${m.checklists && d.recentSubmissions ? `<div class="card"><div class="card-head"><h3>Recently signed off</h3><a class="btn ghost sm" href="#/history">History</a></div>
+        ${d.recentSubmissions.length ? `<div class="list">${d.recentSubmissions.map(s => `<a class="li" href="${fileUrl(`/api/submissions/${s.id}/pdf`)}" target="_blank"><div class="grow"><div class="t">${esc(s.title)}</div><div class="s">${esc(s.userName)} · ${fmtDate(s.date)}${s.shift ? ' · ' + esc(s.shift) : ''}</div></div><span class="pill">PDF</span></a>`).join('')}</div>` : '<p class="muted">Nothing signed off yet.</p>'}</div>` : ''}
+    </div></div>`;
+});
+
+/* ---------------- MY ONBOARDING ---------------- */
+const tr = t;
+const stepTitle = s => s.type === 'task' ? L(s.title) : t({ wiki: 'Read: ', course: 'Pass: ', checklist: 'Complete: ' }[s.type]) + L(s.title);
+route('onboarding', async page => {
+  const ob = await GET('/api/onboarding');
+  if (!ob) {
+    const dep = S.me.department;
+    page.innerHTML = `<div class="page narrow"><div class="page-head"><div><h1>My onboarding</h1></div></div>${emptyState('No onboarding plan yet',
+      (dep ? t('No plan is linked to your department “{0}” and none is picked for you.', dep) + ' ' : '') + (isEditor() ? t('Open a plan under “Onboarding plans” and tick your name under “Who gets this plan” – or pick a plan for a person under People.') : t('Your manager hasn’t assigned you a plan yet.')),
+      isEditor() ? '<a class="btn primary" href="#/paths">Onboarding plans</a>' : '')}</div>`;
+    return;
+  }
+  const start = new Date(ob.startDate + 'T12:00');
+  const days = [...new Set(ob.steps.map(s => s.day))];
+  const icon = { wiki: '📖', course: '🎓', checklist: '☑', task: '✔' };
+  page.innerHTML = `<div class="page narrow">
+    <div class="page-head"><div><h1>${esc(L(ob.name))}</h1><p>${esc(L(S.settings.welcome))}</p></div></div>
+    <div class="card" style="margin-bottom:20px"><div class="row between"><b>${t('{0} of {1} done', ob.done, ob.total)}</b><span class="muted">${pct(ob.done, ob.total)}%</span></div><div style="margin-top:8px">${progressBar(pct(ob.done, ob.total), ob.done === ob.total)}</div></div>
+    <div class="timeline">${days.map(day => {
+      const date = new Date(start.getTime() + (day - 1) * 864e5);
+      return `<div class="day"><div class="d">${t('Day {0}', day)}<div class="small" style="font-weight:400">${date.toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' })}</div></div><div>
+        ${ob.steps.filter(s => s.day === day).map(s => `<${s.type === 'task' ? 'div' : 'a'} class="step ${s.done ? 'done' : ''}" ${s.link ? `href="${s.link}"` : ''} data-step="${s.id}" data-type="${s.type}">
+          <span class="tick">${s.done ? '✓' : ''}</span><span>${icon[s.type]}</span><span class="t" style="flex:1">${esc(stepTitle(s))}</span>
+          ${s.type === 'task' ? `<span class="muted small">${s.done ? 'Undo' : 'Tick when done'}</span>` : '<span class="muted">→</span>'}</${s.type === 'task' ? 'div' : 'a'}>`).join('')}
+      </div></div>`;
+    }).join('')}</div>
+    <p class="muted small">Reading, course and checklist steps tick themselves off automatically.</p></div>`;
+  $$('[data-type="task"]', page).forEach(el => { el.style.cursor = 'pointer'; el.onclick = act(async () => { await POST('/api/onboarding/' + el.dataset.step); router(); }); });
+});
+
+/* ---------------- WIKI ---------------- */
+route('wiki', async (page, pid, sub) => {
+  if (pid === 'new' || sub === 'edit') return wikiEdit(page, pid === 'new' ? null : pid);
+  if (pid) return wikiView(page, pid);
+  const pages = await GET('/api/wiki');
+  const cats = [...new Set([...S.settings.wikiCategories, ...pages.map(p => p.category).filter(Boolean)])];
+  const areas = wikiAreas(cats);
+  // '' = overview (when areas are set up), '*' = all pages, otherwise a category name
+  let cat = sessionStorage.getItem('hh-wiki-cat') ?? (areas.length > 1 ? '' : '*'), q = '';
+  if (cat && cat !== '*' && !cats.includes(cat)) cat = areas.length > 1 ? '' : '*';
+  const openAreas = new Set(JSON.parse(sessionStorage.getItem('hh-wiki-open') || 'null') || areas.filter(a => a.cats.length <= 6).map(a => a.name));
+  page.innerHTML = `<div class="page">
+    <div class="page-head"><div><h1>Wiki</h1><p>How we do things here. Search or browse by category.</p></div>
+      ${isEditor() ? '<a class="btn primary" href="#/wiki/new" data-tour="wiki-new">+ New page</a>' : ''}</div>
+    <div class="wiki-layout"><div><input type="search" id="wq" placeholder="Search the wiki…" data-tour="wiki-search" style="margin-bottom:12px"><div class="wiki-cats" id="wc"></div></div><div id="wl"></div></div></div>`;
+  let hits = null, seq = 0;
+  const setCat = c => { cat = c; sessionStorage.setItem('hh-wiki-cat', c); draw(); window.scrollTo({ top: 0 }); };
+  const draw = () => {
+    const pool = hits || pages;
+    const n = c => pool.filter(p => p.category === c).length;
+    const link = (v, label, count, cls = '') => `<a href="javascript:void 0" data-c="${esc(v)}" class="${cls} ${cat === v ? 'on' : ''}"><span>${esc(label)}</span><span class="muted">${count}</span></a>`;
+    let side = '';
+    if (!hits && areas.length > 1) side += link('', t('Overview'), '', 'top');
+    side += link('*', hits ? t('All results') : t('All pages'), pool.length, 'top');
+    for (const a of areas) {
+      const list = a.cats.filter(c => n(c) > 0 || (!hits && isEditor())); // empty categories only for editors
+      if (!list.length) continue;
+      const total = list.reduce((s, c) => s + n(c), 0);
+      if (areas.length === 1) { side += list.map(c => link(c, c, n(c))).join(''); continue; }
+      const open = hits || openAreas.has(a.name) || list.includes(cat);
+      side += `<details class="wiki-area" data-a="${esc(a.name)}" ${open ? 'open' : ''}><summary><span>${esc(a.name)}</span><span class="muted">${total}</span></summary>${list.map(c => link(c, c, n(c))).join('')}</details>`;
+    }
+    $('#wc').innerHTML = side;
+    $$('#wc a').forEach(x => x.onclick = () => setCat(x.dataset.c));
+    $$('#wc details').forEach(d => d.ontoggle = () => {
+      if (hits) return;
+      d.open ? openAreas.add(d.dataset.a) : openAreas.delete(d.dataset.a);
+      sessionStorage.setItem('hh-wiki-open', JSON.stringify([...openAreas]));
+    });
+    const words = q.trim().split(/\s+/).filter(w => w.length >= 2);
+    if (hits) { const list = hits.filter(p => cat === '*' || cat === '' || p.category === cat); $('#wl').innerHTML = searchResults(list, q.trim(), words); return; }
+    if (cat === '') { $('#wl').innerHTML = wikiOverview(pages, areas); $$('#wl [data-c]').forEach(x => x.onclick = () => setCat(x.dataset.c)); return; }
+    const list = pages.filter(p => cat === '*' || p.category === cat).sort((a, b) => (a.order || 0) - (b.order || 0) || L(a.title).localeCompare(L(b.title)));
+    const area = areas.find(a => a.cats.includes(cat));
+    $('#wl').innerHTML = (cat !== '*' ? `<div class="crumbs" style="margin-bottom:10px">${area && areas.length > 1 ? esc(area.name) + ' / ' : ''}<b>${esc(cat)}</b> · ${t(list.length === 1 ? '{0} page' : '{0} pages', list.length)}</div>` : '')
+      + (list.length ? `<div class="list">${list.map(p => `<a class="li" href="#/wiki/${p.id}"><div class="grow"><div class="t">${esc(L(p.title))}</div><div class="s">${esc(p.excerpt.slice(0, 110))}…</div></div>
+      <div class="row">${p.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}${p.requireRead ? (p.read ? '<span class="pill ok">Read</span>' : '<span class="pill warn">Must read</span>') : ''}${cat === '*' && p.category ? `<span class="pill">${esc(p.category)}</span>` : ''}</div></a>`).join('')}</div>`
+      : emptyState(pages.length ? 'No pages in this category' : 'The wiki is empty', pages.length ? '' : 'Create your first page to get started.'));
+  };
+  const search = async () => {
+    const my = ++seq;
+    if (q.trim().length < 2) { hits = null; draw(); return; }
+    const r = await GET('/api/wiki/search?q=' + encodeURIComponent(q.trim()));
+    if (my === seq) { hits = r; draw(); }
+  };
+  let timer;
+  $('#wq').oninput = e => { q = e.target.value; clearTimeout(timer); timer = setTimeout(act(search), 180); };
+  draw();
+});
+
+/** Wiki areas from settings; categories not in any area go to "More". Without settings: one flat list. */
+function wikiAreas(cats) {
+  const conf = (S.settings.wikiAreas || []).filter(a => a.name && a.categories?.length);
+  if (!conf.length) return [{ name: '', cats }];
+  const used = new Set(conf.flatMap(a => a.categories));
+  const out = conf.map(a => ({ name: a.name, desc: a.desc || '', cats: a.categories.filter(c => cats.includes(c)) })).filter(a => a.cats.length);
+  const rest = cats.filter(c => !used.has(c));
+  if (rest.length) out.push({ name: t('More'), desc: '', cats: rest });
+  return out;
+}
+
+/** Wiki start page: open required reading, then one tile per area with its categories. */
+function wikiOverview(pages, areas) {
+  const todo = pages.filter(p => p.requireRead && !p.read).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const recent = [...pages].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 5);
+  return `${todo.length ? `<div class="card" style="margin-bottom:16px"><div class="row between" style="margin-bottom:8px"><h3 style="margin:0">${t('Required reading – still open')}</h3><span class="pill warn">${todo.length}</span></div>
+      <div class="list">${todo.slice(0, 6).map(p => `<a class="li" href="#/wiki/${p.id}"><div class="grow"><div class="t">${esc(L(p.title))}</div></div><span class="muted small">${esc(p.category || '')}</span></a>`).join('')}</div>
+      ${todo.length > 6 ? `<p class="muted small" style="margin:8px 0 0">${t('+ {0} more', todo.length - 6)}</p>` : ''}</div>` : ''}
+    <div class="area-grid">${areas.map(a => {
+      const count = pages.filter(p => a.cats.includes(p.category)).length;
+      if (!count && !isEditor()) return '';
+      return `<div class="card area-card"><div class="row between"><h3 style="margin:0">${esc(a.name)}</h3><span class="muted small">${t(count === 1 ? '{0} page' : '{0} pages', count)}</span></div>
+        ${a.desc ? `<p class="muted small" style="margin:6px 0 0">${esc(L(a.desc))}</p>` : ''}
+        <div class="area-cats">${a.cats.map(c => `<a href="javascript:void 0" data-c="${esc(c)}">${esc(c)} <span class="muted">${pages.filter(p => p.category === c).length}</span></a>`).join('')}</div></div>`;
+    }).join('')}</div>
+    <h3 style="margin:22px 0 8px">${t('Recently updated')}</h3>
+    <div class="list">${recent.map(p => `<a class="li" href="#/wiki/${p.id}"><div class="grow"><div class="t">${esc(L(p.title))}</div></div><span class="muted small">${ago(p.updatedAt)}</span></a>`).join('')}</div>`;
+}
+
+/** Search results: every hit shows the passages that matched (section heading + text), each linking to that spot. */
+function searchResults(list, q, words) {
+  if (!list.length) return emptyState(t('Nothing found for “{0}”', q), t('Try a different or shorter word.'));
+  const enc = encodeURIComponent(q);
+  const base = r => r.kind === 'lesson' ? `#/learning/${r.courseId}/${r.id}` : r.kind === 'checklist' ? `#/checklists/${r.id}` : `#/wiki/${r.id}`;
+  const href = (r, h) => base(r) + '?q=' + enc + (h ? '&h=' + encodeURIComponent(h) : '');
+  const kind = r => r.kind === 'lesson' ? `<span class="pill">${t('Training')}</span><span class="muted small">${esc(L(r.course))}</span>`
+    : r.kind === 'checklist' ? `<span class="pill">${t('Checklist')}</span>` : (r.category ? `<span class="pill">${esc(r.category)}</span>` : '');
+  const total = list.reduce((n, r) => n + Math.max(r.hitCount, 1), 0);
+  return `<p class="muted small" style="margin:0 0 10px">${t('{0} matches in {1} results for “{2}”', total, list.length, esc(q))}</p>
+    <div class="sr-list">${list.map(r => `<div class="sr card">
+      <div class="sr-top"><a class="sr-t" href="${href(r)}">${highlight(L(r.title), words)}</a>
+        <div class="row">${r.of > 1 ? `<span class="muted small">${t('{0} of {1} words', r.matched, r.of)}</span>` : ''}${kind(r)}${r.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}${r.requireRead ? (r.read ? '<span class="pill ok">Read</span>' : '<span class="pill warn">Must read</span>') : ''}</div></div>
+      ${r.passages.map(p => `<a class="sr-p" href="${href(r, p.heading)}">${p.heading && foldText(p.heading) !== foldText(L(r.title)) ? `<span class="sr-h">${highlight(p.heading, words)}</span>` : ''}<span>${highlight(p.text, words)}</span></a>`).join('')}
+      ${r.hitCount > r.passages.length ? `<a class="sr-more muted small" href="${href(r)}">${t('+ {0} more matches on this page', r.hitCount - r.passages.length)}</a>` : ''}
+    </div>`).join('')}</div>`;
+}
+
+async function wikiView(page, pid) {
+  const p = await GET('/api/wiki/' + pid);
+  page.innerHTML = `<div class="page narrow">
+    <div class="crumbs"><a href="#/wiki">Wiki</a>${p.category ? ' / ' + esc(p.category) : ''}</div>
+    ${isFallback(p.body) ? `<div class="help" style="margin-bottom:14px">${t('This page is not translated yet – showing the other language.')}</div>` : ''}
+    <div class="row between" style="margin-bottom:18px"><div class="row">${p.departments.map(d => `<span class="pill accent">${esc(d)}</span>`).join('')}<span class="muted small">${t('Updated {0} by {1}', ago(p.updatedAt), esc(p.updatedByName))}</span>${p.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}</div>
+      ${isEditor() ? `<div class="row"><a class="btn sm" href="#/wiki/${p.id}/edit">Edit</a><button class="btn sm danger" id="wdel">Delete</button></div>` : ''}</div>
+    <article class="md">${md(L(p.body))}</article>
+    <div class="card row between" style="margin-top:28px">
+      ${p.read ? '<span>You confirmed you have read this page.</span>' : `<span>${p.requireRead ? 'This page is required reading.' : 'Finished reading?'}</span><button class="btn primary" id="wread">I have read this</button>`}
+    </div>
+    ${p.readers ? `<details style="margin-top:14px"><summary class="muted small" style="cursor:pointer">${t('Read by {0}', p.readCount)}</summary>
+      <div class="list" style="margin-top:8px">${p.readers.map(r => `<div class="li"><div class="grow">${esc(r.name)}</div><span class="muted small">${fmtTime(r.at)}</span></div>`).join('') || '<div class="li muted">Nobody yet</div>'}</div></details>` : ''}
+  </div>`;
+  jumpToHit($('article.md', page));
+  $('#wread') && ($('#wread').onclick = act(async () => { await POST(`/api/wiki/${pid}/read`); toast('Thanks! Marked as read'); router(); }));
+  $('#wdel') && ($('#wdel').onclick = act(async () => { if (await confirmBox(t('Delete page?'), t('“{0}” will be removed for everyone.', L(p.title)))) { await DEL('/api/wiki/' + pid); location.hash = '#/wiki'; } }));
+}
+
+async function wikiEdit(page, pid) {
+  if (!isEditor()) return (location.hash = '#/wiki');
+  const p = pid ? await GET('/api/wiki/' + pid) : { title: '', category: S.settings.wikiCategories[0] || '', departments: [], body: '# Page title\n\nStart writing here…', requireRead: false };
+  page.innerHTML = `<div class="page">
+    <div class="crumbs"><a href="#/wiki">Wiki</a> / ${pid ? 'Edit page' : 'New page'}</div>
+    ${langBanner()}
+    <div class="stack">
+      <label class="f"><span>Title</span><input type="text" id="t" value="${esc(Lonly(p.title))}" data-other="${esc(otherText(p.title))}" placeholder="e.g. How to handle a late checkout"></label>
+      <div class="form-grid"><label class="f"><span>Category</span><select id="c">${opts(S.settings.wikiCategories, p.category, '— none —')}</select><small>Add categories in Settings.</small></label>
+      <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Departments</span><div id="dp"></div><small class="muted">Leave empty = for everyone.</small></div></div>
+      <label class="toggle"><input type="checkbox" id="rr" ${p.requireRead ? 'checked' : ''}> Required reading – staff must confirm they've read it</label>
+      <label class="toggle"><input type="checkbox" id="mo" ${p.managersOnly ? 'checked' : ''}> Only managers and trainers can see this page (e.g. answer keys)</label>
+      ${pid ? '<label class="toggle"><input type="checkbox" id="reset"> Big change? Ask everyone to read it again</label>' : ''}
+      <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Content</span><div id="ed"></div>
+      <small class="muted">Use the buttons above to format text — no coding needed. The preview on the right shows how it will look.</small></div>
+    </div>
+    <div class="sticky-save"><a class="btn" href="${pid ? '#/wiki/' + pid : '#/wiki'}">Cancel</a><button class="btn primary" id="save">Save page</button></div></div>`;
+  const deps = chipSelect($('#dp'), S.settings.departments, p.departments);
+  const ed = mdEditor($('#ed'), Lonly(p.body) || (pid ? '' : L(p.body)));
+  showOther($('#ed'), p.body);
+  $('#save').onclick = act(async () => {
+    const body = { title: setL(p.title, $('#t').value), category: $('#c').value, departments: deps.value, body: setL(p.body, ed.value), requireRead: $('#rr').checked, managersOnly: $('#mo').checked, order: p.order || 0, resetReads: $('#reset')?.checked };
+    const r = pid ? await PUT('/api/wiki/' + pid, body) : await POST('/api/wiki', body);
+    toast('Saved'); location.hash = '#/wiki/' + r.id;
+  });
+}
+
+/* ---------------- TRAINING ---------------- */
+route('learning', async (page, cid, a, b) => {
+  if (cid === 'new' || a === 'edit') return courseEdit(page, cid === 'new' ? null : cid);
+  if (cid && a === 'exam') return courseExam(page, cid);
+  if (cid) return courseView(page, cid, a);
+  const courses = await GET('/api/courses');
+  const mine = c => !c.departments.length || c.departments.includes(S.me.department);
+  const sorted = [...courses.filter(mine), ...courses.filter(c => !mine(c))];
+  page.innerHTML = `<div class="page">
+    <div class="page-head"><div><h1>Training</h1><p>Short courses with an exam at the end. Pass the exam to complete a course.</p></div>
+      ${isEditor() ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
+    ${sorted.length ? `<div class="grid c3">${sorted.map(c => {
+      const prog = c.passed ? 100 : pct(c.lessonsDone, c.lessonCount + (c.questionCount ? 1 : 0));
+      return `<a class="card link" href="#/learning/${c.id}">
+        <div class="row between" style="margin-bottom:10px">${c.passed ? '<span class="pill ok">✓ Passed</span>' : c.best !== null ? `<span class="pill warn">${t('Best {0}%', c.best)}</span>` : '<span class="pill">Not started</span>'}${!c.published ? '<span class="pill bad">Draft</span>' : ''}${c.mandatory ? '<span class="pill accent">Mandatory</span>' : ''}${c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : `<span class="pill">${t('Valid until {0}', fmtDate(e.toISOString()))}</span>`; })() : ''}</div>
+        <h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
+        <div class="row" style="margin:12px 0 8px">${c.departments.map(d => `<span class="pill accent">${esc(d)}</span>`).join('') || '<span class="pill accent">Everyone</span>'}<span class="muted small">${t('{0} lessons · {1} questions', c.lessonCount, c.questionCount)}</span></div>
+        ${progressBar(prog, c.passed)}</a>`;
+    }).join('')}</div>` : emptyState('No courses yet', isEditor() ? 'Build your first course: lessons + an exam.' : 'Your manager hasn’t published any courses yet.', isEditor() ? '<a class="btn primary" href="#/learning/new">Create a course</a>' : '')}
+  </div>`;
+});
+
+async function courseView(page, cid, lid) {
+  const c = await GET('/api/courses/' + cid);
+  const done = new Set(c.progress.lessonsDone);
+  const lesson = c.lessons.find(l => l.id === lid) || c.lessons.find(l => !done.has(l.id)) || c.lessons[0];
+  const idx = c.lessons.indexOf(lesson);
+  const best = c.progress.attempts.length ? Math.max(...c.progress.attempts.map(a => a.score)) : null;
+  const passed = c.progress.attempts.some(a => a.passed);
+  page.innerHTML = `<div class="page">
+    <div class="crumbs"><a href="#/learning">Training</a> / ${esc(L(c.title))}</div>
+    <div class="page-head"><div><h1>${esc(L(c.title))}</h1><p>${esc(L(c.description))}</p></div>${isEditor() ? `<a class="btn" href="#/learning/${cid}/edit">Edit course</a>` : ''}</div>
+    <div class="wiki-layout"><div><div class="lesson-nav">
+      ${c.lessons.map((l, i) => `<a href="#/learning/${cid}/${l.id}" class="${l === lesson ? 'on' : ''}"><span class="dot ${done.has(l.id) ? 'ok' : ''}">${done.has(l.id) ? '✓' : i + 1}</span>${esc(L(l.title))}</a>`).join('')}
+      ${c.exam.questions.length ? `<a href="#/learning/${cid}/exam" data-tour="course-exam"><span class="dot ${passed ? 'ok' : ''}">${passed ? '✓' : '?'}</span>Final exam</a>` : ''}
+      </div>
+      ${c.progress.attempts.length ? `<div class="card" style="margin-top:14px;padding:12px 14px"><div class="muted small">${t('Exam attempts: {0}', c.progress.attempts.length)}</div><b>${t('Best score {0}%', best)}</b>${passed ? ' <span class="pill ok">Passed</span>' : ''}</div>` : ''}
+    </div>
+    <div>${lesson ? `<article class="md">${md(L(lesson.body))}</article>
+      <div class="row between" style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">
+        <span class="muted small">${t('Lesson {0} of {1}', idx + 1, c.lessons.length)}</span>
+        <button class="btn primary" id="next">${idx < c.lessons.length - 1 ? 'Mark done & next lesson →' : c.exam.questions.length ? 'Mark done & take the exam →' : 'Mark as done'}</button></div>`
+      : emptyState('No lessons', 'This course has no lessons yet.')}</div></div></div>`;
+  jumpToHit($('article.md', page));
+  $('#next') && ($('#next').onclick = act(async () => {
+    await POST(`/api/courses/${cid}/lessons/${lesson.id}`);
+    location.hash = idx < c.lessons.length - 1 ? `#/learning/${cid}/${c.lessons[idx + 1].id}` : c.exam.questions.length ? `#/learning/${cid}/exam` : `#/learning`;
+  }));
+}
+
+async function courseExam(page, cid) {
+  const c = await GET('/api/courses/' + cid + '?exam=1');
+  page.innerHTML = `<div class="page narrow">
+    <div class="crumbs"><a href="#/learning">Training</a> / <a href="#/learning/${cid}">${esc(L(c.title))}</a> / ${t('Exam')}</div>
+    <div class="page-head"><div><h1>Final exam</h1><p>${t('{0} questions · you need {1}% to pass. You can retake it as often as you like.', c.exam.questions.length, c.exam.passMark)}</p></div></div>
+    <div id="qs">${c.exam.questions.map((q, i) => `<div class="q" data-q="${q.id}"><div class="muted small">${t('Question {0}', i + 1)}${q.type === 'multi' ? ' · ' + t('select all that apply') : ''}</div><h3 style="margin-top:4px">${esc(L(q.text))}</h3>
+      ${q.options.map((o, k) => `<label class="opt" data-k="${k}"><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="${q.id}" value="${k}"> <span>${esc(L(o))}</span></label>`).join('')}</div>`).join('')}</div>
+    <div id="res"></div>
+    <div class="sticky-save"><button class="btn primary" id="sub">Submit answers</button></div></div>`;
+  $('#sub').onclick = act(async () => {
+    const answers = {};
+    c.exam.questions.forEach(q => { answers[q.id] = $$(`input[name="${q.id}"]:checked`).map(x => +x.value); });
+    const missing = c.exam.questions.filter(q => !answers[q.id].length).length;
+    if (missing && !(await modal(t('Some questions are blank'), `<p>${t("You haven't answered {0} question(s). Submit anyway?", missing)}</p>`, { actions: [{ label: 'Go back' }, { label: 'Submit', primary: true }] }))) return;
+    const r = await POST(`/api/courses/${cid}/exam`, { answers });
+    r.results.forEach(res => {
+      const box = $(`[data-q="${res.id}"]`);
+      $$('.opt', box).forEach(o => {
+        const k = +o.dataset.k;
+        if (res.answer.includes(k)) o.classList.add('right'); else if (res.given.includes(k)) o.classList.add('wrong');
+        $('input', o).disabled = true;
+      });
+      if (L(res.explain)) box.insertAdjacentHTML('beforeend', `<div class="explain ${res.correct ? 'ok' : 'bad'}"><b>${res.correct ? t('Correct.') : t('Not quite.')}</b> ${esc(L(res.explain))}</div>`);
+    });
+    $('#res').innerHTML = `<div class="card" style="margin-top:18px;text-align:center;padding:28px">
+      <h2 style="margin:8px 0">${r.passed ? 'You passed!' : 'Not quite yet'}</h2>
+      <p class="muted">${t('You scored {0}% (pass mark {1}%).', `<b>${r.score}</b>`, c.exam.passMark)} ${r.passed ? t('Great work.') : t('Correct answers are shown in green above — review them and try again.')}</p>
+      <div class="row" style="justify-content:center">${r.passed ? '<a class="btn primary" href="#/learning">Back to training</a>' : `<button class="btn primary" onclick="router()">Try again</button><a class="btn" href="#/learning/${cid}">Review lessons</a>`}</div></div>`;
+    $('#sub').remove();
+    $('#res').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+async function courseEdit(page, cid) {
+  if (!isEditor()) return (location.hash = '#/learning');
+  const c = cid ? await GET(`/api/courses/${cid}?edit=1`) : { title: '', description: '', departments: [], published: false, lessons: [{ id: '', title: setL('', t('Lesson') + ' 1'), body: '' }], exam: { passMark: 70, questions: [] } };
+  const draft = deepCopy(c);
+  const eds = [];
+  const truefalse = [{ de: 'Richtig', en: 'True' }, { de: 'Falsch', en: 'False' }];
+  page.innerHTML = `<div class="page">
+    <div class="crumbs"><a href="#/learning">Training</a> / ${cid ? 'Edit course' : 'New course'}</div>
+    ${langBanner()}
+    <div class="help" style="margin-bottom:18px"><b>How it works:</b> add one or more lessons (text, lists, images), then add exam questions. Staff read the lessons in order and finish with the exam. Turn on <b>Published</b> when it's ready.</div>
+    <div class="stack">
+      <label class="f"><span>Course title</span><input type="text" id="ct" value="${esc(Lonly(c.title))}" data-other="${esc(otherText(c.title))}" placeholder="e.g. Housekeeping basics"></label>
+      <label class="f"><span>Short description</span><input type="text" id="cd" value="${esc(Lonly(c.description))}" data-other="${esc(otherText(c.description))}"></label>
+      <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">For departments</span><div id="cdp"></div><small class="muted">Leave empty = everyone should take it.</small></div>
+      <label class="toggle"><input type="checkbox" id="cpub" ${c.published ? 'checked' : ''}> Published (visible to staff)</label>
+      <div class="row" style="gap:18px"><label class="toggle"><input type="checkbox" id="cman" ${c.mandatory ? 'checked' : ''}> Mandatory for the departments above</label>
+        <label class="row small">Valid for <input type="number" id="cval" min="0" max="120" value="${c.validMonths || 0}" style="width:70px"> months <span class="muted">(0 = no expiry, e.g. 12 = retake yearly)</span></label></div>
+    </div>
+    <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Lessons</h2><button class="btn sm" id="addL">+ Add lesson</button></div><div id="ls"></div></div>
+    <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Exam</h2><div class="row"><label class="row small">Pass mark <input type="number" id="pm" min="0" max="100" value="${c.exam.passMark}" style="width:70px"> %</label><label class="row small" title="0 = all questions">Questions per attempt <input type="number" id="dc" min="0" value="${c.exam.drawCount || 0}" style="width:70px"></label><button class="btn sm" id="addQ">+ Add question</button></div></div><div id="qs"></div></div>
+    <div class="sticky-save">${cid ? '<button class="btn danger" id="del">Delete course</button>' : ''}<a class="btn" href="#/learning${cid ? '/' + cid : ''}">Cancel</a><button class="btn primary" id="save">Save course</button></div></div>`;
+  const deps = chipSelect($('#cdp'), S.settings.departments, c.departments);
+  const syncLessons = () => eds.forEach((e, i) => { draft.lessons[i].body = setL(draft.lessons[i].body, e.value); draft.lessons[i].title = setL(draft.lessons[i].title, $(`[data-lt="${i}"]`).value); });
+  const drawLessons = () => {
+    eds.length = 0;
+    $('#ls').innerHTML = draft.lessons.map((l, i) => `<div class="builder-item"><div class="row" style="margin-bottom:10px"><span class="pill">${i + 1}</span><input type="text" data-lt="${i}" value="${esc(Lonly(l.title))}" data-other="${esc(otherText(l.title))}" style="flex:1">
+      <div class="handle-btns"><button class="btn sm" data-up="${i}" title="Move up">↑</button><button class="btn sm" data-dn="${i}" title="Move down">↓</button><button class="btn sm danger" data-rm="${i}" title="Remove">✕</button></div></div><div data-le="${i}"></div></div>`).join('') || '<p class="muted">No lessons yet.</p>';
+    draft.lessons.forEach((l, i) => { eds.push(mdEditor($(`[data-le="${i}"]`), Lonly(l.body), { rows: 10 })); showOther($(`[data-le="${i}"]`), l.body); });
+    const mv = (i, d) => { syncLessons(); const j = i + d; if (j < 0 || j >= draft.lessons.length) return; [draft.lessons[i], draft.lessons[j]] = [draft.lessons[j], draft.lessons[i]]; drawLessons(); };
+    $$('[data-up]').forEach(b => b.onclick = () => mv(+b.dataset.up, -1));
+    $$('[data-dn]').forEach(b => b.onclick = () => mv(+b.dataset.dn, 1));
+    $$('[data-rm]').forEach(b => b.onclick = () => { syncLessons(); draft.lessons.splice(+b.dataset.rm, 1); drawLessons(); });
+  };
+  const syncQs = () => $$('[data-qi]').forEach(box => {
+    const q = draft.exam.questions[+box.dataset.qi];
+    q.text = setL(q.text, $('[data-qt]', box).value);
+    q.options = q.type === 'truefalse' ? truefalse : $$('[data-ot]', box).map((x, k) => setL(q.options[k], x.value));
+    q.answer = $$('[data-oc]', box).map((x, k) => x.checked ? k : -1).filter(k => k >= 0);
+  });
+  const drawQs = () => {
+    $('#qs').innerHTML = draft.exam.questions.map((q, i) => `<div class="builder-item" data-qi="${i}">
+      <div class="row" style="margin-bottom:10px"><span class="pill">Q${i + 1}</span>
+        <select data-qtype style="width:auto">${opts([['single', 'One correct answer'], ['multi', 'Several correct answers'], ['truefalse', 'True / False']], q.type)}</select>
+        <span style="flex:1"></span><button class="btn sm danger" data-qrm>Remove</button></div>
+      <input type="text" data-qt value="${esc(Lonly(q.text))}" data-other="${esc(otherText(q.text))}" placeholder="Type the question…">
+      <div style="margin-top:10px">${(q.type === 'truefalse' ? truefalse : q.options).map((o, k) => `<div class="row" style="margin-top:6px">
+        <input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="qa${i}" data-oc ${q.answer.includes(k) ? 'checked' : ''} title="Correct answer" style="accent-color:var(--ok)">
+        <input type="text" data-ot value="${esc(q.type === 'truefalse' ? L(o) : Lonly(o))}" data-other="${esc(otherText(o))}" ${q.type === 'truefalse' ? 'readonly' : ''} placeholder="Answer option" style="flex:1">
+        ${q.type !== 'truefalse' ? '<button class="btn ghost sm" data-orm title="Remove option">✕</button>' : ''}</div>`).join('')}
+      ${q.type !== 'truefalse' ? '<button class="btn ghost sm" data-oadd style="margin-top:6px">+ Add option</button>' : ''}
+      <div class="muted small" style="margin-top:6px">Tick the correct answer${q.type === 'multi' ? 's' : ''}.</div></div>`).join('') || '<p class="muted">No questions yet – a course without questions is completed by reading every lesson.</p>';
+    $$('[data-qi]').forEach(box => {
+      const i = +box.dataset.qi, q = draft.exam.questions[i];
+      $('[data-qtype]', box).onchange = e => { syncQs(); q.type = e.target.value; if (q.type === 'truefalse') { q.options = truefalse; q.answer = [0]; } else if (q.options.length < 2) q.options = ['', '']; if (q.type === 'single') q.answer = q.answer.slice(0, 1); drawQs(); };
+      $('[data-qrm]', box).onclick = () => { syncQs(); draft.exam.questions.splice(i, 1); drawQs(); };
+      $('[data-oadd]', box) && ($('[data-oadd]', box).onclick = () => { syncQs(); q.options.push(''); drawQs(); });
+      $$('[data-orm]', box).forEach((b, k) => b.onclick = () => { syncQs(); q.options.splice(k, 1); q.answer = q.answer.filter(x => x !== k).map(x => x > k ? x - 1 : x); drawQs(); });
+    });
+  };
+  $('#addL').onclick = () => { syncLessons(); draft.lessons.push({ id: '', title: setL('', t('Lesson') + ' ' + (draft.lessons.length + 1)), body: '' }); drawLessons(); };
+  $('#addQ').onclick = () => { syncQs(); draft.exam.questions.push({ id: '', text: '', type: 'single', options: ['', '', ''], answer: [0] }); drawQs(); };
+  drawLessons(); drawQs();
+  $('#save').onclick = act(async () => {
+    syncLessons(); syncQs();
+    const bad = draft.exam.questions.findIndex(q => L(q.text) && !q.answer.length);
+    if (bad >= 0) throw new Error(t('Question {0} has no correct answer ticked', bad + 1));
+    const body = { title: setL(c.title, $('#ct').value), description: setL(c.description, $('#cd').value), departments: deps.value, published: $('#cpub').checked, mandatory: $('#cman').checked, validMonths: +$('#cval').value, lessons: draft.lessons, exam: { passMark: +$('#pm').value, drawCount: +$('#dc').value, questions: draft.exam.questions } };
+    const r = cid ? await PUT('/api/courses/' + cid, body) : await POST('/api/courses', body);
+    toast('Course saved'); location.hash = '#/learning/' + r.id;
+  });
+  $('#del') && ($('#del').onclick = act(async () => { if (await confirmBox('Delete course?', 'The course and its lessons will be deleted. Past results remain in statistics until removed.')) { await DEL('/api/courses/' + cid); location.hash = '#/learning'; } }));
+}
+
+/* ---------------- THREADS ---------------- */
+route('threads', async (page, tid) => {
+  if (tid) return threadView(page, tid);
+  const list = await GET('/api/threads');
+  let cat = '';
+  page.innerHTML = `<div class="page">
+    <div class="page-head"><div><h1>Threads</h1><p>Ask questions, share tips and hand over between shifts.</p></div>${can('threads.post') ? '<button class="btn primary" id="nt" data-tour="thread-new">+ New thread</button>' : ''}</div>
+    <div class="tabs" id="tc" style="margin-bottom:16px"></div><div id="tl"></div></div>`;
+  const cats = ['', ...S.settings.threadCategories];
+  const draw = () => {
+    $('#tc').innerHTML = cats.map(c => `<button class="${c === cat ? 'on' : ''}" data-c="${esc(c)}">${esc(c || 'All')}</button>`).join('');
+    $$('#tc button').forEach(b => b.onclick = () => { cat = b.dataset.c; draw(); });
+    const l = list.filter(t => !cat || t.category === cat);
+    $('#tl').innerHTML = l.length ? `<div class="list">${l.map(t => `<a class="li" href="#/threads/${t.id}"><div class="avatar">${initials(t.authorName)}</div>
+      <div class="grow"><div class="t">${t.pinned ? '' : ''}${t.locked ? '' : ''}${esc(t.title)}</div><div class="s">${esc(t.authorName)} · ${ago(t.createdAt)}${t.category ? ' · ' + esc(t.category) : ''}</div></div>
+      <div style="text-align:right"><b>${t.replies}</b><div class="muted small">${t.replies === 1 ? tr('reply') : tr('replies')}</div></div></a>`).join('')}</div>` : emptyState('No threads here yet', 'Start the conversation!');
+  };
+  draw();
+  $('#nt') && ($('#nt').onclick = () => {
+    modal('New thread', `<div class="stack"><label class="f"><span>Title</span><input type="text" id="nt-t"></label>
+      <label class="f"><span>Category</span><select id="nt-c">${opts(S.settings.threadCategories, cat || S.settings.threadCategories[0])}</select></label>
+      <label class="f"><span>Message</span><textarea id="nt-b" rows="6"></textarea><small>You can use **bold**, lists and links.</small></label></div>`,
+    { actions: [{ label: 'Cancel' }, { label: 'Post', primary: true, onClick: async b => { const t = await POST('/api/threads', { title: $('#nt-t', b).value, category: $('#nt-c', b).value, body: $('#nt-b', b).value }); location.hash = '#/threads/' + t.id; } }] });
+  });
+});
+
+async function threadView(page, tid) {
+  const t = await GET('/api/threads/' + tid);
+  page.innerHTML = `<div class="page narrow">
+    <div class="crumbs"><a href="#/threads">Threads</a>${t.category ? ' / ' + esc(t.category) : ''}</div>
+    <div class="page-head"><div><h1>${t.pinned ? '' : ''}${esc(t.title)}</h1></div>
+      ${can('threads.moderate') ? `<div class="row"><button class="btn sm" id="pin">${t.pinned ? 'Unpin' : 'Pin'}</button><button class="btn sm" id="lock">${t.locked ? 'Unlock' : 'Lock'}</button><button class="btn sm danger" id="tdel">Delete</button></div>` : ''}</div>
+    <div>${t.posts.map((p, i) => `<div class="post"><div class="avatar">${initials(p.authorName)}</div><div class="body">
+      <div class="meta"><b>${esc(p.authorName)}</b> · ${fmtTime(p.createdAt)}${i > 0 && (p.mine || can('threads.moderate')) ? ` · <a href="javascript:void 0" data-rm="${p.id}">${tr('delete')}</a>` : ''}</div><div class="md">${md(p.body)}</div></div></div>`).join('')}</div>
+    ${!can('threads.post') ? '' : t.locked && !can('threads.moderate') ? '<div class="empty">This thread is locked.</div>' : `<div class="card" style="margin-top:14px"><textarea id="rb" rows="4" placeholder="Write a reply…"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn primary" id="rp">Reply</button></div></div>`}
+  </div>`;
+  $('#rp') && ($('#rp').onclick = act(async () => { await POST(`/api/threads/${tid}/posts`, { body: $('#rb').value }); router(); }));
+  $$('[data-rm]').forEach(a => a.onclick = act(async () => { if (await confirmBox('Delete reply?', 'This reply will be removed.')) { await DEL(`/api/threads/${tid}/posts/${a.dataset.rm}`); router(); } }));
+  if (can('threads.moderate')) {
+    $('#pin').onclick = act(async () => { await PUT('/api/threads/' + tid, { pinned: !t.pinned }); router(); });
+    $('#lock').onclick = act(async () => { await PUT('/api/threads/' + tid, { locked: !t.locked }); router(); });
+    $('#tdel').onclick = act(async () => { if (await confirmBox('Delete thread?', 'The thread and all replies will be removed.')) { await DEL('/api/threads/' + tid); location.hash = '#/threads'; } });
+  }
+}
