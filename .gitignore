@@ -5,5 +5,5 @@ data/
 # secrets and local settings
 .env
 .env.*
-.claude/settings.local.json
+.claude/
 *.log
