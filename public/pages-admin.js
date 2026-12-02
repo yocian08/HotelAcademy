@@ -46,9 +46,9 @@ route('people', async page => {
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>People</h1><p>Add new starters, assign them an onboarding plan and manage roles.</p></div>${can('people.manage') ? '<button class="btn primary" id="add" data-tour="people-add">+ Add person</button>' : ''}</div>
     <div class="help" style="margin-bottom:16px"><b>Groups:</b> ${(S.groups || []).map(g => `<b>${esc(L(g.name))}</b>${L(g.description) ? ' – ' + esc(L(g.description)) : ''}`).join(' · ')}${isAdmin() ? ` <a href="#/groups">${t('Edit permission groups')}</a>` : ''}</div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Department</th><th>Start date</th><th>Onboarding plan</th><th></th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th>${multiHotel() ? `<th>${t('Hotel')}</th>` : ''}<th>Department</th><th>Start date</th><th>Onboarding plan</th><th></th></tr></thead><tbody>
     ${list.map(u => `<tr style="${u.active ? '' : 'opacity:.5'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <span class="pill">Deactivated</span>'}</td><td class="muted">${esc(u.username || '')}</td><td><span class="pill ${u.role === 'admin' ? 'accent' : ''}">${t(ROLE_NAMES[u.role] || u.role)}</span></td>
-      <td>${esc(u.department || '–')}</td><td>${fmtDate(u.startDate)}</td><td>${esc(L(paths.find(p => p.id === u.pathId)?.name) || (paths.find(p => p.department === u.department) ? t('Auto: ') + L(paths.find(p => p.department === u.department).name) : '–'))}</td>
+      ${multiHotel() ? `<td class="small">${esc((u.hotels || []).map(hotelLabel).join(', '))}</td>` : ''}<td>${esc(u.department || '–')}</td><td>${fmtDate(u.startDate)}</td><td>${esc(L(paths.find(p => p.id === u.pathId)?.name) || (paths.find(p => p.department === u.department) ? t('Auto: ') + L(paths.find(p => p.department === u.department).name) : '–'))}</td>
       <td style="white-space:nowrap"><a class="btn ghost sm" href="#/progress/${u.id}">Progress</a>${can('people.manage') ? `<button class="btn ghost sm" data-e="${u.id}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   const form = (u = {}) => `<div class="stack">
     <div class="form-grid"><label class="f"><span>Full name</span><input type="text" id="u-n" value="${esc(u.name || '')}"></label>
@@ -57,9 +57,11 @@ route('people', async page => {
     <label class="f"><span>Permission group</span><select id="u-r">${opts((S.groups || []).filter(g => isAdmin() || !g.perms.includes('settings.manage')).map(g => [g.id, L(g.name)]), u.role || ((S.groups || []).find(g => g.id === 'trainee') ? 'trainee' : 'receptionist'))}</select></label></div>
     <div class="form-grid"><label class="f"><span>Start date</span><input type="date" id="u-s" value="${u.startDate || today()}"><small>Day 1 of their onboarding plan</small></label>
     <label class="f"><span>Onboarding plan</span><select id="u-p">${opts(paths.map(p => [p.id, L(p.name)]), u.pathId || '', 'Automatic (by department)')}</select></label></div>
+    ${multiHotel() ? `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Works in')}</span>${hotelPickHtml(u.id ? u.hotels : [S.hotel !== '*' ? S.hotel : S.hotels[0]?.id], { forPeople: true })}</div>` : ''}
+    <label class="f"><span>${t('Email (for reminders)')}</span><input type="text" id="u-m" value="${esc(u.email || '')}" placeholder="name@jufa.eu"></label>
     <label class="f"><span>${u.id ? 'Reset password' : 'Temporary password'}</span><input type="text" id="u-pw" placeholder="${u.id ? 'Leave empty to keep current password' : 'At least 6 characters'}"><small>Share it with them in person; they can change it under ⋯ → Your account.</small></label>
     ${u.id && u.id !== S.me.id ? `<label class="toggle"><input type="checkbox" id="u-a" ${u.active ? 'checked' : ''}> Active (can sign in)</label>` : ''}</div>`;
-  const read = b => ({ name: $('#u-n', b).value, username: $('#u-u', b).value, department: $('#u-d', b).value, role: $('#u-r', b).value, startDate: $('#u-s', b).value, pathId: $('#u-p', b).value, password: $('#u-pw', b).value || undefined, active: $('#u-a', b) ? $('#u-a', b).checked : undefined });
+  const read = b => ({ name: $('#u-n', b).value, username: $('#u-u', b).value, department: $('#u-d', b).value, role: $('#u-r', b).value, startDate: $('#u-s', b).value, pathId: $('#u-p', b).value, email: $('#u-m', b).value, hotels: multiHotel() ? readHotelPick(b) : undefined, password: $('#u-pw', b).value || undefined, active: $('#u-a', b) ? $('#u-a', b).checked : undefined });
   $('#add') && ($('#add').onclick = () => modal('Add person', form(), { actions: [{ label: 'Cancel' }, { label: 'Add', primary: true, onClick: async b => { await POST('/api/users', read(b)); toast('Added'); S.usersCache = null; router(); } }] }));
   $$('[data-e]').forEach(btn => btn.onclick = () => {
     const u = list.find(x => x.id === btn.dataset.e);
@@ -213,6 +215,7 @@ route('settings', async page => {
       <label class="f"><span>Shiji test system (address)</span><input type="text" id="sj" value="${esc(s.shijiUrl || '')}" placeholder="https://…"><small>Shown under “Live Shiji” so staff can practise in the real test system. Leave empty to hide the page.</small></label>
       <label class="f"><span>Welcome message for new starters</span><textarea id="wm" rows="3" placeholder="${esc(otherText(s.welcome))}">${esc(Lonly(s.welcome))}</textarea></label>
       <label class="f"><span>Default language</span><select id="dl" style="width:auto">${opts([['de', 'Deutsch'], ['en', 'English']], s.defaultLang || 'en')}</select><small>For new staff until they switch with the DE/EN button. Texts like tagline and welcome are saved in the language you are using now.</small></label></div>
+    <div id="hub-settings"></div>
     <div class="card stack section"><h2>${t('Page photos')}</h2><p class="muted" style="margin:-6px 0 0">${t('A photo for the header of each page, e.g. your lobby, a room or the team at work. Wide photos (landscape) work best. Pages without a photo show an icon.')}</p><div class="pp-list" id="pp-list"></div></div>
     <div class="card stack section"><h2>Templates</h2><p class="muted" style="margin:-6px 0 0">Replace the wiki, courses, checklists, onboarding plans and tours with a ready-made set. Staff, threads and the shift history are kept.</p>
       <div class="row"><select id="tpl" style="width:auto">${opts((window.__templates || []).map(x => [x.id, L(x.name)]), 'jufa')}</select><button class="btn" id="tplgo">Load template</button></div></div>
@@ -257,6 +260,7 @@ route('settings', async page => {
     $$('[data-pu]').forEach(b => b.onclick = async () => { const url = await uploadBrand('page' + b.dataset.pu, { max: 1800 }); if (url) { pp[b.dataset.pu] = url; await savePP(); } });
     $$('[data-pr]').forEach(b => b.onclick = act(async () => { delete pp[b.dataset.pr]; await savePP(); })); };
   ppDraw();
+  hubSettings($('#hub-settings'));
   $('#save').onclick = act(async () => {
     sync();
     const modules = {}; $$('[data-mod]').forEach(x => modules[x.dataset.mod] = x.checked);

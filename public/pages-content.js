@@ -139,7 +139,7 @@ route('wiki', async (page, pid, sub) => {
     const area = areas.find(a => a.cats.includes(cat));
     $('#wl').innerHTML = (cat !== '*' ? `<div class="crumbs" style="margin-bottom:10px">${area && areas.length > 1 ? esc(area.name) + ' / ' : ''}<b>${esc(cat)}</b> · ${t(list.length === 1 ? '{0} page' : '{0} pages', list.length)}</div>` : '')
       + (list.length ? `<div class="list">${list.map(p => `<a class="li" href="#/wiki/${p.id}"><div class="grow"><div class="t">${esc(L(p.title))}</div><div class="s">${esc(p.excerpt.slice(0, 110))}…</div></div>
-      <div class="row">${p.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}${p.requireRead ? (p.read ? '<span class="pill ok">Read</span>' : '<span class="pill warn">Must read</span>') : ''}${cat === '*' && p.category ? `<span class="pill">${esc(p.category)}</span>` : ''}</div></a>`).join('')}</div>`
+      <div class="row">${hotelPill(p.hotels)}${p.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}${p.requireRead ? (p.read ? '<span class="pill ok">Read</span>' : '<span class="pill warn">Must read</span>') : ''}${cat === '*' && p.category ? `<span class="pill">${esc(p.category)}</span>` : ''}</div></a>`).join('')}</div>`
       : emptyState(pages.length ? 'No pages in this category' : 'The wiki is empty', pages.length ? '' : 'Create your first page to get started.'));
   };
   const search = async () => {
@@ -208,7 +208,7 @@ async function wikiView(page, pid) {
     <div class="crumbs"><a href="#/wiki">Wiki</a>${p.category ? ' / ' + esc(p.category) : ''}</div>
     ${isFallback(p.body) ? `<div class="help" style="margin-bottom:14px">${t('This page is not translated yet – showing the other language.')}</div>` : ''}
     <div class="row between" style="margin-bottom:18px"><div class="row">${p.departments.map(d => `<span class="pill accent">${esc(d)}</span>`).join('')}<span class="muted small">${t('Updated {0} by {1}', ago(p.updatedAt), esc(p.updatedByName))}</span>${p.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}</div>
-      ${isEditor() ? `<div class="row"><a class="btn sm" href="#/wiki/${p.id}/edit">Edit</a><button class="btn sm danger" id="wdel">Delete</button></div>` : ''}</div>
+      ${isEditor() && p.mayEdit !== false ? `<div class="row"><a class="btn sm" href="#/wiki/${p.id}/edit">Edit</a><button class="btn sm danger" id="wdel">Delete</button></div>` : ''}</div>
     <article class="md">${md(L(p.body))}</article>
     <div class="card row between" style="margin-top:28px">
       ${p.read ? '<span>You confirmed you have read this page.</span>' : `<span>${p.requireRead ? 'This page is required reading.' : 'Finished reading?'}</span><button class="btn primary" id="wread">I have read this</button>`}
@@ -231,6 +231,7 @@ async function wikiEdit(page, pid) {
       <label class="f"><span>Title</span><input type="text" id="t" value="${esc(Lonly(p.title))}" data-other="${esc(otherText(p.title))}" placeholder="e.g. How to handle a late checkout"></label>
       <div class="form-grid"><label class="f"><span>Category</span><select id="c">${opts(S.settings.wikiCategories, p.category, '— none —')}</select><small>Add categories in Settings.</small></label>
       <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Departments</span><div id="dp"></div><small class="muted">Leave empty = for everyone.</small></div></div>
+      ${multiHotel() ? `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('For hotels')}</span>${hotelPickHtml(pid ? p.hotels : defaultHotels())}</div>` : ''}
       <label class="toggle"><input type="checkbox" id="rr" ${p.requireRead ? 'checked' : ''}> Required reading – staff must confirm they've read it</label>
       <label class="toggle"><input type="checkbox" id="mo" ${p.managersOnly ? 'checked' : ''}> Only managers and trainers can see this page (e.g. answer keys)</label>
       ${pid ? '<label class="toggle"><input type="checkbox" id="reset"> Big change? Ask everyone to read it again</label>' : ''}
@@ -242,7 +243,7 @@ async function wikiEdit(page, pid) {
   const ed = mdEditor($('#ed'), Lonly(p.body) || (pid ? '' : L(p.body)));
   showOther($('#ed'), p.body);
   $('#save').onclick = act(async () => {
-    const body = { title: setL(p.title, $('#t').value), category: $('#c').value, departments: deps.value, body: setL(p.body, ed.value), requireRead: $('#rr').checked, managersOnly: $('#mo').checked, order: p.order || 0, resetReads: $('#reset')?.checked };
+    const body = { title: setL(p.title, $('#t').value), category: $('#c').value, departments: deps.value, body: setL(p.body, ed.value), requireRead: $('#rr').checked, managersOnly: $('#mo').checked, order: p.order || 0, resetReads: $('#reset')?.checked, hotels: multiHotel() ? readHotelPick(page) : p.hotels };
     const r = pid ? await PUT('/api/wiki/' + pid, body) : await POST('/api/wiki', body);
     toast('Saved'); location.hash = '#/wiki/' + r.id;
   });
@@ -269,7 +270,7 @@ route('learning', async (page, cid, a, b) => {
   const ic = n => navIcon(n);
   page.innerHTML = `<div class="page wide">
     <div class="page-head"><div><h1>Training</h1><p>${t('Learn. Grow. Deliver the best guest experience.')}</p></div>
-      ${isEditor() ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
+      ${can('content.central') ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
     ${sorted.length ? `<div class="tabs" id="tf">${FILTERS.map(([v, l]) => `<button data-f="${v}" class="${filter === v ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>
     <div class="train-tools"><input type="search" id="tq" placeholder="${esc(t('Search for courses…'))}">
       ${deps.length ? `<select id="tdep"><option value="">${t('All departments')}</option>${deps.map(d => `<option>${esc(d)}</option>`).join('')}</select>` : ''}
@@ -318,7 +319,7 @@ async function courseView(page, cid, lid) {
   const passed = c.progress.attempts.some(a => a.passed);
   page.innerHTML = `<div class="page">
     <div class="crumbs"><a href="#/learning">Training</a> / ${esc(L(c.title))}</div>
-    <div class="page-head"><div><h1>${esc(L(c.title))}</h1><p>${esc(L(c.description))}</p></div>${isEditor() ? `<a class="btn" href="#/learning/${cid}/edit">Edit course</a>` : ''}</div>
+    <div class="page-head"><div><h1>${esc(L(c.title))}</h1><p>${esc(L(c.description))}</p></div>${can('content.central') ? `<a class="btn" href="#/learning/${cid}/edit">Edit course</a>` : ''}</div>
     <div class="wiki-layout"><div><div class="lesson-nav">
       ${c.lessons.map((l, i) => `<a href="#/learning/${cid}/${l.id}" class="${l === lesson ? 'on' : ''}"><span class="dot ${done.has(l.id) ? 'ok' : ''}">${done.has(l.id) ? '✓' : i + 1}</span>${esc(L(l.title))}</a>`).join('')}
       ${c.exam.questions.length ? `<a href="#/learning/${cid}/exam" data-tour="course-exam"><span class="dot ${passed ? 'ok' : ''}">${passed ? '✓' : '?'}</span>Final exam</a>` : ''}
@@ -463,15 +464,16 @@ route('threads', async (page, tid) => {
     $$('#tc button').forEach(b => b.onclick = () => { cat = b.dataset.c; draw(); });
     const l = list.filter(t => !cat || t.category === cat);
     $('#tl').innerHTML = l.length ? `<div class="list">${l.map(t => `<a class="li" href="#/threads/${t.id}"><div class="avatar">${initials(t.authorName)}</div>
-      <div class="grow"><div class="t">${t.pinned ? '' : ''}${t.locked ? '' : ''}${esc(t.title)}</div><div class="s">${esc(t.authorName)} · ${ago(t.createdAt)}${t.category ? ' · ' + esc(t.category) : ''}</div></div>
+      <div class="grow"><div class="t">${t.pinned ? '' : ''}${t.locked ? '' : ''}${esc(t.title)}</div><div class="s">${esc(t.authorName)} · ${ago(t.createdAt)}${t.category ? ' · ' + esc(t.category) : ''}${multiHotel() ? ' · ' + esc(t.hotelName || tr('All hotels')) : ''}</div></div>
       <div style="text-align:right"><b>${t.replies}</b><div class="muted small">${t.replies === 1 ? tr('reply') : tr('replies')}</div></div></a>`).join('')}</div>` : emptyState('No threads here yet', 'Start the conversation!');
   };
   draw();
   $('#nt') && ($('#nt').onclick = () => {
     modal('New thread', `<div class="stack"><label class="f"><span>Title</span><input type="text" id="nt-t"></label>
+      ${multiHotel() && S.hotel !== '*' ? `<label class="toggle"><input type="checkbox" id="nt-all"> ${t('Visible in all hotels (e.g. Shiji questions)')}</label>` : ''}
       <label class="f"><span>Category</span><select id="nt-c">${opts(S.settings.threadCategories, cat || S.settings.threadCategories[0])}</select></label>
       <label class="f"><span>Message</span><textarea id="nt-b" rows="6"></textarea><small>You can use **bold**, lists and links.</small></label></div>`,
-    { actions: [{ label: 'Cancel' }, { label: 'Post', primary: true, onClick: async b => { const t = await POST('/api/threads', { title: $('#nt-t', b).value, category: $('#nt-c', b).value, body: $('#nt-b', b).value }); location.hash = '#/threads/' + t.id; } }] });
+    { actions: [{ label: 'Cancel' }, { label: 'Post', primary: true, onClick: async b => { const t = await POST('/api/threads', { title: $('#nt-t', b).value, category: $('#nt-c', b).value, body: $('#nt-b', b).value, allHotels: !!$('#nt-all', b)?.checked }); location.hash = '#/threads/' + t.id; } }] });
   });
 });
 

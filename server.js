@@ -125,7 +125,7 @@ function verify(pw, stored) {
   const b = crypto.scryptSync(pw, salt, 64);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '' });
+const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff });
 
 // ---------- languages ----------
 // Content text can be a plain string or { de: '...', en: '...' }.
@@ -159,10 +159,45 @@ function auth(...perms) {
     if (!u) return bad(res, 'Please sign in', 401);
     if (perms.length && !can(u, ...perms)) return bad(res, 'You do not have permission for this', 403);
     req.user = u;
+    req.hotel = resolveHotel(req, u);
+    Object.defineProperty(u, '_hotel', { value: req.hotel, writable: true, configurable: true, enumerable: false });
     next();
   };
 }
 const canEdit = u => can(u, 'content.edit');
+
+// ---------- several hotels ----------
+// Every request works in one hotel (header X-Hotel, or ?hotel= for file links). '*' = all hotels (head office only).
+const hotelList = () => db().settings?.hotels || [];
+const hotelIds = () => hotelList().map(h => h.id);
+const hotelName = hid => hotelList().find(h => h.id === hid)?.name || '';
+const userHotels = u => can(u, 'hotels.all') ? hotelIds() : (u.hotels || []).filter(h => hotelIds().includes(h));
+/** content (wiki page, checklist) visible in this hotel? empty list = all hotels */
+const hotelOk = (hotel, list) => !hotel || hotel === '*' || !list || !list.length || list.includes(hotel);
+/** person works in this hotel? */
+const userHere = (hotel, u) => !hotel || hotel === '*' || (u.hotels || []).includes(hotel);
+/** record (submission, handover, thread) belongs to this hotel? empty = all hotels */
+const recordHere = (hotel, hid) => !hotel || hotel === '*' || !hid || hid === hotel;
+function resolveHotel(req, u) {
+  const all = can(u, 'hotels.all'), mine = userHotels(u);
+  const h = String(req.headers['x-hotel'] || req.query.hotel || '');
+  if (h === '*' ? all : mine.includes(h)) return h;
+  const home = (u.hotels || []).find(x => mine.includes(x));
+  return home || (all ? '*' : mine[0] || '');
+}
+/** hotel a new record is saved for */
+const homeOf = req => req.hotel && req.hotel !== '*' ? req.hotel : ((req.user.hotels || []).find(h => hotelIds().includes(h)) || hotelIds()[0] || '');
+/** hotels a wiki page / checklist applies to. Without content.central only one's own hotels – never "all hotels". */
+function scopeHotels(req, wanted) {
+  let list = (Array.isArray(wanted) ? wanted : []).map(String).filter(h => hotelIds().includes(h));
+  if (can(req.user, 'content.central')) return [...new Set(list)];
+  const mine = userHotels(req.user);
+  list = list.filter(h => mine.includes(h));
+  return [...new Set(list.length ? list : [homeOf(req)].filter(Boolean))];
+}
+const mayEditItem = (req, item) => can(req.user, 'content.central') || ((item.hotels || []).length > 0 && item.hotels.every(h => userHotels(req.user).includes(h)));
+/** settings sent to the browser: never the mail password; mail settings only for admins */
+const settingsOut = (s, u) => { const { mail, ...rest } = s || {}; return can(u, 'settings.manage') && mail ? { ...rest, mail: { ...mail, pass: '', hasPass: !!mail.pass } } : rest; };
 
 // Sign-in token: from the Authorization header (works inside embedded frames, where browsers often block cookies),
 // from ?access= for PDF links, or from the cookie.
@@ -333,7 +368,14 @@ app.put('/api/groups', auth('settings.manage'), (req, res) => {
 });
 app.get('/api/me', auth(), (req, res) => {
   const seen = db().tourSeen.filter(x => x.userId === req.user.id).map(x => x.tourId);
-  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)] }, settings: db().settings, toursSeen: seen });
+  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)] }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
+    hotel: req.hotel, hotels: hotelList().filter(h => userHotels(req.user).includes(h.id)) });
+});
+app.put('/api/me/prefs', auth(), (req, res) => {
+  const b = req.body || {};
+  if ('email' in b) { const e = str(b.email, 200).trim(); if (e && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e)) return bad(res, 'Please enter a valid email address'); req.user.email = e; }
+  if ('mailOff' in b) req.user.mailOff = !!b.mailOff;
+  save(); res.json(publicUser(req.user));
 });
 app.put('/api/me/lang', auth(), (req, res) => {
   if (!LANGS.includes(req.body?.lang)) return bad(res, 'Unknown language');
@@ -392,10 +434,25 @@ app.put('/api/settings', auth('settings.manage'), (req, res) => {
     if (Array.isArray(b[k])) s[k] = b[k].map(x => str(x, 80).trim()).filter(Boolean);
   if (b.modules) for (const k of Object.keys(s.modules)) if (k in b.modules) s.modules[k] = !!b.modules[k];
   if ('requireAllItems' in b) s.requireAllItems = !!b.requireAllItems;
+  if (Array.isArray(b.hotels)) {
+    const old = new Map(hotelList().map(h => [h.id, h]));
+    const next = b.hotels.slice(0, 500).map(h => ({ id: old.has(h?.id) ? h.id : id('h'), name: str(h?.name, 120).trim(), city: str(h?.city, 80).trim(), region: str(h?.region, 80).trim() })).filter(h => h.name);
+    if (!next.length) return bad(res, 'Keep at least one hotel');
+    const gone = [...old.keys()].filter(k => !next.some(h => h.id === k));
+    const busy = gone.filter(k => db().users.some(u => u.active !== false && (u.hotels || []).length === 1 && u.hotels[0] === k));
+    if (busy.length) return bad(res, 'Move the staff of “' + old.get(busy[0]).name + '” to another hotel before removing it');
+    s.hotels = next;
+    for (const u of db().users) u.hotels = (u.hotels || []).filter(h => !gone.includes(h));
+  }
+  if (b.mail && typeof b.mail === 'object') {
+    const m = b.mail, o = s.mail || {};
+    s.mail = { enabled: !!m.enabled, host: str(m.host, 200).trim(), port: Math.max(1, Math.min(65535, Number(m.port) || 587)), secure: !!m.secure, user: str(m.user, 200).trim(),
+      pass: m.pass ? str(m.pass, 500) : (o.pass || ''), from: str(m.from, 200).trim(), hour: Math.max(0, Math.min(23, Number(m.hour ?? 7))), appUrl: str(m.appUrl, 300).trim().replace(/\/+$/, ''), lastRun: o.lastRun || '' };
+  }
   if (Array.isArray(b.wikiAreas)) s.wikiAreas = b.wikiAreas.slice(0, 20).map(a => ({ name: str(a?.name, 80).trim(), desc: a?.desc ? tx(a.desc, 300) : '', categories: (Array.isArray(a?.categories) ? a.categories : []).map(x => str(x, 80).trim()).filter(Boolean) })).filter(a => a.name);
   if ('shijiUrl' in b) { const u = str(b.shijiUrl, 500).trim(); if (u && !/^https:\/\/[^\s"'<>]+$/i.test(u)) return bad(res, 'The Shiji address must start with https://'); s.shijiUrl = u; }
   save();
-  res.json(s);
+  res.json(settingsOut(s, req.user));
 });
 
 // Export / import all configuration and content (not users or history)
@@ -452,9 +509,15 @@ app.post('/api/import', auth('settings.manage'), (req, res) => {
 // ---------- users ----------
 app.get('/api/users', auth(), (req, res) => {
   // everyone gets names (for lists); details only with people.view / people.manage
-  const list = db().users.filter(u => u.username !== '__system').map(publicUser);
+  const list = db().users.filter(u => u.username !== '__system' && userHere(req.hotel, u)).map(publicUser);
   res.json(can(req.user, 'people.view', 'people.manage') ? list : list.map(u => ({ id: u.id, name: u.name, department: u.department, role: u.role })));
 });
+/** hotels a person may be put into by this manager (head office: any; others: only their own hotels) */
+function userHotelsFrom(req, wanted) {
+  const allowed = userHotels(req.user);
+  const list = (Array.isArray(wanted) ? wanted : []).map(String).filter(h => allowed.includes(h));
+  return list.length ? [...new Set(list)] : [homeOf(req)].filter(Boolean);
+}
 // Only people with settings.manage may put someone into a group that has settings.manage.
 const mayAssign = (actor, gid) => { const g = groups().find(x => x.id === gid); return !!g && (!g.perms.includes('settings.manage') || can(actor, 'settings.manage')); };
 app.post('/api/users', auth('people.manage'), (req, res) => {
@@ -463,7 +526,10 @@ app.post('/api/users', auth('people.manage'), (req, res) => {
   const username = str(b.username, 60).toLowerCase().trim();
   if (db().users.some(u => u.username === username)) return bad(res, 'That username is taken');
   const role = mayAssign(req.user, b.role) ? b.role : (groups().find(g => g.id === 'trainee') ? 'trainee' : 'receptionist');
-  const u = { id: id('u'), name: str(b.name, 100), username, pass: hash(str(b.password)), role, department: str(b.department, 80), startDate: str(b.startDate, 10) || now().slice(0, 10), pathId: str(b.pathId, 40), createdAt: now(), active: true };
+  const hs = userHotelsFrom(req, b.hotels);
+  const email = str(b.email, 200).trim();
+  if (email && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) return bad(res, 'Please enter a valid email address');
+  const u = { id: id('u'), name: str(b.name, 100), username, pass: hash(str(b.password)), role, department: str(b.department, 80), startDate: str(b.startDate, 10) || now().slice(0, 10), pathId: str(b.pathId, 40), createdAt: now(), active: true, hotels: hs, email };
   db().users.push(u);
   save();
   res.json(publicUser(u));
@@ -472,7 +538,16 @@ app.put('/api/users/:id', auth('people.manage'), (req, res) => {
   const u = db().users.find(x => x.id === req.params.id);
   if (!u) return bad(res, 'Not found', 404);
   if (can(u, 'settings.manage') && !can(req.user, 'settings.manage')) return bad(res, 'Only an admin can edit an admin', 403);
+  if (!can(req.user, 'hotels.all') && !(u.hotels || []).some(h => userHotels(req.user).includes(h))) return bad(res, 'This person works in another hotel', 403);
   const b = req.body || {};
+  if (Array.isArray(b.hotels)) {
+    // keep hotels the manager can't see, change only the ones they manage
+    const allowed = userHotels(req.user), keep = (u.hotels || []).filter(h => !allowed.includes(h));
+    const next = [...new Set([...keep, ...b.hotels.map(String).filter(h => allowed.includes(h))])];
+    if (next.length) u.hotels = next;
+  }
+  if ('email' in b) { const e = str(b.email, 200).trim(); if (e && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e)) return bad(res, 'Please enter a valid email address'); u.email = e; }
+  if ('mailOff' in b) u.mailOff = !!b.mailOff;
   for (const k of ['name', 'department', 'startDate', 'pathId']) if (k in b) u[k] = str(b[k], 100);
   if (b.role && b.role !== u.role) {
     if (!mayAssign(req.user, b.role)) return bad(res, 'You cannot assign this group', 403);
@@ -489,11 +564,11 @@ app.put('/api/users/:id', auth('people.manage'), (req, res) => {
 });
 
 // ---------- wiki ----------
-const canSeePage = (p, u) => !p.managersOnly || can(u, 'wiki.trainer', 'content.edit'); // trainer-only pages
+const canSeePage = (p, u) => (!p.managersOnly || can(u, 'wiki.trainer', 'content.edit')) && hotelOk(u._hotel, p.hotels); // trainer-only pages, own hotel
 app.get('/api/wiki', auth('wiki.view'), (req, res) => {
   const reads = new Set(db().wikiReads.filter(r => r.userId === req.user.id).map(r => r.pageId));
   const lang = langOf(req.user);
-  res.json(db().wiki.filter(p => canSeePage(p, req.user)).map(p => ({ id: p.id, title: p.title, category: p.category, departments: p.departments, updatedAt: p.updatedAt, requireRead: p.requireRead, managersOnly: !!p.managersOnly, order: p.order || 0, read: reads.has(p.id),
+  res.json(db().wiki.filter(p => canSeePage(p, req.user)).map(p => ({ id: p.id, title: p.title, category: p.category, departments: p.departments, hotels: p.hotels || [], mayEdit: mayEditItem(req, p), updatedAt: p.updatedAt, requireRead: p.requireRead, managersOnly: !!p.managersOnly, order: p.order || 0, read: reads.has(p.id),
     excerpt: String(pick(p.body, lang)).replace(/^#.*$/m, '').replace(/[#>*_`|\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160) })));
 });
 // Full-text search over the wiki, course lessons and checklists. A result matches if ANY search word appears
@@ -574,7 +649,7 @@ app.get('/api/wiki/search', auth('wiki.view'), (req, res) => {
       for (const l of c.lessons)
         consider({ kind: 'lesson', id: l.id, courseId: c.id, course: c.title, category: '' }, l.title, pick(l.body, lang), otherOf(l.body));
   if (can(req.user, 'checklists.use', 'content.edit'))
-    for (const k of db().checklists) {
+    for (const k of db().checklists.filter(k => hotelOk(req.hotel, k.hotels))) {
       const toMd = lg => [pick(k.description, lg), ...k.sections.flatMap(s => [`## ${pick(s.title, lg)}`, ...s.items.map(i => `- ${pick(i.text, lg)}`)])].join('\n');
       consider({ kind: 'checklist', id: k.id, category: k.department || '' }, k.title, toMd(lang), toMd(other));
     }
@@ -584,24 +659,27 @@ app.get('/api/wiki/:id', auth('wiki.view'), (req, res) => {
   const p = db().wiki.find(x => x.id === req.params.id);
   if (!p || !canSeePage(p, req.user)) return bad(res, 'Page not found', 404);
   const reads = db().wikiReads.filter(r => r.pageId === p.id);
-  res.json({ ...p, updatedByName: userName(p.updatedBy), read: reads.some(r => r.userId === req.user.id), readCount: reads.length,
+  res.json({ ...p, mayEdit: mayEditItem(req, p), updatedByName: userName(p.updatedBy), read: reads.some(r => r.userId === req.user.id), readCount: reads.length,
     readers: can(req.user, 'people.view', 'content.edit') ? reads.map(r => ({ name: userName(r.userId), at: r.at })) : undefined });
 });
 function wikiFields(b, user) {
   return { title: hasText(b.title) ? tx(b.title, 200) : 'Untitled', category: str(b.category, 80), departments: Array.isArray(b.departments) ? b.departments.map(x => str(x, 80)) : [], body: tx(b.body, 200000), requireRead: !!b.requireRead, managersOnly: !!b.managersOnly, order: Number(b.order) || 0, updatedAt: now(), updatedBy: user.id };
 }
 app.post('/api/wiki', auth('content.edit'), (req, res) => {
-  const p = { id: id('w'), ...wikiFields(req.body || {}, req.user) };
+  const p = { id: id('w'), ...wikiFields(req.body || {}, req.user), hotels: scopeHotels(req, req.body?.hotels) };
   db().wiki.push(p); save(); res.json(p);
 });
 app.put('/api/wiki/:id', auth('content.edit'), (req, res) => {
   const p = db().wiki.find(x => x.id === req.params.id);
   if (!p) return bad(res, 'Not found', 404);
-  Object.assign(p, wikiFields(req.body || {}, req.user));
+  if (!mayEditItem(req, p)) return bad(res, 'This page is managed by head office', 403);
+  Object.assign(p, wikiFields(req.body || {}, req.user), { hotels: scopeHotels(req, req.body?.hotels) });
   if (req.body.resetReads) db().wikiReads = db().wikiReads.filter(r => r.pageId !== p.id);
   save(); res.json(p);
 });
 app.delete('/api/wiki/:id', auth('content.edit'), (req, res) => {
+  const p = db().wiki.find(x => x.id === req.params.id);
+  if (p && !mayEditItem(req, p)) return bad(res, 'This page is managed by head office', 403);
   db().wiki = db().wiki.filter(x => x.id !== req.params.id); save(); res.json({ ok: true });
 });
 app.post('/api/wiki/:id/read', auth('wiki.view'), (req, res) => {
@@ -659,16 +737,16 @@ function courseFields(b) {
     lessons, exam: { passMark: Math.min(100, Math.max(0, Number(b.exam?.passMark) || 70)), drawCount: Math.max(0, Math.min(questions.length, Number(b.exam?.drawCount) || 0)), questions },
     mandatory: !!b.mandatory, validMonths: Math.max(0, Math.min(120, Number(b.validMonths) || 0)), cover: imgPath(b.cover) };
 }
-app.post('/api/courses', auth('content.edit'), (req, res) => {
+app.post('/api/courses', auth('content.central'), (req, res) => {
   const c = { id: id('c'), createdAt: now(), ...courseFields(req.body || {}) };
   db().courses.push(c); save(); res.json(c);
 });
-app.put('/api/courses/:id', auth('content.edit'), (req, res) => {
+app.put('/api/courses/:id', auth('content.central'), (req, res) => {
   const c = db().courses.find(x => x.id === req.params.id);
   if (!c) return bad(res, 'Not found', 404);
   Object.assign(c, courseFields(req.body || {})); save(); res.json(c);
 });
-app.delete('/api/courses/:id', auth('content.edit'), (req, res) => {
+app.delete('/api/courses/:id', auth('content.central'), (req, res) => {
   db().courses = db().courses.filter(x => x.id !== req.params.id); save(); res.json({ ok: true });
 });
 app.post('/api/courses/:id/lessons/:lid', auth('training.view'), (req, res) => {
@@ -698,7 +776,7 @@ app.post('/api/courses/:id/exam', auth('training.view'), (req, res) => {
 
 // ---------- threads ----------
 app.get('/api/threads', auth('threads.view'), (req, res) => {
-  res.json(db().threads.map(t => ({ id: t.id, title: t.title, category: t.category, pinned: t.pinned, locked: t.locked, authorName: userName(t.authorId),
+  res.json(db().threads.filter(t => recordHere(req.hotel, t.hotelId)).map(t => ({ id: t.id, title: t.title, category: t.category, pinned: t.pinned, locked: t.locked, authorName: userName(t.authorId), hotelId: t.hotelId || '', hotelName: hotelName(t.hotelId),
     createdAt: t.createdAt, replies: t.posts.length - 1, lastAt: t.posts[t.posts.length - 1]?.createdAt || t.createdAt }))
     .sort((a, b) => (b.pinned - a.pinned) || b.lastAt.localeCompare(a.lastAt)));
 });
@@ -710,7 +788,7 @@ app.get('/api/threads/:id', auth('threads.view'), (req, res) => {
 app.post('/api/threads', auth('threads.post'), (req, res) => {
   const b = req.body || {};
   if (!str(b.title).trim() || !str(b.body).trim()) return bad(res, 'Add a title and a message');
-  const t = { id: id('h'), title: str(b.title, 200), category: str(b.category, 80), authorId: req.user.id, createdAt: now(), pinned: false, locked: false,
+  const t = { id: id('h'), title: str(b.title, 200), category: str(b.category, 80), authorId: req.user.id, createdAt: now(), pinned: false, locked: false, hotelId: b.allHotels || req.hotel === '*' ? '' : req.hotel,
     posts: [{ id: id('r'), authorId: req.user.id, body: str(b.body, 20000), createdAt: now() }] };
   db().threads.push(t); save(); res.json(t);
 });
@@ -747,10 +825,10 @@ function checklistFields(b) {
     sections: (b.sections || []).map(s => ({ title: tx(s.title, 200), items: (s.items || []).map(i => ({ id: i.id || id('i'), text: tx(i.text, 1000), required: !!i.required })).filter(i => hasText(i.text)) })).filter(s => s.items.length) };
 }
 app.get('/api/checklists', auth('checklists.use', 'history.view', 'content.edit'), (req, res) => {
-  res.json(db().checklists.map(c => {
-    const subs = db().submissions.filter(s => s.checklistId === c.id);
+  res.json(db().checklists.filter(c => hotelOk(req.hotel, c.hotels)).map(c => {
+    const subs = db().submissions.filter(s => s.checklistId === c.id && recordHere(req.hotel, s.hotelId));
     const last = subs[subs.length - 1];
-    return { ...c, itemCount: c.sections.reduce((n, s) => n + s.items.length, 0), submissions: subs.length, last: last && { date: last.date, userName: last.userName, shift: last.shift } };
+    return { ...c, hotels: c.hotels || [], mayEdit: mayEditItem(req, c), itemCount: c.sections.reduce((n, s) => n + s.items.length, 0), submissions: subs.length, last: last && { date: last.date, userName: last.userName, shift: last.shift } };
   }));
 });
 app.get('/api/checklists/:id', auth('checklists.use', 'content.edit'), (req, res) => {
@@ -766,15 +844,18 @@ app.get('/api/checklists/:id/blank.pdf', auth('checklists.use', 'content.edit'),
   blankPdf(c, db().settings, res, lang);
 });
 app.post('/api/checklists', auth('content.edit'), (req, res) => {
-  const c = { id: id('k'), createdAt: now(), ...checklistFields(req.body || {}) };
+  const c = { id: id('k'), createdAt: now(), ...checklistFields(req.body || {}), hotels: scopeHotels(req, req.body?.hotels) };
   db().checklists.push(c); save(); res.json(c);
 });
 app.put('/api/checklists/:id', auth('content.edit'), (req, res) => {
   const c = db().checklists.find(x => x.id === req.params.id);
   if (!c) return bad(res, 'Not found', 404);
-  Object.assign(c, checklistFields(req.body || {})); save(); res.json(c);
+  if (!mayEditItem(req, c)) return bad(res, 'This checklist is managed by head office', 403);
+  Object.assign(c, checklistFields(req.body || {}), { hotels: scopeHotels(req, req.body?.hotels) }); save(); res.json(c);
 });
 app.delete('/api/checklists/:id', auth('content.edit'), (req, res) => {
+  const c = db().checklists.find(x => x.id === req.params.id);
+  if (c && !mayEditItem(req, c)) return bad(res, 'This checklist is managed by head office', 403);
   db().checklists = db().checklists.filter(x => x.id !== req.params.id); save(); res.json({ ok: true });
 });
 
@@ -796,7 +877,7 @@ app.post('/api/submissions', auth('checklists.use'), async (req, res) => {
   }
   if (mode === 'paper' && b.scan && !/^data:image\/(png|jpe?g);base64,/.test(b.scan)) return bad(res, 'Scan must be a JPG or PNG photo');
   const sub = { id: id('s'), lang, checklistId: c.id, title: pick(c.title, lang), department: c.department, mode, date: b.date, shift: str(b.shift, 80), notes: str(b.notes, 10000),
-    signedName: str(b.signedName, 120), signature: b.signature, scan: mode === 'paper' ? (b.scan || '') : '', userId: req.user.id, userName: req.user.name, createdAt: now(), sections };
+    signedName: str(b.signedName, 120), signature: b.signature, scan: mode === 'paper' ? (b.scan || '') : '', userId: req.user.id, userName: req.user.name, createdAt: now(), sections, hotelId: homeOf(req) };
   try {
     await submissionPdf(sub, db().settings, path.join(pdfDir(), sub.id + '.pdf'));
   } catch (e) {
@@ -811,7 +892,7 @@ app.post('/api/submissions', auth('checklists.use'), async (req, res) => {
 app.get('/api/submissions', auth(), (req, res) => {
   const { checklistId, userId, from, to, q } = req.query;
   // without history.view people only see what they signed themselves
-  let list = can(req.user, 'history.view') ? db().submissions : db().submissions.filter(s => s.userId === req.user.id);
+  let list = (can(req.user, 'history.view') ? db().submissions : db().submissions.filter(s => s.userId === req.user.id)).filter(s => recordHere(req.hotel, s.hotelId));
   if (checklistId) list = list.filter(s => s.checklistId === checklistId);
   if (userId) list = list.filter(s => s.userId === userId);
   if (from) list = list.filter(s => s.date >= from);
@@ -819,7 +900,7 @@ app.get('/api/submissions', auth(), (req, res) => {
   if (q) { const n = String(q).toLowerCase(); list = list.filter(s => (s.notes + ' ' + s.signedName + ' ' + s.title).toLowerCase().includes(n)); }
   res.json(list.slice().sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map(s => {
     const items = s.sections.flatMap(x => x.items);
-    return { id: s.id, checklistId: s.checklistId, title: s.title, department: s.department, date: s.date, shift: s.shift, mode: s.mode, userName: s.userName, signedName: s.signedName, createdAt: s.createdAt,
+    return { id: s.id, checklistId: s.checklistId, title: s.title, department: s.department, hotelName: hotelName(s.hotelId), date: s.date, shift: s.shift, mode: s.mode, userName: s.userName, signedName: s.signedName, createdAt: s.createdAt,
       ticked: items.filter(i => i.checked).length, total: items.length, notes: s.notes };
   }));
 });
@@ -847,18 +928,18 @@ app.get('/api/paths', auth('content.edit', 'people.view', 'people.manage'), (req
 function assignPath(req, p) {
   const ids = req.body?.assign;
   if (!Array.isArray(ids) || !can(req.user, 'people.manage')) return;
-  for (const u of db().users) {
+  for (const u of db().users.filter(u => userHere(req.hotel, u))) {
     if (ids.includes(u.id)) u.pathId = p.id;
     else if (u.pathId === p.id) u.pathId = '';
   }
 }
-app.post('/api/paths', auth('content.edit'), (req, res) => { const p = { id: id('p'), ...pathFields(req.body || {}) }; db().paths.push(p); assignPath(req, p); save(); res.json(p); });
-app.put('/api/paths/:id', auth('content.edit'), (req, res) => {
+app.post('/api/paths', auth('content.central'), (req, res) => { const p = { id: id('p'), ...pathFields(req.body || {}) }; db().paths.push(p); assignPath(req, p); save(); res.json(p); });
+app.put('/api/paths/:id', auth('content.central'), (req, res) => {
   const p = db().paths.find(x => x.id === req.params.id);
   if (!p) return bad(res, 'Not found', 404);
   Object.assign(p, pathFields(req.body || {})); assignPath(req, p); save(); res.json(p);
 });
-app.delete('/api/paths/:id', auth('content.edit'), (req, res) => { db().paths = db().paths.filter(x => x.id !== req.params.id); save(); res.json({ ok: true }); });
+app.delete('/api/paths/:id', auth('content.central'), (req, res) => { db().paths = db().paths.filter(x => x.id !== req.params.id); save(); res.json({ ok: true }); });
 
 function pathForUser(u) {
   return db().paths.find(p => p.id === u.pathId) || db().paths.find(p => p.department && p.department === u.department) || null;
@@ -898,15 +979,15 @@ function tourFields(b) {
   return { name: hasText(b.name) ? tx(b.name, 200) : 'Tour', route: str(b.route, 80), audience: ['all', 'staff', 'manager'].includes(b.audience) ? b.audience : 'all', autoStart: !!b.autoStart,
     steps: (b.steps || []).map(s => ({ selector: str(s.selector, 500), title: tx(s.title, 200), body: tx(s.body, 2000) })) };
 }
-app.post('/api/tours', auth('content.edit'), (req, res) => { const t = { id: id('t'), ...tourFields(req.body || {}) }; db().tours.push(t); save(); res.json(t); });
-app.put('/api/tours/:id', auth('content.edit'), (req, res) => {
+app.post('/api/tours', auth('content.central'), (req, res) => { const t = { id: id('t'), ...tourFields(req.body || {}) }; db().tours.push(t); save(); res.json(t); });
+app.put('/api/tours/:id', auth('content.central'), (req, res) => {
   const t = db().tours.find(x => x.id === req.params.id);
   if (!t) return bad(res, 'Not found', 404);
   Object.assign(t, tourFields(req.body || {}));
   if (req.body.resetSeen) db().tourSeen = db().tourSeen.filter(x => x.tourId !== t.id);
   save(); res.json(t);
 });
-app.delete('/api/tours/:id', auth('content.edit'), (req, res) => { db().tours = db().tours.filter(x => x.id !== req.params.id); save(); res.json({ ok: true }); });
+app.delete('/api/tours/:id', auth('content.central'), (req, res) => { db().tours = db().tours.filter(x => x.id !== req.params.id); save(); res.json({ ok: true }); });
 app.post('/api/tours/:id/seen', auth(), (req, res) => {
   if (!db().tourSeen.some(x => x.userId === req.user.id && x.tourId === req.params.id)) db().tourSeen.push({ userId: req.user.id, tourId: req.params.id });
   save(); res.json({ ok: true });
@@ -915,7 +996,8 @@ app.post('/api/tours/:id/seen', auth(), (req, res) => {
 // ---------- statistics ----------
 app.get('/api/stats', auth('dashboard.view'), (req, res) => {
   const d = db();
-  const staff = d.users.filter(u => u.active !== false);
+  const staff = d.users.filter(u => u.active !== false && u.username !== '__system' && userHere(req.hotel, u));
+  const subsHere = d.submissions.filter(s => recordHere(req.hotel, s.hotelId));
   const courses = d.courses.filter(c => c.published).map(c => {
     const ps = d.progress.filter(p => p.courseId === c.id && staff.some(u => u.id === p.userId));
     const attempts = ps.flatMap(p => p.attempts);
@@ -938,7 +1020,7 @@ app.get('/api/stats', auth('dashboard.view'), (req, res) => {
   const days = [];
   for (let i = 13; i >= 0; i--) {
     const day = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
-    days.push({ day, count: d.submissions.filter(s => s.date === day).length });
+    days.push({ day, count: subsHere.filter(s => s.date === day).length });
   }
   const mustRead = d.wiki.filter(w => w.requireRead && !w.managersOnly).map(w => ({ id: w.id, title: w.title, read: d.wikiReads.filter(r => r.pageId === w.id && staff.some(u => u.id === r.userId)).length, of: staff.length }));
   // exam questions most often wrong
@@ -946,7 +1028,7 @@ app.get('/api/stats', auth('dashboard.view'), (req, res) => {
   for (const c of d.courses) for (const p of d.progress.filter(x => x.courseId === c.id)) for (const a of p.attempts) for (const r of a.results || []) {
     if (!r.correct) { const q = c.exam.questions.find(x => x.id === r.id); if (q) { wrong[q.id] = wrong[q.id] || { text: q.text, course: c.title, count: 0 }; wrong[q.id].count++; } }
   }
-  res.json({ totals: { staff: staff.length, courses: courses.length, wiki: d.wiki.length, submissions: d.submissions.length, threads: d.threads.length },
+  res.json({ totals: { staff: staff.length, courses: courses.length, wiki: d.wiki.length, submissions: subsHere.length, threads: d.threads.length },
     courses, people, days, mustRead, hardest: Object.values(wrong).sort((a, b) => b.count - a.count).slice(0, 5) });
 });
 
@@ -955,17 +1037,19 @@ app.get('/api/home', auth(), (req, res) => {
   const d = db();
   const today = now().slice(0, 10);
   const u = req.user;
-  const mine = can(u, 'checklists.use') ? d.checklists.filter(c => !c.trainer && (!c.department || c.department === u.department || canEdit(u))) : [];
+  const mine = can(u, 'checklists.use') ? d.checklists.filter(c => !c.trainer && hotelOk(req.hotel, c.hotels) && (!c.department || c.department === u.department || canEdit(u))) : [];
+  const subsHere = d.submissions.filter(s => recordHere(req.hotel, s.hotelId));
   res.json({
     onboarding: onboardingFor(u),
     mustRead: can(u, 'wiki.view') ? d.wiki.filter(w => w.requireRead && canSeePage(w, u) && !d.wikiReads.some(r => r.userId === u.id && r.pageId === w.id)).map(w => ({ id: w.id, title: w.title })) : [],
-    todayChecklists: mine.map(c => ({ id: c.id, title: c.title, shift: c.shift, doneToday: d.submissions.some(s => s.checklistId === c.id && s.date === today) })),
-    recentThreads: can(u, 'threads.view') ? d.threads.slice().sort((a, b) => (b.posts.at(-1)?.createdAt || '').localeCompare(a.posts.at(-1)?.createdAt || '')).slice(0, 4).map(t => ({ id: t.id, title: t.title, replies: t.posts.length - 1 })) : null,
-    recentSubmissions: can(u, 'history.view') ? d.submissions.slice(-5).reverse().map(s => ({ id: s.id, title: s.title, date: s.date, userName: s.userName, shift: s.shift })) : null,
+    todayChecklists: mine.map(c => ({ id: c.id, title: c.title, shift: c.shift, doneToday: subsHere.some(s => s.checklistId === c.id && s.date === today) })),
+    recentThreads: can(u, 'threads.view') ? d.threads.filter(t => recordHere(req.hotel, t.hotelId)).sort((a, b) => (b.posts.at(-1)?.createdAt || '').localeCompare(a.posts.at(-1)?.createdAt || '')).slice(0, 4).map(t => ({ id: t.id, title: t.title, replies: t.posts.length - 1 })) : null,
+    recentSubmissions: can(u, 'history.view') ? subsHere.slice(-5).reverse().map(s => ({ id: s.id, title: s.title, date: s.date, userName: s.userName, shift: s.shift })) : null,
   });
 });
 
-require('./lib/academy')(app, { db, save, id, now, auth, bad, str, tx, pick, hasText, langOf, canEdit, can, publicUser, passed, bestScore, onboardingFor, uploadDir, isDemo });
+require('./lib/academy')(app, { db, save, id, now, auth, bad, str, tx, pick, hasText, langOf, canEdit, can, publicUser, passed, bestScore, onboardingFor, uploadDir, isDemo, userHere });
+require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can, canSeePage, onboardingFor, passed, hotelName, homeOf, recordHere, userHere, main });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

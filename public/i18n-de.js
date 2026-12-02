@@ -289,3 +289,39 @@ Object.assign(DE, { 'Please use a PNG, JPG or WebP image': 'Bitte ein PNG-, JPG-
   'All done!': 'Alles geschafft!', 'You have passed every course.': 'Du hast alle Kurse bestanden.', 'In progress': 'Begonnen', 'Start course': 'Kurs starten' });
 
 Object.assign(DE, { 'Please use the “Upload image” button for the logo': 'Bitte für das Logo den Knopf „Bild hochladen“ verwenden', 'The logo must be an uploaded image, an image address or 1–2 letters / an emoji': 'Das Logo muss ein hochgeladenes Bild, eine Bildadresse oder 1–2 Buchstaben / ein Emoji sein' });
+
+/* several hotels, reminders, shift handover */
+Object.assign(DE, {
+  'Hotel': 'Hotel', 'All hotels': 'Alle Hotels', 'Hotels': 'Hotels', '{0} hotels': '{0} Hotels', 'Works in': 'Arbeitet in', 'For hotels': 'Für Hotels', 'Filter hotels…': 'Hotels filtern…',
+  'Tick every hotel this person works in.': 'Alle Hotels ankreuzen, in denen die Person arbeitet.',
+  'Nothing ticked = all hotels. Tick hotels to make it local.': 'Nichts angekreuzt = alle Hotels. Hotels ankreuzen, um es nur lokal zu zeigen.',
+  'Local content – only for the ticked hotels.': 'Lokaler Inhalt – nur für die angekreuzten Hotels.',
+  'Visible in all hotels (e.g. Shiji questions)': 'In allen Hotels sichtbar (z. B. Shiji-Fragen)',
+  'Email (for reminders)': 'E-Mail (für Erinnerungen)',
+  'Reminders': 'Erinnerungen', '{0} open': '{0} offen', 'Nothing is due right now.': 'Gerade ist nichts fällig.', 'Email reminders': 'E-Mail-Erinnerungen', 'Email address': 'E-Mail-Adresse',
+  'Send me a short email each morning when something is due': 'Schick mir morgens eine kurze E-Mail, wenn etwas fällig ist', 'Save email settings': 'E-Mail-Einstellungen speichern', 'Saved': 'Gespeichert',
+  'Shift handover': 'Schichtübergabe', 'New handover': 'Neue Übergabe', 'What the next shift needs to know – write it before you leave, confirm it when you start.': 'Was die nächste Schicht wissen muss – vor Dienstende schreiben, bei Dienstbeginn bestätigen.',
+  'Last 3 days': 'Letzte 3 Tage', '7 days': '7 Tage', '30 days': '30 Tage', 'Important': 'Wichtig', 'Confirmed by {0}': 'Bestätigt von {0}', 'Not confirmed yet': 'Noch nicht bestätigt',
+  'Read & understood': 'Gelesen & verstanden', 'You confirmed': 'Von dir bestätigt', 'No handovers yet': 'Noch keine Übergaben', 'Write the first one at the end of your shift.': 'Schreib die erste am Ende deiner Schicht.',
+  'Confirmed': 'Bestätigt', 'Delete this handover?': 'Diese Übergabe löschen?', 'Delete': 'Löschen', 'Date': 'Datum', 'Shift': 'Schicht', 'Department': 'Abteilung', '— all —': '— alle —',
+  'Open issues': 'Offene Punkte', 'What is still open? e.g. guest waiting for a call back, missing invoice, complaint in progress': 'Was ist noch offen? z. B. Gast wartet auf Rückruf, Rechnung fehlt, Beschwerde läuft',
+  'Arrivals, VIPs & groups': 'Anreisen, VIPs & Gruppen', 'Late arrivals, VIPs, groups, special requests, no-shows to check': 'Späte Anreisen, VIPs, Gruppen, Sonderwünsche, No-Shows prüfen',
+  'Rooms & technical': 'Zimmer & Technik', 'Out-of-order rooms, repairs reported, housekeeping notes': 'Gesperrte Zimmer, gemeldete Reparaturen, Hinweise für Housekeeping',
+  'Cash & payments': 'Kassa & Zahlungen', 'Cash differences, open payments, VCC charges still to do': 'Kassendifferenzen, offene Zahlungen, noch zu belastende VCCs',
+  'Other notes': 'Sonstiges', 'Anything else the next shift should know': 'Alles andere, was die nächste Schicht wissen sollte',
+  'Important – the next shift must see this first': 'Wichtig – die nächste Schicht muss das zuerst sehen', 'Save handover': 'Übergabe speichern', 'Handover saved': 'Übergabe gespeichert',
+  'Every person belongs to one or more hotels. Shift history, handovers, local checklists and wiki pages are kept per hotel; courses, plans and shared pages are for all hotels. Head office (permission “See all hotels”) can switch between hotels at the top.': 'Jede Person gehört zu einem oder mehreren Hotels. Schichtverlauf, Übergaben, lokale Checklisten und Wiki-Seiten gelten pro Hotel; Kurse, Pläne und gemeinsame Seiten für alle Hotels. Die Zentrale (Berechtigung „Alle Hotels sehen“) kann oben zwischen den Hotels wechseln.',
+  'Add hotel': 'Hotel hinzufügen', 'Add many at once': 'Viele auf einmal hinzufügen', 'Save hotels': 'Hotels speichern', 'Hotel name': 'Hotelname', 'City': 'Ort', 'Hotels saved': 'Hotels gespeichert',
+  'Add many hotels': 'Viele Hotels hinzufügen', 'One hotel per line. Optional: city after a comma, e.g. “JUFA Hotel Graz City, Graz”.': 'Ein Hotel pro Zeile. Optional: Ort nach einem Komma, z. B. „JUFA Hotel Graz City, Graz“.', 'Add': 'Hinzufügen',
+  'Once a day, everyone with an email address gets a short list of what is due: mandatory courses, expiring training, pages to read, overdue onboarding steps and unread handovers. Nobody gets an email when nothing is due. Works with any mail account (e.g. Microsoft 365: smtp.office365.com, port 587).': 'Einmal am Tag bekommt jede Person mit E-Mail-Adresse eine kurze Liste, was fällig ist: Pflichtkurse, ablaufende Schulungen, Pflichtseiten, überfällige Einarbeitungsschritte und ungelesene Übergaben. Ist nichts fällig, kommt keine E-Mail. Funktioniert mit jedem Mailkonto (z. B. Microsoft 365: smtp.office365.com, Port 587).',
+  'Send daily reminder emails': 'Tägliche Erinnerungs-E-Mails senden', 'Mail server (SMTP)': 'Mailserver (SMTP)', 'Send at (hour)': 'Senden um (Uhr)', 'User name': 'Benutzername', 'Password': 'Passwort',
+  'saved – leave empty to keep': 'gespeichert – leer lassen, um es zu behalten', 'Sender address': 'Absenderadresse', 'Platform address (for links)': 'Adresse der Plattform (für Links)',
+  'SSL from the start (port 465). Leave off for port 587.': 'SSL von Anfang an (Port 465). Bei Port 587 ausgeschaltet lassen.', 'Send a test to…': 'Test senden an…', 'Send test email': 'Test-E-Mail senden',
+  'Email settings saved': 'E-Mail-Einstellungen gespeichert', 'Test email sent – check the inbox': 'Test-E-Mail gesendet – bitte Posteingang prüfen',
+  /* server messages */
+  'Write at least one point for the next shift': 'Schreib mindestens einen Punkt für die nächste Schicht', 'Pick the date of the shift': 'Wähle das Datum der Schicht',
+  'Only the author (within 2 hours) or a manager can delete this': 'Löschen kann nur die verfassende Person (innerhalb von 2 Stunden) oder eine Führungskraft',
+  'This page is managed by head office': 'Diese Seite wird von der Zentrale verwaltet', 'This checklist is managed by head office': 'Diese Checkliste wird von der Zentrale verwaltet',
+  'This person works in another hotel': 'Diese Person arbeitet in einem anderen Hotel', 'Keep at least one hotel': 'Mindestens ein Hotel muss bleiben',
+  'Please enter a valid email address': 'Bitte eine gültige E-Mail-Adresse eingeben', 'Save the email settings first': 'Bitte zuerst die E-Mail-Einstellungen speichern', 'Enter an address to send the test to': 'Bitte eine Adresse für den Test eingeben',
+});

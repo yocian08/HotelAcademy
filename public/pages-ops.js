@@ -19,7 +19,7 @@ route('checklists', async (page, cid, sub) => {
       <h3>${esc(L(c.title))}</h3><p>${esc(L(c.description) || t('{0} items', c.itemCount))}</p>
       <p class="muted small" style="margin:10px 0 14px">${c.last ? t('Last: {0} by {1}', fmtDate(c.last.date), esc(c.last.userName)) : t('Not completed yet')} · ${t('{0} total', c.submissions)}</p>
       <div class="row"><a class="btn primary sm" href="#/checklists/${c.id}">Start</a><a class="btn sm" href="${fileUrl(`/api/checklists/${c.id}/blank.pdf?lang=${LANG()}`)}" target="_blank" title="Print a blank copy to fill in by hand">Print</a>
-      <a class="btn ghost sm" href="#/history?c=${c.id}" title="Signed-off history">🗂</a>${isEditor() ? `<a class="btn ghost sm" href="#/checklists/${c.id}/edit" title="Edit checklist">✎</a>` : ''}</div></div>`).join('')}</div>`
+      <a class="btn ghost sm" href="#/history?c=${c.id}" title="Signed-off history">🗂</a>${isEditor() && c.mayEdit !== false ? `<a class="btn ghost sm" href="#/checklists/${c.id}/edit" title="Edit checklist">✎</a>` : ''}</div></div>`).join('')}</div>`
       : emptyState('No checklists yet', isEditor() ? 'Build one in a minute: add sections and items.' : 'Your manager hasn’t added any checklists yet.', isEditor() ? '<a class="btn primary" href="#/checklists/new">Create a checklist</a>' : '');
   };
   draw();
@@ -143,6 +143,7 @@ async function checklistEdit(page, cid) {
       <label class="f"><span>Description</span><input type="text" id="d" value="${esc(Lonly(c.description))}" data-other="${esc(otherText(c.description))}" placeholder="When and how to use it"></label>
       <div class="form-grid"><label class="f"><span>Department</span><select id="dep">${opts(S.settings.departments, c.department, '— all —')}</select></label>
       <label class="f"><span>Usual shift</span><select id="sh">${opts(S.settings.shifts, c.shift, '— any —')}</select></label></div>
+      ${multiHotel() ? `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('For hotels')}</span>${hotelPickHtml(cid ? c.hotels : defaultHotels())}</div>` : ''}
       <label class="toggle"><input type="checkbox" id="tr" ${c.trainer ? 'checked' : ''}> Trainer sign-off checklist (training records – hidden from “Today's checklists”)</label>
     </div>
     <div class="section"><div id="secs"></div><button class="btn" id="addS" style="margin-top:10px">+ Add section</button></div>
@@ -179,7 +180,7 @@ async function checklistEdit(page, cid) {
   $('#save').onclick = act(async () => {
     sync();
     if (!draft.sections.some(s => s.items.some(i => L(i.text).trim()))) throw new Error(t('Add at least one item'));
-    const body = { title: setL(c.title, $('#t').value), description: setL(c.description, $('#d').value), department: $('#dep').value, shift: $('#sh').value, trainer: $('#tr').checked, sections: draft.sections };
+    const body = { title: setL(c.title, $('#t').value), description: setL(c.description, $('#d').value), department: $('#dep').value, shift: $('#sh').value, trainer: $('#tr').checked, sections: draft.sections, hotels: multiHotel() ? readHotelPick(page) : c.hotels };
     cid ? await PUT('/api/checklists/' + cid, body) : await POST('/api/checklists', body);
     toast('Checklist saved'); location.hash = '#/checklists';
   });

@@ -39,14 +39,17 @@ const TOKEN_KEY = 'hh_token' + BASE;
 const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
 const setToken = tok => { try { tok ? localStorage.setItem(TOKEN_KEY, tok) : localStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ } };
 /** URL for links to files (PDFs, exports). Adds the sign-in token so it also works inside an embedded frame. */
+const HOTEL_KEY = 'hh-hotel' + BASE;
+const getHotel = () => { try { return localStorage.getItem(HOTEL_KEY) || ''; } catch { return ''; } };
 function fileUrl(p) {
-  const tok = getToken();
-  return BASE + p + (tok ? (p.includes('?') ? '&' : '?') + 'access=' + tok : '');
+  const tok = getToken(), h = S.hotel || getHotel();
+  return BASE + p + (tok ? (p.includes('?') ? '&' : '?') + 'access=' + tok : '') + (h && p.startsWith('/api/') ? ((tok || p.includes('?')) ? '&' : '?') + 'hotel=' + encodeURIComponent(h) : '');
 }
 
 async function api(method, url, body) {
   const headers = body ? { 'Content-Type': 'application/json' } : {};
   if (getToken()) headers.Authorization = 'Bearer ' + getToken();
+  if (S.hotel || getHotel()) headers['X-Hotel'] = S.hotel || getHotel();
   const r = await fetch(url.startsWith('/api') ? BASE + url : url, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && !url.includes('/login')) { setToken(''); S.me = null; renderAuth(); throw new Error('Please sign in'); }
@@ -475,6 +478,7 @@ const NAV = [
   { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
   { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
   { id: 'checklists', label: 'Checklists', mod: 'checklists', perm: ['checklists.use', 'content.edit'], sec: 'Shift' },
+  { id: 'handover', label: 'Shift handover', mod: null, perm: ['handover.use'], sec: 'Shift' },
   { id: 'history', label: 'Shift history', mod: 'checklists', perm: ['history.view'], sec: 'Shift' },
   { id: 'threads', label: 'Threads', mod: 'threads', perm: ['threads.view'], sec: 'Shift' },
 ];
@@ -486,8 +490,8 @@ const NAV_ADMIN = [
   { id: 'people', label: 'People', perm: ['people.view', 'people.manage'], sec: 'Team' },
   { id: 'competencies', label: 'Competencies', mod: 'learning', perm: ['competencies.signoff', 'people.view'], sec: 'Team' },
   { id: 'groups', label: 'Permission groups', perm: ['settings.manage'], sec: 'Team' },
-  { id: 'paths', label: 'Onboarding plans', mod: 'onboarding', perm: ['content.edit'], sec: 'Setup' },
-  { id: 'tours', label: 'Guided tours', mod: 'tours', perm: ['content.edit'], sec: 'Setup' },
+  { id: 'paths', label: 'Onboarding plans', mod: 'onboarding', perm: ['content.central'], sec: 'Setup' },
+  { id: 'tours', label: 'Guided tours', mod: 'tours', perm: ['content.central'], sec: 'Setup' },
   { id: 'settings', label: 'Settings', perm: ['settings.manage'], sec: 'Setup' },
 ];
 /** Render nav items grouped by their sec label. */
@@ -507,6 +511,9 @@ const NAV_ICONS = {
  "live": "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
  "checklists": "M9 11l2 2 4-4M4 4h16v16H4z",
  "history": "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+ "handover": "M7 7h11l-3-3M17 17H6l3 3M4 7h1M19 17h1",
+ "bell": "M18 16V11a6 6 0 1 0-12 0v5l-2 2h16zM10 21h4",
+ "hotel": "M3 21h18M5 21V5l7-2 7 2v16M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4",
  "threads": "M4 5h16v11H8l-4 4z",
  "progress": "M3 17l6-6 4 4 8-8M15 7h6v6",
  "daily": "M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4",
@@ -538,7 +545,9 @@ function renderShell() {
     <div class="main">${IS_DEMO ? `<div class="demo-bar" data-notr>${t('Demo – test environment. All entries are deleted automatically.')} <a href="javascript:void 0" id="demo-exit">${t('End demo')}</a></div>` : ''}
       <header class="topbar">
         <button class="btn ghost sm menu-btn" id="menu-btn" aria-label="Menu">☰</button><b class="top-hotel">${esc(s.hotelName)}</b>
+        ${hotelSwitch()}
         <div class="top-right">
+          <button class="bell" id="bell-btn" title="${esc(t('Reminders'))}" aria-label="${esc(t('Reminders'))}">${navIcon('bell')}<span class="bell-n" id="bell-n" hidden></span></button>
           <span class="top-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-10-5 4-2-6-2 6-5-4z"/></svg>${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</span>
           <button class="top-user" id="acct-btn" title="Account"><span class="avatar">${initials(S.me.name)}</span><span class="top-name">${esc(S.me.name)}</span><span class="caret">▾</span></button>
           <button class="btn ghost sm top-btn" id="lang-btn" data-notr title="Deutsch / English">${LANG() === 'de' ? 'EN' : 'DE'}</button>
@@ -550,6 +559,9 @@ function renderShell() {
   $('#nav-manage') && ($('#nav-manage').ontoggle = e => localStorage.setItem('hh-manage', e.target.open ? '1' : '0'));
   $('#help-btn') && ($('#help-btn').onclick = () => Tours.startForRoute(currentRoute()[0], true));
   $('#acct-btn').onclick = accountMenu;
+  $('#hotel-sel') && ($('#hotel-sel').onchange = e => { S.hotel = e.target.value; try { localStorage.setItem(HOTEL_KEY, S.hotel); } catch { /* blocked */ } S.usersCache = null; renderShell(); router(); });
+  $('#bell-btn').onclick = e => { e.stopPropagation(); toggleBell(); };
+  refreshBell();
   $('#demo-exit') && ($('#demo-exit').onclick = act(async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); }));
   $('#lang-btn').onclick = act(async () => { const lang = LANG() === 'de' ? 'en' : 'de'; await PUT('/api/me/lang', { lang }); S.me.lang = lang; localStorage.setItem('hh-lang', lang); refreshGroupNames(); document.documentElement.lang = lang; Tours.invalidate(); renderShell(); router(); });
 }
@@ -557,6 +569,10 @@ function renderShell() {
 function accountMenu() {
   modal('Your account', `<div class="stack">
     <p class="muted" style="margin:0">Signed in as <b>${esc(S.me.username)}</b> · ${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</p>
+    <h3>${t('Email reminders')}</h3>
+    <label class="f"><span>${t('Email address')}</span><input type="text" id="pf-mail" value="${esc(S.me.email || '')}" placeholder="name@jufa.eu"></label>
+    <label class="toggle"><input type="checkbox" id="pf-on" ${S.me.mailOff ? '' : 'checked'}> ${t('Send me a short email each morning when something is due')}</label>
+    <button class="btn sm" id="pf-save" type="button" style="align-self:flex-start">${t('Save email settings')}</button>
     <h3>Change password</h3>
     <label class="f"><span>Current password</span><input type="password" id="pw-cur"></label>
     <label class="f"><span>New password</span><input type="password" id="pw-new"></label></div>`, {
@@ -564,6 +580,7 @@ function accountMenu() {
       { label: 'Sign out', onClick: async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); } },
       { label: 'Save password', primary: true, onClick: async b => { await POST('/api/me/password', { current: $('#pw-cur', b).value, next: $('#pw-new', b).value }); toast('Password changed'); } },
     ] });
+  $('#pf-save').onclick = act(async () => { const u = await PUT('/api/me/prefs', { email: $('#pf-mail').value, mailOff: !$('#pf-on').checked }); S.me.email = u.email; S.me.mailOff = u.mailOff; toast(t('Saved')); });
 }
 
 const currentRoute = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
@@ -588,7 +605,7 @@ async function router() {
   } catch (e) {
     if (my === routeToken) page.innerHTML = `<div class="page">${emptyState('Something went wrong', e.message)}</div>`;
   }
-  if (my === routeToken) { window.scrollTo(0, 0); Tours.afterRender(name); }
+  if (my === routeToken) { window.scrollTo(0, 0); Tours.afterRender(name); refreshBell(); }
 }
 window.addEventListener('hashchange', router);
 
@@ -598,9 +615,11 @@ window.addEventListener('beforeunload', e => { if (dirtyGuard) { e.preventDefaul
 
 async function boot() {
   try {
-    const me = await fetch(BASE + '/api/me', { headers: getToken() ? { Authorization: 'Bearer ' + getToken() } : {} }).then(r => r.ok ? r.json() : null);
+    const hdr = getToken() ? { Authorization: 'Bearer ' + getToken() } : {};
+    if (getHotel()) hdr['X-Hotel'] = getHotel();
+    const me = await fetch(BASE + '/api/me', { headers: hdr }).then(r => r.ok ? r.json() : null);
     if (!me) return renderAuth();
-    S.me = me.user; S.settings = me.settings; S.toursSeen = me.toursSeen;
+    S.me = me.user; S.settings = me.settings; S.toursSeen = me.toursSeen; S.hotel = me.hotel; S.hotels = me.hotels || [];
     S.groups = (await GET('/api/groups')).groups; refreshGroupNames();
     applyTheme(S.settings);
     document.documentElement.lang = LANG();
