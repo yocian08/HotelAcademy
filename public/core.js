@@ -209,6 +209,41 @@ function uploadFile() {
   });
 }
 
+/** Pick an image, shrink it in the browser (sharp but small) and upload it as a public brand image. Resolves to the URL or null. */
+function uploadBrand(slot, { max = 1600, png = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp';
+    inp.onchange = act(async () => {
+      const file = inp.files[0]; if (!file) return resolve(null);
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error(t('Please use a PNG, JPG or WebP image'));
+      toast(t('Uploading…'));
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(t('This image could not be read'))); i.src = URL.createObjectURL(file); });
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, 0, cv.width, cv.height);
+      const blob = await new Promise(ok => cv.toBlob(ok, png ? 'image/png' : 'image/jpeg', 0.88));
+      const headers = { 'Content-Type': 'application/octet-stream' }; if (getToken()) headers.Authorization = 'Bearer ' + getToken();
+      const r = await fetch(BASE + '/api/brand/' + slot, { method: 'POST', headers, body: blob });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || 'Upload failed');
+      toast(t('Uploaded')); resolve(data.url);
+    });
+    inp.click();
+  });
+}
+
+/** Turn the plain title of a main page into the photo header (photo from Settings → Page photos, otherwise an icon artwork). */
+function pageHero(page, name, parts) {
+  if (name === 'home' || parts.length > 1) return;
+  const head = page.querySelector('.page > .page-head');
+  if (!head || head.classList.contains('page-hero')) return;
+  const photo = (S.settings.pagePhotos || {})[name];
+  head.classList.add('page-hero');
+  head.firstElementChild?.insertAdjacentHTML('beforeend', '<span class="hero-swoosh"></span>');
+  head.insertAdjacentHTML('beforeend', photo ? `<div class="ph-art photo" style="background-image:url('${esc(photo)}')"></div>` : `<div class="ph-art"><span class="ph-ring"></span><span class="ph-icon">${navIcon(name)}</span></div>`);
+}
+
 /** Markdown editor with a beginner-friendly toolbar and live preview. */
 function mdEditor(host, value, { rows = 16, preview = true } = {}) {
   host.innerHTML = `
@@ -414,7 +449,7 @@ async function renderAuth() {
 
 /** Logo: an image address (/img/…, https://…, data:…) or an emoji / letters. */
 const isImgLogo = v => /^(\/|https?:|data:image)/.test(String(v || ''));
-const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}">` : `<div class="${cls}">${esc(s.logo || '🏨')}</div>`;
+const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}" onerror="this.outerHTML='<div class=&quot;${cls}&quot;>${esc((s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>'">` : `<div class="${cls}">${esc(s.logo || '🏨')}</div>`;
 function applyTheme(s) {
   if (s.accent) {
     const root = document.documentElement.style, h = s.accent.replace('#', '');
@@ -549,7 +584,7 @@ async function router() {
   }
   try {
     await fn(page, ...parts.slice(1));
-    if (my === routeToken) mountWidgets(page);
+    if (my === routeToken) { pageHero(page, name, parts); mountWidgets(page); }
   } catch (e) {
     if (my === routeToken) page.innerHTML = `<div class="page">${emptyState('Something went wrong', e.message)}</div>`;
   }

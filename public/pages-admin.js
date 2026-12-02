@@ -208,11 +208,12 @@ route('settings', async page => {
     <div class="card stack"><h2>Your hotel</h2>
       <div class="form-grid"><label class="f"><span>Hotel name</span><input type="text" id="hn" value="${esc(s.hotelName)}"></label>
       <label class="f"><span>Tagline</span><input type="text" id="tg" value="${esc(Lonly(s.tagline))}" data-other="${esc(otherText(s.tagline))}"></label></div>
-      <div class="row" style="gap:20px"><label class="f" style="flex:1;min-width:260px"><span>Logo</span><div class="row"><span class="logo-prev" id="lg-prev">${logoHtml(s)}</span><input type="text" id="lg" value="${esc(s.logo)}" style="flex:1;min-width:160px"><label class="btn sm" style="cursor:pointer"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" id="lg-file" hidden>${t('Upload image')}</label></div><small>${t('Image address (e.g. /img/jufa-logo.png), an uploaded image, or an emoji / 1–2 letters.')}</small></label>
+      <div class="row" style="gap:20px"><label class="f" style="flex:1;min-width:260px"><span>Logo</span><div class="row"><span class="logo-prev" id="lg-prev">${logoHtml(s)}</span><input type="text" id="lg" value="${esc(s.logo)}" style="flex:1;min-width:160px"><button type="button" class="btn sm" id="lg-up">${t('Upload image')}</button></div><small>${t('Upload a PNG with a transparent background – it is saved straight away. Or type an emoji / 1–2 letters.')}</small></label>
       <label class="f"><span>Brand colour</span><div class="row"><input type="color" id="ac" value="${esc(s.accent)}"><div class="row" id="presets">${['#fbc71e', '#4f46e5', '#0f766e', '#b45309', '#be123c', '#1d4ed8', '#18181b', '#7c3aed', '#15803d'].map(c => `<button type="button" data-c="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;background:${c};cursor:pointer"></button>`).join('')}</div></div></label></div>
       <label class="f"><span>Shiji test system (address)</span><input type="text" id="sj" value="${esc(s.shijiUrl || '')}" placeholder="https://…"><small>Shown under “Live Shiji” so staff can practise in the real test system. Leave empty to hide the page.</small></label>
       <label class="f"><span>Welcome message for new starters</span><textarea id="wm" rows="3" placeholder="${esc(otherText(s.welcome))}">${esc(Lonly(s.welcome))}</textarea></label>
       <label class="f"><span>Default language</span><select id="dl" style="width:auto">${opts([['de', 'Deutsch'], ['en', 'English']], s.defaultLang || 'en')}</select><small>For new staff until they switch with the DE/EN button. Texts like tagline and welcome are saved in the language you are using now.</small></label></div>
+    <div class="card stack section"><h2>${t('Page photos')}</h2><p class="muted" style="margin:-6px 0 0">${t('A photo for the header of each page, e.g. your lobby, a room or the team at work. Wide photos (landscape) work best. Pages without a photo show an icon.')}</p><div class="pp-list" id="pp-list"></div></div>
     <div class="card stack section"><h2>Templates</h2><p class="muted" style="margin:-6px 0 0">Replace the wiki, courses, checklists, onboarding plans and tours with a ready-made set. Staff, threads and the shift history are kept.</p>
       <div class="row"><select id="tpl" style="width:auto">${opts((window.__templates || []).map(x => [x.id, L(x.name)]), 'jufa')}</select><button class="btn" id="tplgo">Load template</button></div></div>
     <div class="card stack section"><h2>Features</h2><p class="muted" style="margin:-6px 0 0">Turn off anything you don't need – it disappears from the menu.</p>
@@ -247,8 +248,15 @@ route('settings', async page => {
   drawAreas();
   const lgPrev = () => { $('#lg-prev').innerHTML = logoHtml({ ...s, logo: $('#lg').value }); };
   $('#lg').oninput = lgPrev;
-  $('#lg-file').onchange = e => { const file = e.target.files[0]; if (!file) return; if (file.size > 300 * 1024) return toast(t('Image is too large (max. 300 KB).'), true);
-    const r = new FileReader(); r.onload = () => { $('#lg').value = r.result; lgPrev(); }; r.readAsDataURL(file); };
+  $('#lg-up').onclick = async () => { const url = await uploadBrand('logo', { max: 600, png: true }); if (!url) return; $('#lg').value = url; lgPrev();
+    S.settings = await PUT('/api/settings', { logo: url }); applyTheme(S.settings); renderShell(); $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === 'settings')); toast(t('Logo saved')); };
+  const pp = { ...(s.pagePhotos || {}) };
+  const ppDraw = () => { $('#pp-list').innerHTML = [...NAV, ...NAV_ADMIN].map(n => `<div class="pp-item"><div class="pp-thumb" ${pp[n.id] ? `style="background-image:url('${esc(pp[n.id])}')"` : ''}>${pp[n.id] ? '' : navIcon(n.id)}</div><b>${esc(t(n.label))}</b>
+    <div class="row"><button type="button" class="btn sm" data-pu="${n.id}">${t(pp[n.id] ? 'Replace' : 'Upload')}</button>${pp[n.id] ? `<button type="button" class="btn ghost sm" data-pr="${n.id}">${t('Remove')}</button>` : ''}</div></div>`).join('');
+    const savePP = async () => { S.settings = await PUT('/api/settings', { pagePhotos: pp }); ppDraw(); toast(t('Page photos saved')); };
+    $$('[data-pu]').forEach(b => b.onclick = async () => { const url = await uploadBrand('page' + b.dataset.pu, { max: 1800 }); if (url) { pp[b.dataset.pu] = url; await savePP(); } });
+    $$('[data-pr]').forEach(b => b.onclick = act(async () => { delete pp[b.dataset.pr]; await savePP(); })); };
+  ppDraw();
   $('#save').onclick = act(async () => {
     sync();
     const modules = {}; $$('[data-mod]').forEach(x => modules[x.dataset.mod] = x.checked);

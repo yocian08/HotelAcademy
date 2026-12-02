@@ -29,6 +29,21 @@ if (main.data.settings && !main.data.settings.themeV) {
   if (/jufa/i.test(s.hotelName || '') && (!s.logo || s.logo.length <= 2)) { s.logo = '/img/jufa-logo.png'; s.accent = '#fbc71e'; }
   s.themeV = 2; main.save();
 }
+// Logos saved as embedded image text (older versions) become a real image file; a cut-off (broken) one is replaced.
+if (main.data.settings && /^data:image\//.test(main.data.settings.logo || '')) {
+  const s = main.data.settings;
+  const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/.exec(s.logo);
+  const buf = m ? Buffer.from(m[2], 'base64') : null;
+  const ext = m && (m[1] === 'png' ? 'png' : m[1] === 'webp' ? 'webp' : 'jpg');
+  const complete = buf && buf.length > 100 && (ext === 'png' ? buf.includes(Buffer.from('IEND')) : ext === 'jpg' ? buf[buf.length - 2] === 0xff && buf[buf.length - 1] === 0xd9 : buf.length === buf.readUInt32LE(4) + 8);
+  if (complete) {
+    const file = `brand-logo-${crypto.randomBytes(5).toString('hex')}.${ext}`;
+    fs.writeFileSync(path.join(main.uploadDir, file), buf);
+    s.logo = '/brand/' + file;
+  } else s.logo = /jufa/i.test(s.hotelName || '') ? '/img/jufa-logo.png' : (s.hotelName || 'H').slice(0, 1).toUpperCase();
+  main.save();
+  console.log('Logo repaired →', s.logo);
+}
 const embedCfg = () => main.data.settings?.embed || { demo: false, origins: [], resetHours: 24 };
 app.use((req, res, next) => {
   const cfg = embedCfg();
@@ -335,12 +350,42 @@ app.post('/api/me/password', auth(), (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- brand images (logo, page photos, course covers) ----------
+// Stored with the uploads (so they are in the full backup) but served publicly: the logo must show on the login page too.
+const BRAND_RE = /^brand-[a-z0-9]{1,30}-[a-f0-9]{10}\.(png|jpg|webp)$/;
+const BRAND_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+app.post('/api/brand/:slot', auth('settings.manage', 'content.edit'), express.raw({ type: () => true, limit: '15mb' }), (req, res) => {
+  if (req.isDemo) return bad(res, 'Not allowed', 403);
+  const b = req.body;
+  if (!Buffer.isBuffer(b) || b.length < 8) return bad(res, 'The file is empty');
+  const ext = b[0] === 0x89 && b[1] === 0x50 ? 'png' : b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' ? 'webp' : '';
+  if (!ext) return bad(res, 'Please use a PNG, JPG or WebP image');
+  const slot = String(req.params.slot).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30) || 'img';
+  const file = `brand-${slot}-${crypto.randomBytes(5).toString('hex')}.${ext}`;
+  fs.writeFileSync(path.join(main.uploadDir, file), b);
+  res.json({ url: '/brand/' + file });
+});
+app.get('/brand/:file', (req, res) => {
+  const f = req.params.file;
+  if (!BRAND_RE.test(f) || !fs.existsSync(path.join(main.uploadDir, f))) return res.status(404).end();
+  res.setHeader('Content-Type', BRAND_TYPES[f.split('.').pop()]);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(main.uploadDir, f));
+});
+const imgPath = v => (typeof v === 'string' && /^\/(brand|img)\/[\w./-]{1,200}$/.test(v) && !v.includes('..')) ? v : '';
+
 // ---------- settings ----------
 app.put('/api/settings', auth('settings.manage'), (req, res) => {
   if (req.isDemo) return bad(res, 'Not allowed', 403);
   const s = db().settings, b = req.body || {};
   for (const k of ['hotelName', 'accent']) if (k in b) s[k] = str(b[k], 2000);
-  if ('logo' in b) s.logo = str(b.logo, 450000);
+  if ('logo' in b) {
+    const l = str(b.logo, 500).trim();
+    if (l.startsWith('data:')) return bad(res, 'Please use the “Upload image” button for the logo');
+    if (l.length > 4 && !imgPath(l) && !/^https:\/\/[^\s"'<>]+$/.test(l)) return bad(res, 'The logo must be an uploaded image, an image address or 1–2 letters / an emoji');
+    s.logo = l;
+  }
+  if (b.pagePhotos && typeof b.pagePhotos === 'object') s.pagePhotos = Object.fromEntries(Object.entries(b.pagePhotos).filter(([k, v]) => /^[a-z]{2,20}$/.test(k) && imgPath(v)).map(([k, v]) => [k, imgPath(v)]));
   for (const k of ['tagline', 'welcome']) if (k in b) s[k] = tx(b[k], 2000);
   if (LANGS.includes(b.defaultLang)) s.defaultLang = b.defaultLang;
   for (const k of ['departments', 'shifts', 'wikiCategories', 'threadCategories'])
@@ -581,7 +626,7 @@ app.get('/api/courses', auth('training.view', 'content.edit'), (req, res) => {
     return { id: c.id, title: c.title, description: c.description, departments: c.departments, published: c.published,
       lessonCount: c.lessons.length, questionCount: c.exam?.drawCount || c.exam?.questions?.length || 0,
       lessonsDone: p ? p.lessonsDone.filter(l => c.lessons.some(x => x.id === l)).length : 0, passed: passed(p), best: bestScore(p),
-      mandatory: !!c.mandatory, validMonths: c.validMonths || 0, passedAt: p ? (p.attempts.filter(a => a.passed).map(a => a.at).sort().pop() || null) : null };
+      mandatory: !!c.mandatory, cover: c.cover || '', validMonths: c.validMonths || 0, passedAt: p ? (p.attempts.filter(a => a.passed).map(a => a.at).sort().pop() || null) : null };
   }));
 });
 app.get('/api/courses/:id', auth('training.view', 'content.edit'), (req, res) => {
@@ -612,7 +657,7 @@ function courseFields(b) {
   }).filter(q => hasText(q.text) && q.options.length >= 2);
   return { title: hasText(b.title) ? tx(b.title, 200) : 'Untitled course', description: tx(b.description, 2000), departments: (b.departments || []).map(x => str(x, 80)), published: !!b.published,
     lessons, exam: { passMark: Math.min(100, Math.max(0, Number(b.exam?.passMark) || 70)), drawCount: Math.max(0, Math.min(questions.length, Number(b.exam?.drawCount) || 0)), questions },
-    mandatory: !!b.mandatory, validMonths: Math.max(0, Math.min(120, Number(b.validMonths) || 0)) };
+    mandatory: !!b.mandatory, validMonths: Math.max(0, Math.min(120, Number(b.validMonths) || 0)), cover: imgPath(b.cover) };
 }
 app.post('/api/courses', auth('content.edit'), (req, res) => {
   const c = { id: id('c'), createdAt: now(), ...courseFields(req.body || {}) };

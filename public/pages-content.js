@@ -33,7 +33,7 @@ route('home', async page => {
         <span class="hero-swoosh"></span>
         ${m.wiki && can('wiki.view') ? `<form class="hero-search" id="hs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg><input type="search" id="hq" placeholder="${esc(t('Search for training, topics or guides…'))}"></form>` : ''}
       </div>
-      <div class="hero-img"></div>
+      <div class="hero-img" ${S.settings.pagePhotos?.home ? `style="background-image:url('${esc(S.settings.pagePhotos.home)}')"` : ''}></div>
     </section>
     ${tiles.length ? `<div class="tiles">${tiles.join('')}</div>` : ''}
     ${ringPct != null || next.length ? `<div class="home-row">
@@ -256,30 +256,57 @@ route('learning', async (page, cid, a, b) => {
   const courses = await GET('/api/courses');
   const mine = c => !c.departments.length || c.departments.includes(S.me.department);
   const sorted = [...courses.filter(mine), ...courses.filter(c => !mine(c))];
-  // cover colour + icon per course, picked from words in the title
-  const COVERS = [['#fde68a', '#fbc71e'], ['#fef3c7', '#f5d76e'], ['#fde2b3', '#f6b443'], ['#fff1b8', '#e9c46a'], ['#fae8c8', '#f2c14e']];
   const coverIcon = c => { const x = (L(c.title) + ' ' + Lonly(c.title)).toLowerCase();
     return /shiji|pms|system|daylight/.test(x) ? 'practice' : /dsgvo|gdpr|recht|law|compliance|daten/.test(x) ? 'groups' : /brand|feuer|fire|safety|sicherheit|erste hilfe/.test(x) ? 'competencies' : /jahres|annual|unterweisung/.test(x) ? 'history' : /checkin|check-in|rezeption|front|reception/.test(x) ? 'home' : /nacht|night|abschluss|audit/.test(x) ? 'daily' : /leitung|manag|führung/.test(x) ? 'people' : 'learning'; };
-  let filter = sessionStorage.getItem('hh-train-f') || 'all';
+  const me = can('progress.view') ? await GET('/api/academy/person/me').catch(() => null) : null;
+  let filter = sessionStorage.getItem('hh-train-f') || 'all', view = localStorage.getItem('hh-train-v') || 'grid', tq = '', dep = '';
   const FILTERS = [['all', 'All'], ['mandatory', 'Mandatory'], ['mine', 'For my department'], ['open', 'Not passed yet']];
-  page.innerHTML = `<div class="page">
-    <div class="page-head"><div><h1>Training</h1><p>Short courses with an exam at the end. Pass the exam to complete a course.</p></div>
+  const deps = [...new Set(courses.flatMap(c => c.departments))];
+  const visible = courses.filter(c => c.published);
+  const passedN = visible.filter(c => c.passed).length;
+  const ringP = me?.qualification ? me.qualification.pct : pct(passedN, visible.length);
+  const todo = sorted.filter(c => c.published && !c.passed).sort((x, y) => (y.mandatory && mine(y)) - (x.mandatory && mine(x)) || (y.lessonsDone > 0) - (x.lessonsDone > 0));
+  const ic = n => navIcon(n);
+  page.innerHTML = `<div class="page wide">
+    <div class="page-head"><div><h1>Training</h1><p>${t('Learn. Grow. Deliver the best guest experience.')}</p></div>
       ${isEditor() ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
-    ${sorted.length ? `<div class="tabs" id="tf" style="margin-bottom:16px">${FILTERS.map(([v, l]) => `<button data-f="${v}" class="${filter === v ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div><div id="tlist"></div>` : emptyState('No courses yet', isEditor() ? 'Build your first course: lessons + an exam.' : 'Your manager hasn’t published any courses yet.', isEditor() ? '<a class="btn primary" href="#/learning/new">Create a course</a>' : '')}
+    ${sorted.length ? `<div class="tabs" id="tf">${FILTERS.map(([v, l]) => `<button data-f="${v}" class="${filter === v ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>
+    <div class="train-tools"><input type="search" id="tq" placeholder="${esc(t('Search for courses…'))}">
+      ${deps.length ? `<select id="tdep"><option value="">${t('All departments')}</option>${deps.map(d => `<option>${esc(d)}</option>`).join('')}</select>` : ''}
+      <div class="view-toggle"><button type="button" data-v="grid" title="${esc(t('Cards'))}" class="${view === 'grid' ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button><button type="button" data-v="list" title="${esc(t('List'))}" class="${view === 'list' ? 'on' : ''}"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div></div>
+    <div class="train-layout"><div id="tlist"></div>
+      <aside class="train-side">
+        <div class="card home-card"><h2 class="hc-title" style="margin-bottom:14px">${t('Your training progress')}</h2>
+          <div class="prog-wrap compact"><div class="ring" style="--p:${ringP}"><div><b>${ringP}%</b><span>${t('Overall progress')}</span></div></div>
+          <div class="pstats"><div class="pstat"><span class="pstat-ico">${ic('learning')}</span><span>${t('Passed')}</span><b>${passedN} / ${visible.length}</b></div>
+            ${me?.qualification ? `<div class="pstat"><span class="pstat-ico">${ic('competencies')}</span><span>${t('Mandatory')}</span><b>${me.qualification.coursesDone} / ${me.qualification.coursesTotal}</b></div>` : ''}
+            <div class="pstat"><span class="pstat-ico">${ic('daily')}</span><span>${t('Lessons read')}</span><b>${visible.reduce((n, c) => n + c.lessonsDone, 0)}</b></div></div></div></div>
+        ${todo.length ? `<div class="card home-card"><div class="card-head"><h2 class="hc-title">${t('Up next')}</h2></div><div class="up-list">${todo.slice(0, 4).map(c => `<a class="up" href="#/learning/${c.id}"><span class="up-thumb" ${c.cover ? `style="background-image:url('${esc(c.cover)}')"` : ''}>${c.cover ? '' : ic(coverIcon(c))}</span><span class="grow"><b>${esc(L(c.title))}</b><span>${c.mandatory && mine(c) ? t('Mandatory') + ' · ' : ''}${t('{0} lessons', c.lessonCount)}</span></span></a>`).join('')}</div></div>
+        <a class="keep" href="#/learning/${todo[0].id}"><span class="keep-ico">${ic('competencies')}</span><span class="grow"><b>${t('Keep going!')}</b><span>${t('Next: {0}', esc(L(todo[0].title)))}</span></span><span class="tile-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>` : `<div class="keep done"><span class="keep-ico">${ic('competencies')}</span><span class="grow"><b>${t('All done!')}</b><span>${t('You have passed every course.')}</span></span></div>`}
+      </aside></div>` : emptyState('No courses yet', isEditor() ? 'Build your first course: lessons + an exam.' : 'Your manager hasn’t published any courses yet.', isEditor() ? '<a class="btn primary" href="#/learning/new">Create a course</a>' : '')}
   </div>`;
   const draw = () => {
-    const list = sorted.filter(c => filter === 'all' || (filter === 'mandatory' ? c.mandatory : filter === 'mine' ? mine(c) && c.departments.length : !c.passed));
-    $('#tlist').innerHTML = list.length ? `<div class="grid c3">${list.map((c, i) => {
+    const words = tq.toLowerCase().split(/\s+/).filter(Boolean);
+    const list = sorted.filter(c => (filter === 'all' || (filter === 'mandatory' ? c.mandatory : filter === 'mine' ? mine(c) && c.departments.length : !c.passed))
+      && (!dep || c.departments.includes(dep)) && words.every(w => (L(c.title) + ' ' + L(c.description)).toLowerCase().includes(w)));
+    const badge = c => c.passed ? `<span class="pill ok">✓ ${t('Passed')}</span>` : c.mandatory ? `<span class="pill accent">${t('Mandatory')}</span>` : c.lessonsDone ? `<span class="pill">${t('In progress')}</span>` : '';
+    $('#tlist').innerHTML = list.length ? `<div class="courses ${view}">${list.map(c => {
       const prog = c.passed ? 100 : pct(c.lessonsDone, c.lessonCount + (c.questionCount ? 1 : 0));
-      const [c1, c2] = COVERS[i % COVERS.length];
-      return `<a class="card link course-card" href="#/learning/${c.id}">
-        <div class="course-cover" style="--cv1:${c1};--cv2:${c2}">${navIcon(coverIcon(c))}<div class="pills">${c.passed ? '<span class="pill ok">✓ Passed</span>' : c.best !== null ? `<span class="pill warn">${t('Best {0}%', c.best)}</span>` : ''}${!c.published ? '<span class="pill bad">Draft</span>' : ''}${c.mandatory ? '<span class="pill accent">Mandatory</span>' : ''}${c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : `<span class="pill">${t('Valid until {0}', fmtDate(e.toISOString()))}</span>`; })() : ''}</div></div>
-        <div class="course-body"><h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
-        <div class="muted small" style="margin-top:10px">${c.departments.length ? esc(c.departments.join(', ')) + ' · ' : ''}${t('{0} lessons · {1} questions', c.lessonCount, c.questionCount)}</div>
-        <div class="course-foot">${progressBar(prog, c.passed)}<span class="go">${t(c.passed ? 'Review' : prog ? 'Continue' : 'Start')} →</span></div></div></a>`;
+      const exp = c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : ''; })() : '';
+      return `<a class="ccard" href="#/learning/${c.id}">
+        <div class="ccover ${c.cover ? 'photo' : ''}" ${c.cover ? `style="background-image:url('${esc(c.cover)}')"` : ''}>${c.cover ? '' : ic(coverIcon(c))}<div class="pills">${badge(c)}${exp}${!c.published ? '<span class="pill bad">Draft</span>' : ''}</div></div>
+        <div class="cbody"><h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
+          <div class="cmeta"><span>${ic('learning')}${t('{0} lessons', c.lessonCount)}</span>${c.questionCount ? `<span>${ic('checklists')}${t('{0} questions', c.questionCount)}</span>` : ''}${c.departments.length ? `<span class="cdep">${esc(c.departments.slice(0, 2).join(', '))}${c.departments.length > 2 ? ' +' + (c.departments.length - 2) : ''}</span>` : ''}</div>
+          <div class="cfoot">${prog && !c.passed ? `<div class="cprog">${progressBar(prog)}<span>${prog}%</span></div>` : '<span></span>'}<span class="btn primary sm">${t(c.passed ? 'Review' : prog ? 'Continue' : 'Start course')} →</span></div></div></a>`;
     }).join('')}</div>` : emptyState(t('No courses in this view'), '');
   };
-  if ($('#tf')) { $$('#tf [data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; sessionStorage.setItem('hh-train-f', filter); $$('#tf [data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); }); draw(); }
+  if ($('#tf')) {
+    $$('#tf [data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; sessionStorage.setItem('hh-train-f', filter); $$('#tf [data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+    $$('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; localStorage.setItem('hh-train-v', view); $$('[data-v]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+    $('#tq').oninput = e => { tq = e.target.value; draw(); };
+    $('#tdep') && ($('#tdep').onchange = e => { dep = e.target.value; draw(); });
+    draw();
+  }
 });
 
 async function courseView(page, cid, lid) {
@@ -356,6 +383,7 @@ async function courseEdit(page, cid) {
     <div class="stack">
       <label class="f"><span>Course title</span><input type="text" id="ct" value="${esc(Lonly(c.title))}" data-other="${esc(otherText(c.title))}" placeholder="e.g. Housekeeping basics"></label>
       <label class="f"><span>Short description</span><input type="text" id="cd" value="${esc(Lonly(c.description))}" data-other="${esc(otherText(c.description))}"></label>
+      <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Cover photo')}</span><div class="row"><div class="pp-thumb" id="ccv"></div><button type="button" class="btn sm" id="ccv-up">${t('Upload')}</button><button type="button" class="btn ghost sm" id="ccv-rm">${t('Remove')}</button></div><small class="muted">${t('Shown on the course card. Landscape photos work best.')}</small></div>
       <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">For departments</span><div id="cdp"></div><small class="muted">Leave empty = everyone should take it.</small></div>
       <label class="toggle"><input type="checkbox" id="cpub" ${c.published ? 'checked' : ''}> Published (visible to staff)</label>
       <div class="row" style="gap:18px"><label class="toggle"><input type="checkbox" id="cman" ${c.mandatory ? 'checked' : ''}> Mandatory for the departments above</label>
@@ -365,6 +393,11 @@ async function courseEdit(page, cid) {
     <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Exam</h2><div class="row"><label class="row small">Pass mark <input type="number" id="pm" min="0" max="100" value="${c.exam.passMark}" style="width:70px"> %</label><label class="row small" title="0 = all questions">Questions per attempt <input type="number" id="dc" min="0" value="${c.exam.drawCount || 0}" style="width:70px"></label><button class="btn sm" id="addQ">+ Add question</button></div></div><div id="qs"></div></div>
     <div class="sticky-save">${cid ? '<button class="btn danger" id="del">Delete course</button>' : ''}<a class="btn" href="#/learning${cid ? '/' + cid : ''}">Cancel</a><button class="btn primary" id="save">Save course</button></div></div>`;
   const deps = chipSelect($('#cdp'), S.settings.departments, c.departments);
+  let cover = c.cover || '';
+  const cvDraw = () => { $('#ccv').style.backgroundImage = cover ? `url('${cover}')` : ''; $('#ccv').innerHTML = cover ? '' : navIcon('learning'); $('#ccv-rm').hidden = !cover; };
+  cvDraw();
+  $('#ccv-up').onclick = async () => { const url = await uploadBrand('course', { max: 1200 }); if (url) { cover = url; cvDraw(); } };
+  $('#ccv-rm').onclick = () => { cover = ''; cvDraw(); };
   const syncLessons = () => eds.forEach((e, i) => { draft.lessons[i].body = setL(draft.lessons[i].body, e.value); draft.lessons[i].title = setL(draft.lessons[i].title, $(`[data-lt="${i}"]`).value); });
   const drawLessons = () => {
     eds.length = 0;
@@ -409,7 +442,7 @@ async function courseEdit(page, cid) {
     syncLessons(); syncQs();
     const bad = draft.exam.questions.findIndex(q => L(q.text) && !q.answer.length);
     if (bad >= 0) throw new Error(t('Question {0} has no correct answer ticked', bad + 1));
-    const body = { title: setL(c.title, $('#ct').value), description: setL(c.description, $('#cd').value), departments: deps.value, published: $('#cpub').checked, mandatory: $('#cman').checked, validMonths: +$('#cval').value, lessons: draft.lessons, exam: { passMark: +$('#pm').value, drawCount: +$('#dc').value, questions: draft.exam.questions } };
+    const body = { title: setL(c.title, $('#ct').value), description: setL(c.description, $('#cd').value), departments: deps.value, published: $('#cpub').checked, mandatory: $('#cman').checked, validMonths: +$('#cval').value, cover, lessons: draft.lessons, exam: { passMark: +$('#pm').value, drawCount: +$('#dc').value, questions: draft.exam.questions } };
     const r = cid ? await PUT('/api/courses/' + cid, body) : await POST('/api/courses', body);
     toast('Course saved'); location.hash = '#/learning/' + r.id;
   });

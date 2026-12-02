@@ -277,3 +277,15 @@ Object.assign(DE, { 'Welcome to your {0} training portal!': 'Willkommen in deine
   'Image is too large (max. 300 KB).': 'Das Bild ist zu groß (max. 300 KB).' });
 
 Object.assign(DE, { 'For my department': 'Für meine Abteilung', 'Not passed yet': 'Noch nicht bestanden', 'Review': 'Wiederholen', 'No courses in this view': 'Keine Kurse in dieser Ansicht', 'Mandatory': 'Pflicht', 'All': 'Alle' });
+
+/* design round 2 */
+Object.assign(DE, { 'Please use a PNG, JPG or WebP image': 'Bitte ein PNG-, JPG- oder WebP-Bild verwenden', 'This image could not be read': 'Dieses Bild konnte nicht gelesen werden', 'Logo saved': 'Logo gespeichert',
+  'Replace': 'Ersetzen', 'Upload': 'Hochladen', 'Remove': 'Entfernen', 'Page photos saved': 'Seitenfotos gespeichert', 'Page photos': 'Seitenfotos',
+  'A photo for the header of each page, e.g. your lobby, a room or the team at work. Wide photos (landscape) work best. Pages without a photo show an icon.': 'Ein Foto für den Kopfbereich jeder Seite, z. B. eure Lobby, ein Zimmer oder das Team bei der Arbeit. Breite Fotos (Querformat) wirken am besten. Seiten ohne Foto zeigen ein Symbol.',
+  'Upload a PNG with a transparent background – it is saved straight away. Or type an emoji / 1–2 letters.': 'Am besten ein PNG mit transparentem Hintergrund hochladen – es wird sofort gespeichert. Oder ein Emoji / 1–2 Buchstaben eintippen.',
+  'Cover photo': 'Titelbild', 'Shown on the course card. Landscape photos work best.': 'Wird auf der Kurskarte gezeigt. Querformat wirkt am besten.',
+  'Learn. Grow. Deliver the best guest experience.': 'Lernen. Wachsen. Das beste Gästeerlebnis bieten.', 'Search for courses…': 'Kurse suchen…', 'All departments': 'Alle Abteilungen', 'Cards': 'Karten', 'List': 'Liste',
+  'Passed': 'Bestanden', 'Lessons read': 'Gelesene Lektionen', 'Up next': 'Als Nächstes', '{0} lessons': '{0} Lektionen', '{0} questions': '{0} Fragen', 'Keep going!': 'Weiter so!', 'Next: {0}': 'Als Nächstes: {0}',
+  'All done!': 'Alles geschafft!', 'You have passed every course.': 'Du hast alle Kurse bestanden.', 'In progress': 'Begonnen', 'Start course': 'Kurs starten' });
+
+Object.assign(DE, { 'Please use the “Upload image” button for the logo': 'Bitte für das Logo den Knopf „Bild hochladen“ verwenden', 'The logo must be an uploaded image, an image address or 1–2 letters / an emoji': 'Das Logo muss ein hochgeladenes Bild, eine Bildadresse oder 1–2 Buchstaben / ein Emoji sein' });
