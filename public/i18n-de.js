@@ -325,3 +325,11 @@ Object.assign(DE, {
   'This person works in another hotel': 'Diese Person arbeitet in einem anderen Hotel', 'Keep at least one hotel': 'Mindestens ein Hotel muss bleiben',
   'Please enter a valid email address': 'Bitte eine gültige E-Mail-Adresse eingeben', 'Save the email settings first': 'Bitte zuerst die E-Mail-Einstellungen speichern', 'Enter an address to send the test to': 'Bitte eine Adresse für den Test eingeben',
 });
+
+/* shift handover history, print and download */
+Object.assign(DE, {
+  '90 days': '90 Tage', 'Search handovers…': 'Übergaben durchsuchen…', '{0} handovers': '{0} Übergaben',
+  'History of your department: {0}': 'Verlauf deiner Abteilung: {0}',
+  'showing the newest 500; the PDF contains all': 'die neuesten 500 werden angezeigt; das PDF enthält alle',
+  'You can only write handovers for your own department': 'Du kannst Übergaben nur für deine eigene Abteilung schreiben',
+});
