@@ -477,6 +477,8 @@ const NAV = [
   { id: 'learning', label: 'Training', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
   { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
   { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
+  { id: 'info', label: 'Daily information', mod: null, sec: 'Shift' },
+  { id: 'events', label: 'Events', mod: null, sec: 'Shift' },
   { id: 'checklists', label: 'Checklists', mod: 'checklists', perm: ['checklists.use', 'content.edit'], sec: 'Shift' },
   { id: 'handover', label: 'Shift handover', mod: null, perm: ['handover.use'], sec: 'Shift' },
   { id: 'history', label: 'Shift history', mod: 'checklists', perm: ['history.view'], sec: 'Shift' },
@@ -513,6 +515,8 @@ const NAV_ICONS = {
  "history": "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
  "handover": "M7 7h11l-3-3M17 17H6l3 3M4 7h1M19 17h1",
  "bell": "M18 16V11a6 6 0 1 0-12 0v5l-2 2h16zM10 21h4",
+ "info": "M12 3l10 18H2zM12 10v5M12 18h.01",
+ "events": "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M8 14h3v3H8z",
  "hotel": "M3 21h18M5 21V5l7-2 7 2v16M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4",
  "threads": "M4 5h16v11H8l-4 4z",
  "progress": "M3 17l6-6 4 4 8-8M15 7h6v6",
@@ -547,21 +551,23 @@ function renderShell() {
         <button class="btn ghost sm menu-btn" id="menu-btn" aria-label="Menu">☰</button><b class="top-hotel">${esc(s.hotelName)}</b>
         ${hotelSwitch()}
         <div class="top-right">
+          <a class="btn sm top-events" href="#/events" title="${esc(t('Events'))}">${navIcon('events')}<span>${t('Events')}</span></a>
           <button class="bell" id="bell-btn" title="${esc(t('Reminders'))}" aria-label="${esc(t('Reminders'))}">${navIcon('bell')}<span class="bell-n" id="bell-n" hidden></span></button>
           <span class="top-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-10-5 4-2-6-2 6-5-4z"/></svg>${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</span>
           <button class="top-user" id="acct-btn" title="Account"><span class="avatar">${initials(S.me.name)}</span><span class="top-name">${esc(S.me.name)}</span><span class="caret">▾</span></button>
           <button class="btn ghost sm top-btn" id="lang-btn" data-notr title="Deutsch / English">${LANG() === 'de' ? 'EN' : 'DE'}</button>
           ${m.tours ? '<button class="btn ghost sm top-btn" id="help-btn" title="Show the guided tour for this page">?</button>' : ''}
         </div>
-      </header><div id="page"></div></div>
+      </header><div id="notice-bar" class="notice-bar"></div><div id="page"></div></div>
   </div>`;
   $('#menu-btn').onclick = () => $('#side').classList.toggle('open');
   $('#nav-manage') && ($('#nav-manage').ontoggle = e => localStorage.setItem('hh-manage', e.target.open ? '1' : '0'));
   $('#help-btn') && ($('#help-btn').onclick = () => Tours.startForRoute(currentRoute()[0], true));
   $('#acct-btn').onclick = accountMenu;
-  $('#hotel-sel') && ($('#hotel-sel').onchange = e => { S.hotel = e.target.value; try { localStorage.setItem(HOTEL_KEY, S.hotel); } catch { /* blocked */ } S.usersCache = null; renderShell(); router(); });
   $('#bell-btn').onclick = e => { e.stopPropagation(); toggleBell(); };
   refreshBell();
+  if (typeof refreshNotices === 'function') refreshNotices();
+  wireHotelSwitch();
   $('#demo-exit') && ($('#demo-exit').onclick = act(async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); }));
   $('#lang-btn').onclick = act(async () => { const lang = LANG() === 'de' ? 'en' : 'de'; await PUT('/api/me/lang', { lang }); S.me.lang = lang; localStorage.setItem('hh-lang', lang); refreshGroupNames(); document.documentElement.lang = lang; Tours.invalidate(); renderShell(); router(); });
 }
@@ -623,8 +629,10 @@ async function boot() {
     S.groups = (await GET('/api/groups')).groups; refreshGroupNames();
     applyTheme(S.settings);
     document.documentElement.lang = LANG();
+    window.hhStartupBusy = true; // the guided tour waits for the sign-in pop-ups
     renderShell();
-    router();
+    await router();
+    if (typeof afterSignIn === 'function') afterSignIn().catch(() => {});
   } catch (e) {
     $('#app').innerHTML = `<div class="auth"><div class="card">${esc(e.message)}</div></div>`;
   }
