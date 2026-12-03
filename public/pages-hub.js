@@ -70,26 +70,47 @@ const HO_SECTIONS = [
   ['cash', 'Cash & payments', 'Cash differences, open payments, VCC charges still to do'],
   ['other', 'Other notes', 'Anything else the next shift should know'],
 ];
+/** managers/trainers see every department; everyone else their own (plus handovers for all departments) */
+const hoAllDeps = () => !S.me.department || can('people.view', 'people.manage', 'hotels.all');
 route('handover', async page => {
-  let dep = sessionStorage.getItem('hh-ho-dep') ?? (S.me.department || ''), days = 3;
+  const all = hoAllDeps();
+  let dep = all ? (sessionStorage.getItem('hh-ho-dep') ?? (S.me.department || '')) : '', days = 7, from = '', to = '', q = '';
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>${t('Shift handover')}</h1><p>${t('What the next shift needs to know – write it before you leave, confirm it when you start.')}</p></div>
       <button class="btn primary" id="ho-new">+ ${t('New handover')}</button></div>
-    <div class="row between" style="margin-bottom:14px"><div class="tabs" id="ho-dep"></div>
-      <div class="tabs" id="ho-days">${[[3, 'Last 3 days'], [7, '7 days'], [30, '30 days']].map(([v, l]) => `<button data-d="${v}" class="${v === days ? 'on' : ''}">${t(l)}</button>`).join('')}</div></div>
+    ${all ? '<div class="tabs" id="ho-dep" style="margin-bottom:10px"></div>' : `<p class="muted small" style="margin:-4px 0 10px">${t('History of your department: {0}', `<b>${esc(S.me.department)}</b>`)}</p>`}
+    <div class="row between ho-tools">
+      <div class="tabs" id="ho-days">${[[3, 'Last 3 days'], [7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All']].map(([v, l]) => `<button data-d="${v}" class="${v === days ? 'on' : ''}">${t(l)}</button>`).join('')}</div>
+      <div class="row ho-range"><label class="f"><span>${t('From')}</span><input type="date" id="ho-from"></label><label class="f"><span>${t('To')}</span><input type="date" id="ho-to"></label></div>
+    </div>
+    <div class="row between ho-tools"><input type="search" id="ho-q" placeholder="${esc(t('Search handovers…'))}" style="flex:1;min-width:180px">
+      <div class="row"><button class="btn" id="ho-print">🖨 ${t('Print')}</button><button class="btn" id="ho-dl">⬇ ${t('Download PDF')}</button></div></div>
+    <p class="muted small" id="ho-count" style="margin:4px 0 10px"></p>
     <div id="ho-list"></div></div>`;
   const deps = ['', ...S.settings.departments];
-  const drawDeps = () => { $('#ho-dep').innerHTML = deps.map(d => `<button data-v="${esc(d)}" class="${d === dep ? 'on' : ''}">${esc(d || t('All'))}</button>`).join('');
+  const drawDeps = () => { if (!all) return; $('#ho-dep').innerHTML = deps.map(d => `<button data-v="${esc(d)}" class="${d === dep ? 'on' : ''}">${esc(d || t('All'))}</button>`).join('');
     $$('#ho-dep [data-v]').forEach(b => b.onclick = () => { dep = b.dataset.v; sessionStorage.setItem('hh-ho-dep', dep); drawDeps(); load(); }); };
-  $$('#ho-days [data-d]').forEach(b => b.onclick = () => { days = +b.dataset.d; $$('#ho-days button').forEach(x => x.classList.toggle('on', x === b)); load(); });
+  const params = () => { const p = new URLSearchParams(); if (from || to) { if (from) p.set('from', from); if (to) p.set('to', to); } else p.set('days', days);
+    if (dep) p.set('department', dep); if (q) p.set('q', q); return p.toString(); };
+  const pdfUrl = (extra = '') => fileUrl(`/api/handovers/pdf?${params()}&lang=${LANG()}${extra}`);
+  $$('#ho-days [data-d]').forEach(b => b.onclick = () => { days = +b.dataset.d; from = to = ''; $('#ho-from').value = $('#ho-to').value = '';
+    $$('#ho-days button').forEach(x => x.classList.toggle('on', x === b)); load(); });
+  const range = () => { from = $('#ho-from').value; to = $('#ho-to').value; $$('#ho-days button').forEach(x => x.classList.toggle('on', !from && !to && +x.dataset.d === days)); load(); };
+  $('#ho-from').onchange = range; $('#ho-to').onchange = range;
+  let qt; $('#ho-q').oninput = e => { clearTimeout(qt); qt = setTimeout(() => { q = e.target.value.trim(); load(); }, 300); };
+  $('#ho-print').onclick = () => window.open(pdfUrl(), '_blank');
+  $('#ho-dl').onclick = () => { location.href = pdfUrl('&download=1'); };
   const card = x => `<div class="ho card ${x.important ? 'important' : ''} ${!x.mine && !x.readByMe ? 'unread' : ''}" data-id="${x.id}">
     <div class="ho-head"><div class="ho-when"><b>${esc(fmtDate(x.date))}</b>${x.shift ? `<span class="pill accent">${esc(x.shift)}</span>` : ''}${x.department ? `<span class="pill">${esc(x.department)}</span>` : ''}${x.important ? `<span class="pill bad">${t('Important')}</span>` : ''}${S.hotel === '*' ? `<span class="pill">${navIcon('hotel')}${esc(x.hotelName)}</span>` : ''}</div>
-      <span class="muted small">${esc(x.authorName)} · ${ago(x.createdAt)}</span></div>
+      <span class="row" style="gap:6px"><span class="muted small">${esc(x.authorName)} · ${ago(x.createdAt)}</span>
+        <a class="btn ghost sm" href="${fileUrl(`/api/handovers/pdf?id=${x.id}&lang=${LANG()}`)}" target="_blank" title="${esc(t('Print'))}">🖨</a>
+        <a class="btn ghost sm" href="${fileUrl(`/api/handovers/pdf?id=${x.id}&lang=${LANG()}&download=1`)}" title="${esc(t('Download PDF'))}">⬇</a></span></div>
     <div class="ho-body">${HO_SECTIONS.filter(([k]) => x.sections[k]).map(([k, l]) => `<div class="ho-sec"><span class="ho-l">${navIcon({ open: 'checklists', arrivals: 'people', rooms: 'home', cash: 'daily', other: 'threads' }[k])}${t(l)}</span><div class="ho-t">${esc(x.sections[k]).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
     <div class="ho-foot"><span class="muted small">${x.reads.length ? t('Confirmed by {0}', x.reads.map(r => esc(r.name)).join(', ')) : t('Not confirmed yet')}</span>
       <span class="row">${x.mayDelete ? `<button class="btn ghost sm danger" data-del="${x.id}">${t('Delete')}</button>` : ''}${!x.mine && !x.readByMe ? `<button class="btn primary sm" data-read="${x.id}">✓ ${t('Read & understood')}</button>` : x.readByMe ? `<span class="pill ok">${t('You confirmed')}</span>` : ''}</span></div></div>`;
   const load = act(async () => {
-    const list = await GET(`/api/handovers?days=${days}${dep ? '&department=' + encodeURIComponent(dep) : ''}`);
+    const list = await GET(`/api/handovers?${params()}`);
+    $('#ho-count').textContent = list.length ? t('{0} handovers', list.length) + (list.length >= 500 ? ' – ' + t('showing the newest 500; the PDF contains all') : '') : '';
     $('#ho-list').innerHTML = list.length ? `<div class="ho-list">${list.map(card).join('')}</div>` : emptyState(t('No handovers yet'), t('Write the first one at the end of your shift.'));
     $$('[data-read]').forEach(b => b.onclick = act(async () => { await POST('/api/handovers/' + b.dataset.read + '/read'); toast(t('Confirmed')); load(); refreshBell(); }));
     $$('[data-del]').forEach(b => b.onclick = () => hoConfirm(t('Delete this handover?'), async () => { await DEL('/api/handovers/' + b.dataset.del); load(); }));
@@ -103,7 +124,7 @@ function handoverForm(done) {
   modal(t('New handover'), `<div class="stack">
     <div class="form-grid"><label class="f"><span>${t('Date')}</span><input type="date" id="ho-date" value="${today()}"></label>
       <label class="f"><span>${t('Shift')}</span><select id="ho-shift">${opts(S.settings.shifts, guess, '—')}</select></label></div>
-    <label class="f"><span>${t('Department')}</span><select id="ho-dept">${opts(S.settings.departments, S.me.department || '', t('— all —'))}</select></label>
+    <label class="f"><span>${t('Department')}</span><select id="ho-dept">${opts(hoAllDeps() ? S.settings.departments : [S.me.department], S.me.department || '', t('— all —'))}</select></label>
     ${HO_SECTIONS.map(([k, l, ph]) => `<label class="f"><span>${t(l)}</span><textarea id="ho-${k}" rows="2" placeholder="${esc(t(ph))}"></textarea></label>`).join('')}
     <label class="toggle"><input type="checkbox" id="ho-imp"> ${t('Important – the next shift must see this first')}</label></div>`, { wide: true, actions: [{ label: 'Cancel' }, { label: t('Save handover'), primary: true, onClick: async b => {
     await POST('/api/handovers', { date: $('#ho-date', b).value, shift: $('#ho-shift', b).value, department: $('#ho-dept', b).value, important: $('#ho-imp', b).checked,
