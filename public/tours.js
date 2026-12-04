@@ -9,7 +9,8 @@ const Tours = (() => {
 
   async function afterRender(routeName) {
     if (picking) return startPicker();
-    if (!S.settings.modules.tours || active) return;
+    // wait while the sign-in pop-ups (daily information, shift takeover) are open
+    if (!S.settings.modules.tours || active || window.hhStartupBusy) return;
     const tours = await load();
     const t = tours.find(t => t.autoStart && t.route === routeName && audienceOk(t) && !S.toursSeen.includes(t.id));
     if (t) setTimeout(() => start(t), 350);

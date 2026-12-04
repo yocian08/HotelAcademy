@@ -8,9 +8,36 @@ function hotelSwitch() {
   if (!multiHotel()) return '';
   const all = can('hotels.all'), list = S.hotels || [];
   if (list.length < 2 && !all) return `<span class="hotel-chip">${navIcon('hotel')}${esc(hotelLabel(S.hotel))}</span>`;
-  return `<label class="hotel-chip hotel-pick-top">${navIcon('hotel')}<select id="hotel-sel" aria-label="${esc(t('Hotel'))}">
-    ${all ? `<option value="*" ${S.hotel === '*' ? 'selected' : ''}>${esc(t('All hotels'))}</option>` : ''}
-    ${list.map(h => `<option value="${esc(h.id)}" ${S.hotel === h.id ? 'selected' : ''}>${esc(h.name)}${h.city ? ' · ' + esc(h.city) : ''}</option>`).join('')}</select></label>`;
+  return `<button type="button" class="hotel-chip hotel-bubble-btn" id="hotel-btn" aria-haspopup="true" title="${esc(t('Switch hotel'))}">${navIcon('hotel')}<span>${esc(S.hotel === '*' ? t('All hotels') : hotelLabel(S.hotel))}</span><span class="caret">▾</span></button>`;
+}
+/** Bubbles to pick the hotel – big, round, easy to tap. */
+function wireHotelSwitch() {
+  const btn = $('#hotel-btn');
+  if (!btn) return;
+  btn.onclick = e => {
+    e.stopPropagation();
+    if ($('#hotel-pop')) return $('#hotel-pop').remove();
+    const all = can('hotels.all'), list = S.hotels || [];
+    const opts = [...(all ? [{ id: '*', name: t('All hotels'), city: '' }] : []), ...list];
+    const pop = document.createElement('div');
+    pop.id = 'hotel-pop'; pop.className = 'hotel-pop';
+    pop.innerHTML = `<div class="hotel-pop-h">${t('Which hotel are you working in?')}</div>
+      ${opts.length > 8 ? `<input type="search" class="hotel-pop-q" placeholder="${esc(t('Filter hotels…'))}">` : ''}
+      <div class="hotel-bubbles">${opts.map(h => `<button type="button" class="hotel-bubble ${S.hotel === h.id ? 'on' : ''}" data-h="${esc(h.id)}" data-name="${esc((h.name + ' ' + (h.city || '')).toLowerCase())}">
+        <span class="hb-dot">${h.id === '*' ? '★' : esc((h.name || '?').replace(/^JUFA\s+(Hotel\s+)?/i, '').slice(0, 1).toUpperCase())}</span>
+        <span class="hb-text"><b>${esc(h.name)}</b>${h.city ? `<small>${esc(h.city)}</small>` : ''}</span>${S.hotel === h.id ? '<span class="hb-check">✓</span>' : ''}</button>`).join('')}</div>`;
+    document.body.appendChild(pop);
+    const r = btn.getBoundingClientRect();
+    pop.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    pop.style.left = Math.max(12, Math.min(r.left, window.innerWidth - pop.offsetWidth - 12)) + 'px';
+    $('.hotel-pop-q', pop)?.addEventListener('input', ev => { const q = ev.target.value.toLowerCase(); $$('.hotel-bubble', pop).forEach(b => { b.hidden = q && !b.dataset.name.includes(q); }); });
+    $$('.hotel-bubble', pop).forEach(b => b.onclick = () => {
+      pop.remove();
+      S.hotel = b.dataset.h; try { localStorage.setItem(HOTEL_KEY, S.hotel); } catch { /* blocked */ }
+      S.usersCache = null; renderShell(); router();
+    });
+    setTimeout(() => document.addEventListener('click', function away(ev) { if (!ev.target.closest('#hotel-pop')) { $('#hotel-pop')?.remove(); document.removeEventListener('click', away); } }), 0);
+  };
 }
 /** New wiki pages / checklists: head office → all hotels (nothing ticked); a hotel → its own hotel. */
 const defaultHotels = () => can('content.central') ? [] : [S.hotel !== '*' ? S.hotel : S.hotels[0]?.id].filter(Boolean);

@@ -904,7 +904,9 @@ app.get('/api/submissions', auth(), (req, res) => {
       ticked: items.filter(i => i.checked).length, total: items.length, notes: s.notes };
   }));
 });
-const maySee = (u, s) => s && (s.userId === u.id || can(u, 'history.view', 'people.view'));
+// the next shift may open the previous shift's checklist of its own department (shift takeover)
+const maySee = (u, s) => s && (s.userId === u.id || can(u, 'history.view', 'people.view')
+  || (!!u.department && s.department === u.department && Date.now() - new Date(s.createdAt) < 48 * 36e5));
 app.get('/api/submissions/:id', auth(), (req, res) => {
   const s = db().submissions.find(x => x.id === req.params.id);
   maySee(req.user, s) ? res.json(s) : bad(res, 'Not found', 404);
@@ -1050,6 +1052,8 @@ app.get('/api/home', auth(), (req, res) => {
 
 require('./lib/academy')(app, { db, save, id, now, auth, bad, str, tx, pick, hasText, langOf, canEdit, can, publicUser, passed, bestScore, onboardingFor, uploadDir, isDemo, userHere });
 require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can, canSeePage, onboardingFor, passed, hotelName, homeOf, recordHere, userHere, main });
+require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
+require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
