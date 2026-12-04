@@ -1053,6 +1053,7 @@ app.get('/api/home', auth(), (req, res) => {
 require('./lib/academy')(app, { db, save, id, now, auth, bad, str, tx, pick, hasText, langOf, canEdit, can, publicUser, passed, bestScore, onboardingFor, uploadDir, isDemo, userHere });
 require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can, canSeePage, onboardingFor, passed, hotelName, homeOf, recordHere, userHere, main });
 require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
+require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

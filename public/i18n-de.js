@@ -377,3 +377,26 @@ Object.assign(DE, {
   'Switch hotel': 'Hotel wechseln', 'Which hotel are you working in?': 'In welchem Hotel arbeitest du gerade?',
   'Manage daily information (IMPORTANT / MUST READ) and events': 'Tagesinfo (WICHTIG / MUST READ) und Veranstaltungen pflegen',
 });
+
+/* training videos, mobile menu */
+Object.assign(DE, {
+  'Training videos': 'Schulungsvideos', 'Close menu': 'Menü schließen',
+  'Watch, pause and rewind – with notes for every video. Write your own notes next to the video.': 'Anschauen, pausieren, zurückspulen – mit Notizen zu jedem Video. Schreib deine eigenen Notizen direkt daneben.',
+  'Add video': 'Video hinzufügen', 'Edit video': 'Video bearbeiten', 'Search videos…': 'Videos suchen…', 'Watched': 'Gesehen', '{0} watched': '{0}× gesehen',
+  'No video matches': 'Kein passendes Video', 'No videos yet': 'Noch keine Videos', 'Try another word or category.': 'Versuch ein anderes Wort oder eine andere Kategorie.',
+  'Add your first training video – a YouTube link is enough.': 'Füge dein erstes Schulungsvideo hinzu – ein YouTube-Link reicht.', 'Your trainers add videos here.': 'Hier stellen deine Trainer:innen Videos ein.',
+  'All videos': 'Alle Videos', 'Mark as watched': 'Als gesehen markieren', 'Marked as watched': 'Als gesehen markiert', 'Who has watched it ({0})': 'Wer hat es gesehen ({0})',
+  'My notes': 'Meine Notizen', 'No notes for this video yet.': 'Zu diesem Video gibt es noch keine Notizen.',
+  'Only you can see these notes. They are saved automatically.': 'Nur du siehst diese Notizen. Sie werden automatisch gespeichert.',
+  'What do you want to remember? Tap “Add time” to mark the moment in the video.': 'Was willst du dir merken? Tippe auf „Zeit einfügen“, um die Stelle im Video zu markieren.',
+  'Add time': 'Zeit einfügen', 'Jump to': 'Springen zu', 'Saving…': 'Speichert…', 'Up next': 'Als Nächstes', 'Notes': 'Notizen',
+  'YouTube or Vimeo link': 'YouTube- oder Vimeo-Link', 'Upload video': 'Video hochladen', 'e.g. Check-in in Shiji step by step': 'z. B. Check-in in Shiji Schritt für Schritt',
+  'e.g. Shiji, Check-in, Housekeeping': 'z. B. Shiji, Check-in, Housekeeping', 'Length (e.g. 7:30)': 'Länge (z. B. 7:30)', 'Short description': 'Kurzbeschreibung',
+  'Own thumbnail (optional)': 'Eigenes Vorschaubild (optional)', 'Upload picture': 'Bild hochladen', 'Picture added': 'Bild hinzugefügt',
+  'YouTube videos get their picture automatically': 'YouTube-Videos bekommen ihr Bild automatisch', 'Notes for this video': 'Notizen zu diesem Video',
+  'Key points, steps, links. Write a time like 02:15 and it becomes a button that jumps to that moment.': 'Wichtige Punkte, Schritte, Links. Schreib eine Zeit wie 02:15 – daraus wird ein Knopf, der zu dieser Stelle springt.',
+  'Delete this video?': 'Dieses Video löschen?', 'Notes and "watched" marks are deleted too.': 'Notizen und „Gesehen“-Markierungen werden ebenfalls gelöscht.', 'Deleted': 'Gelöscht',
+  'Uploaded video': 'Hochgeladenes Video', 'Not recognised – paste a YouTube or Vimeo link': 'Nicht erkannt – bitte einen YouTube- oder Vimeo-Link einfügen',
+  'Please choose a video file (mp4, webm, mov)': 'Bitte eine Videodatei wählen (mp4, webm, mov)', 'Please choose a picture': 'Bitte ein Bild wählen',
+  'Paste a YouTube or Vimeo link, or upload a video file': 'Füge einen YouTube- oder Vimeo-Link ein oder lade eine Videodatei hoch', 'Give the video a title': 'Bitte einen Titel für das Video eingeben',
+});

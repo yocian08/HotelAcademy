@@ -475,6 +475,7 @@ const NAV = [
   { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: '' },
   { id: 'wiki', label: 'Wiki', mod: 'wiki', perm: ['wiki.view'], sec: 'Learn' },
   { id: 'learning', label: 'Training', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
+  { id: 'videos', label: 'Training videos', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
   { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
   { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
   { id: 'info', label: 'Daily information', mod: null, sec: 'Shift' },
@@ -516,6 +517,7 @@ const NAV_ICONS = {
  "handover": "M7 7h11l-3-3M17 17H6l3 3M4 7h1M19 17h1",
  "bell": "M18 16V11a6 6 0 1 0-12 0v5l-2 2h16zM10 21h4",
  "info": "M12 3l10 18H2zM12 10v5M12 18h.01",
+ "videos": "M3 5h18v14H3zM10 9l5 3-5 3z",
  "events": "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M8 14h3v3H8z",
  "hotel": "M3 21h18M5 21V5l7-2 7 2v16M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4",
  "threads": "M4 5h16v11H8l-4 4z",
@@ -541,7 +543,9 @@ function renderShell() {
   const s = S.settings, m = s.modules;
   const item = n => `<a href="#/${n.id}" data-nav="${n.id}" data-tour="nav-${n.id}"><span class="ico">${navIcon(n.id)}</span>${esc(n.label)}</a>`;
   $('#app').innerHTML = `<div class="shell">
-    <aside class="side" id="side">
+    <div class="side-backdrop" id="side-back" hidden></div>
+    <aside class="side" id="side" aria-label="Menu">
+      <button type="button" class="side-close" id="side-close" aria-label="${esc(t('Close menu'))}">✕</button>
       <a class="brand side-brand ${isImgLogo(s.logo) ? 'has-img' : ''}" href="#/home">${logoHtml(s)}${isImgLogo(s.logo) ? '' : `<div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div>`}</a>
       ${navSections(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && navAllowed(n)), item)}
       ${(adm => adm.length ? `<details class="nav-manage" id="nav-manage" ${localStorage.getItem('hh-manage') === '0' && !adm.some(n => n.id === currentRoute()[0]) ? '' : 'open'}><summary class="nav-label">${t('Manage')}</summary>${navSections(adm, item, true)}</details>` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
@@ -560,7 +564,13 @@ function renderShell() {
         </div>
       </header><div id="notice-bar" class="notice-bar"></div><div id="page"></div></div>
   </div>`;
-  $('#menu-btn').onclick = () => $('#side').classList.toggle('open');
+  $('#menu-btn').onclick = () => setSide(!$('#side').classList.contains('open'));
+  $('#side-close').onclick = () => setSide(false);
+  $('#side-back').onclick = () => setSide(false);
+  // swipe the menu to the left to close it
+  let sx = null;
+  $('#side').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  $('#side').addEventListener('touchend', e => { if (sx != null && e.changedTouches[0].clientX - sx < -60) setSide(false); sx = null; }, { passive: true });
   $('#nav-manage') && ($('#nav-manage').ontoggle = e => localStorage.setItem('hh-manage', e.target.open ? '1' : '0'));
   $('#help-btn') && ($('#help-btn').onclick = () => Tours.startForRoute(currentRoute()[0], true));
   $('#acct-btn').onclick = accountMenu;
@@ -589,6 +599,16 @@ function accountMenu() {
   $('#pf-save').onclick = act(async () => { const u = await PUT('/api/me/prefs', { email: $('#pf-mail').value, mailOff: !$('#pf-on').checked }); S.me.email = u.email; S.me.mailOff = u.mailOff; toast(t('Saved')); });
 }
 
+/** Mobile menu: open/close with a backdrop that closes it when tapped. */
+function setSide(open) {
+  const side = $('#side'), back = $('#side-back');
+  if (!side) return;
+  side.classList.toggle('open', open);
+  if (back) back.hidden = !open;
+  document.body.classList.toggle('side-locked', open);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#side')?.classList.contains('open')) setSide(false); });
+
 const currentRoute = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'home').split('/');
 let routeToken = 0;
 async function router() {
@@ -596,7 +616,7 @@ async function router() {
   const parts = currentRoute();
   const name = parts[0];
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
-  $('#side')?.classList.remove('open');
+  setSide(false);
   const page = $('#page');
   const my = ++routeToken;
   const fn = ROUTES[name] || ROUTES.home;
