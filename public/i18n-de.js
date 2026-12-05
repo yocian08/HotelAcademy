@@ -529,3 +529,27 @@ Object.assign(DE, {
   'Staff entrance, locker room, staff canteen, linen room … with a photo each.': 'Personaleingang, Umkleide, Personalraum, Wäschekammer … jeweils mit Foto.',
   'e.g. Staff entrance': 'z. B. Personaleingang', 'Photo': 'Foto', '{0} more in your plan': '{0} weitere in deinem Plan',
 });
+
+// contact book
+Object.assign(DE, {
+  'Contact book': 'Kontaktbuch', 'Phone numbers within the company: colleagues, departments, hotels, head office, services and emergency.': 'Telefonnummern im Unternehmen: Kolleg:innen, Abteilungen, Hotels, Zentrale, Dienstleister und Notruf.',
+  'Import': 'Importieren', 'Export': 'Exportieren', 'Add contact': 'Kontakt hinzufügen', 'Edit contact': 'Kontakt bearbeiten', 'Delete contact?': 'Kontakt löschen?',
+  'Search name, department, hotel, number…': 'Name, Abteilung, Hotel, Nummer suchen…', 'All hotels': 'Alle Hotels', 'Head office & all hotels': 'Zentrale & alle Hotels',
+  'My hotel': 'Mein Hotel', 'Our hotel': 'Unser Hotel', 'my hotel': 'mein Hotel', 'Colleagues': 'Kolleg:innen', 'Departments & hotels': 'Abteilungen & Hotels', 'Services & emergency': 'Dienstleister & Notruf',
+  'Department': 'Abteilung', 'Person': 'Person', 'Hotel': 'Hotel', 'Outside service': 'Externer Dienstleister', 'colleague': 'Kolleg:in',
+  'Call {0}': '{0} anrufen', 'Phone': 'Telefon', 'Mobile': 'Mobil', 'Email': 'E-Mail', 'Text message': 'SMS', 'Save to my phone': 'Im Handy speichern',
+  'Nothing found for “{0}”': 'Nichts gefunden für „{0}“', 'No contacts yet': 'Noch keine Kontakte',
+  'Add the first numbers or import your phone list (CSV from Excel).': 'Trage die ersten Nummern ein oder importiere eure Telefonliste (CSV aus Excel).',
+  'Ask your manager to add the important numbers.': 'Bitte deine Leitung, die wichtigen Nummern einzutragen.',
+  'You in the contact book': 'Du im Kontaktbuch', 'Listed': 'Eingetragen', 'Show me in the contact book': 'Mich im Kontaktbuch zeigen',
+  'Optional. Only work numbers – colleagues in all hotels can see them. You can remove yourself at any time.': 'Freiwillig. Nur dienstliche Nummern – Kolleg:innen in allen Hotels können sie sehen. Du kannst dich jederzeit wieder austragen.',
+  'Work phone': 'Telefon (dienstlich)', 'Extension': 'Durchwahl', 'Work mobile': 'Diensthandy', 'Job title': 'Funktion', 'e.g. Front office manager': 'z. B. Rezeptionsleitung',
+  'Also show my email ({0})': 'Auch meine E-Mail zeigen ({0})', 'Name': 'Name', 'Note': 'Notiz',
+  'e.g. Front desk, Anna Berger, Taxi Huber': 'z. B. Rezeption, Anna Berger, Taxi Huber', 'e.g. Head of housekeeping': 'z. B. Hausdame',
+  'e.g. reachable 7–15, after that the night porter': 'z. B. erreichbar 7–15 Uhr, danach Nachtportier',
+  'Import phone list': 'Telefonliste importieren', 'Choose CSV file': 'CSV-Datei wählen', 'Rows without a hotel are for all hotels (head office)': 'Zeilen ohne Hotel gelten für alle Hotels (Zentrale)',
+  'Save your Excel list as CSV. The first row needs column names. Recognised: Name, Function, Department, Hotel, Phone, Extension, Mobile, Email, Type, Note. Existing contacts with the same name in the same hotel are updated.': 'Speichere eure Excel-Liste als CSV. Die erste Zeile braucht Spaltennamen. Erkannt werden: Name, Funktion, Abteilung, Hotel, Telefon, Durchwahl, Mobil, E-Mail, Typ, Notiz. Gleichnamige Kontakte im selben Hotel werden aktualisiert.',
+  '{0} added, {1} updated, {2} skipped': '{0} hinzugefügt, {1} aktualisiert, {2} übersprungen', 'All numbers in the contact book': 'Alle Nummern im Kontaktbuch',
+  'Please enter a name': 'Bitte einen Namen eingeben', 'Please enter a phone number or email': 'Bitte eine Telefonnummer oder E-Mail eingeben', 'Please enter a work phone number': 'Bitte eine dienstliche Telefonnummer eingeben',
+  'This contact belongs to another hotel': 'Dieser Kontakt gehört zu einem anderen Hotel', 'The first row needs column names, at least "Name" and "Phone"': 'Die erste Zeile braucht Spaltennamen, mindestens „Name“ und „Telefon“',
+});

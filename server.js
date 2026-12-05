@@ -1061,6 +1061,7 @@ require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, rec
 require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
 require('./lib/today')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere });
 const onb = require('./lib/onboard')(app, { db, save, id, now, auth, bad, str, can, langOf, publicUser, onboardingFor, hash, login, userHotels, hotelName });
+require('./lib/contacts')(app, { db, save, id, now, auth, bad, str, can, homeOf, hotelName, hotelIds });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));

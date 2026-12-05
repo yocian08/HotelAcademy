@@ -144,7 +144,7 @@ route('first-week', async (page, uid) => {
       ${fd.video ? `<a class="card fw-card fw-welcome link" href="#/videos/${fd.video.id}"><span class="fw-big">▶</span><div class="grow"><b>${t('A welcome from our general manager')}</b><span class="muted small">${esc(fd.video.title)}</span></div><span class="muted">→</span></a>` : ''}
     </div>
     ${fd.phones.length ? `<div class="card fw-card"><h2 class="hc-title"><span class="hc-ico">${navIcon('phone')}</span>${t('Important numbers')}</h2>
-      <div class="fw-phones">${fd.phones.map(p => `<a href="${telHref(p.number)}"><span>${esc(p.label)}</span><b>${esc(p.number)}</b></a>`).join('')}</div></div>` : ''}
+      <div class="fw-phones">${fd.phones.map(p => `<a href="${telHref(p.number)}"><span>${esc(p.label)}</span><b>${esc(p.number)}</b></a>`).join('')}</div>${can('contacts.view', 'contacts.manage') ? `<p class="small" style="margin:10px 0 0"><a href="#/contacts">${t('All numbers in the contact book')} →</a></p>` : ''}</div>` : ''}
     ${fd.places.length ? `<div class="section"><h2>${t('Where is what')}</h2><div class="fw-places">${fd.places.map(p => `<div class="card fw-place">${p.photo ? `<div class="fw-ph" style="background-image:url('${esc(p.photo)}')"></div>` : ''}<div class="fw-pt"><b>${esc(p.title)}</b>${p.text ? `<span>${nl2br(p.text)}</span>` : ''}</div></div>`).join('')}</div></div>` : ''}
     ${!showFirstDay ? `<details class="card fw-card"><summary><b>${t('Your first day')}</b> <span class="muted small">${esc(longDate(fd.date))}</span></summary>${firstDayCard.replace(/^<div class="card fw-card fw-first">/, '<div>')}</details>` : ''}
     ${d.welcomePage ? `<p class="muted small"><a href="#/wiki/${d.welcomePage.id}">${esc(L(d.welcomePage.title))}</a></p>` : ''}

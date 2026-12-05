@@ -482,6 +482,7 @@ const NAV = [
   { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
   { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
   { id: 'info', label: 'Daily information', mod: null, sec: 'Shift' },
+  { id: 'contacts', label: 'Contact book', mod: null, perm: ['contacts.view', 'contacts.manage'], sec: 'Shift' },
   { id: 'events', label: 'Events', mod: null, sec: 'Shift' },
   { id: 'checklists', label: 'Checklists', mod: 'checklists', perm: ['checklists.use', 'content.edit'], sec: 'Shift' },
   { id: 'handover', label: 'Shift handover', mod: null, perm: ['handover.use'], sec: 'Shift' },
@@ -512,6 +513,7 @@ function navSections(items, item, sub = false) {
 const navAllowed = n => !n.perm || can(...n.perm);
 /** Simple line icons for the menu (no emojis). */
 const NAV_ICONS = {
+  "contacts": "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM3 7h2M3 12h2M3 17h2M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 17c.6-2.2 2.1-3.5 4-3.5s3.4 1.3 4 3.5",
   "phone": "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
   "first-week": "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
   "first-day": "M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5",

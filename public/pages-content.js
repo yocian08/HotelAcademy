@@ -23,7 +23,7 @@ route('home', async page => {
   const stat = (icon, label, val) => `<div class="pstat"><span class="pstat-ico">${navIcon(icon)}</span><span>${esc(t(label))}</span><b>${val}</b></div>`;
   const next = ob ? ob.steps.filter(s => !s.done).slice(0, 3) : [];
   const stepIco = { wiki: 'wiki', course: 'learning', checklist: 'checklists', task: 'onboarding' };
-  const quick = [['wiki', 'Wiki', m.wiki && can('wiki.view')], ['practice', 'Practice screen', m.learning && can('practice.use')], ['live', 'Live Shiji', m.learning && S.settings.shijiUrl && can('live.view')], ['checklists', 'Checklists', m.checklists && can('checklists.use')], ['threads', 'Threads', m.threads && can('threads.view')], ['reports', 'Reports', can('reports.view')]].filter(x => x[2]);
+  const quick = [['wiki', 'Wiki', m.wiki && can('wiki.view')], ['contacts', 'Contact book', can('contacts.view', 'contacts.manage')], ['practice', 'Practice screen', m.learning && can('practice.use')], ['live', 'Live Shiji', m.learning && S.settings.shijiUrl && can('live.view')], ['checklists', 'Checklists', m.checklists && can('checklists.use')], ['threads', 'Threads', m.threads && can('threads.view')], ['reports', 'Reports', can('reports.view')]].filter(x => x[2]);
   page.innerHTML = `<div class="page home">
     <section class="hero" data-tour="home-head">
       <div class="hero-txt">
