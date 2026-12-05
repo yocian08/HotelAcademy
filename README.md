@@ -144,6 +144,17 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - **"Who we are" welcome module:** a short course (values, story, promise to guests, first days, 5 questions) and a wiki page. Replace the text in [square brackets] with your own story. It is placed as a **"before day 1"** step in every onboarding plan, together with the data protection course. New JUFA installations have it already; other hotels add it with one click on *First day & invites*.
 - Onboarding plans accept **day 0 = before day 1** (shown as "optional").
 
+## Contact book
+
+Menu *Shift → Contact book* (also a quick link on the start page): phone numbers within the company.
+
+- **Search** by name, department, hotel or part of a number. Filters: all, my hotel, colleagues, departments & hotels, services & emergency. With several hotels there is a hotel picker; your own hotel comes first.
+- One tap **calls** (the extension is dialled automatically after a short pause). Tap a row for phone, mobile, email, text message and **Save to my phone** (vCard).
+- **Emergency numbers for Austria** are pre-filled and shown as big red buttons (112, 122, 133, 144) plus doctor on call 141, health advice 1450 and poison control. They can be edited.
+- Managers (*Keep the contact book up to date* permission, given to groups that manage staff or daily information) add departments, people, other hotels, head office and outside services, with a note and a photo. Entries belong to a hotel; head office can add entries for all hotels.
+- **Import** an existing Excel phone list saved as CSV (columns like Name, Funktion, Abteilung, Hotel, Telefon, Durchwahl, Mobil, E-Mail – German or English names). Same name in the same hotel = update. **Export** as CSV for Excel.
+- Staff can **list themselves** (opt-in) with work numbers only and remove themselves at any time.
+
 ## Today – the page for the start of every shift
 
 Menu item **Today** (top of the menu). Staff pick their team once per device (or it comes from their department).

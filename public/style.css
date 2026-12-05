@@ -1052,3 +1052,40 @@ details.fw-card[open] summary { margin-bottom: 12px; }
   .fw-dl dd { margin-bottom: 8px; }
   .invite-box .iv-qr { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------- contact book ---------- */
+.ct-sos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.ct-sos a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 12px; background: #fde8e8; color: #b42318; text-decoration: none; text-align: center; }
+.ct-sos a b { font-size: 22px; line-height: 1.1; }
+.ct-sos a span { font-size: 12px; font-weight: 550; }
+.ct-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+.ct-bar input { flex: 1; min-width: 0; height: 44px; font-size: 16px; }
+.ct-bar select { width: auto; max-width: 45%; }
+.ct-group { margin-bottom: 16px; }
+.ct-group h3 { font-size: 14px; margin: 0 0 8px; }
+.ct-card { padding: 0; overflow: hidden; }
+.ct-row { display: grid; grid-template-columns: 1fr auto; align-items: center; border-top: 1px solid var(--line); }
+.ct-row:first-child { border-top: 0; }
+.ct-main { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; min-width: 0; min-height: 60px; }
+.ct-main:hover { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.ct-av { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; font-weight: 700; font-size: 13px; overflow: hidden; flex: none; }
+.ct-av img { width: 100%; height: 100%; object-fit: cover; }
+.ct-av svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ct-row.sos .ct-av { background: #fde8e8; color: #b42318; }
+.ct-txt { display: flex; flex-direction: column; min-width: 0; }
+.ct-txt b { overflow-wrap: anywhere; }
+.ct-txt span { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-call { width: 44px; height: 44px; margin-right: 10px; border-radius: 50%; background: var(--accent); color: var(--on-accent, #fff); display: grid; place-items: center; text-decoration: none; font-weight: 700; }
+.ct-call svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ct-det { grid-column: 1 / -1; padding: 0 12px 12px 64px; display: flex; flex-direction: column; gap: 6px; }
+.ct-det > a { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }
+.ct-det > a span { color: var(--muted); font-size: 13px; }
+.ct-det > a b { overflow-wrap: anywhere; text-align: right; }
+@media (max-width: 640px) {
+  .ct-sos a b { font-size: 19px; }
+  .ct-det { padding-left: 12px; }
+  .ct .page-head .row { width: 100%; }
+}
+.ct .seg { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; width: max-content; scrollbar-width: none; }
+.ct .seg::-webkit-scrollbar { display: none; }
+.ct .seg button { white-space: nowrap; flex: none; }
