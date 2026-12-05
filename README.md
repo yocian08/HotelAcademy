@@ -133,6 +133,24 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - **Audit log:** who changed what and when (never the content), including failed sign-ins.
 - **Uploads:** the **📎 Upload** button in every editor adds photos, screenshots, videos (mp4/webm/mov) or PDFs. Files are stored in `data/uploads/` and are only shown to signed-in staff.
 
+## Today – the page for the start of every shift
+
+Menu item **Today** (top of the menu). Staff pick their team once per device (or it comes from their department).
+
+- **Updates** from management for the whole hotel or one team. Urgent ones (IMPORTANT / MUST READ) are red; staff tap **Got it** to confirm. Normal updates are not red and don't pop up.
+- **Today's checklist**: Morning and Evening tasks per team, shared by the whole team. Each tick shows who and when; the list starts fresh every day. Starter tasks are added for front desk, housekeeping, F&B and maintenance.
+- **Team board**: notes for the own team, the latest shift handovers, and **requests to another team** (room, "by" time, urgent). The receiving team marks them done; the sender sees who did it.
+- **Manager overview** (Today → Manager overview): each team's checklist progress and open requests, who hasn't read each update yet, all requests between teams, *Post update* and *Edit tasks* per team. The page refreshes itself every minute, so it works on a shared tablet.
+
+## Compliance, certificates and quick lessons
+
+- **Compliance & certificates** (menu *Insights*): courses for food hygiene, allergens (repeat every 3 years), fire safety, workplace safety (ASchG §14) and GDPR/data secrecy. Every pass gives a dated **certificate PDF**; the **inspection report (PDF)** lists every person, completion date and expiry for the authorities. Renewal reminders start 60 days before expiry. Existing installs: press *Install* on the Compliance page (nothing existing is changed).
+- **Quick lessons** (menu *Learn*): 3–5 minute lessons for housekeeping and F&B, made for phones.
+- **QR codes** (menu *Setup*): print a sheet (6 per page) or a poster for any quick lesson, course, wiki page, checklist or video and stick it at the workstation.
+- **Onboarding tracks** for housekeeping (5 days), F&B (5 days) and seasonal staff (3 days).
+- **My data & privacy** (account menu): what is stored and who sees it, download of all own data, and the **works-council mode** (no individual scores for managers, minimum group size for statistics, retention periods).
+- Legal templates in [`docs/`](docs/TRUST.md): EU hosting overview, data processing agreement (AVV) and works agreement (Betriebsvereinbarung). Have them checked by a lawyer; confirm mandatory trainings with your WKO chamber.
+
 ## Putting it on your website (test platform)
 
 **Settings → Website & demo:**

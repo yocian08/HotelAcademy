@@ -324,7 +324,7 @@ async function courseView(page, cid, lid) {
       ${c.lessons.map((l, i) => `<a href="#/learning/${cid}/${l.id}" class="${l === lesson ? 'on' : ''}"><span class="dot ${done.has(l.id) ? 'ok' : ''}">${done.has(l.id) ? '✓' : i + 1}</span>${esc(L(l.title))}</a>`).join('')}
       ${c.exam.questions.length ? `<a href="#/learning/${cid}/exam" data-tour="course-exam"><span class="dot ${passed ? 'ok' : ''}">${passed ? '✓' : '?'}</span>Final exam</a>` : ''}
       </div>
-      ${c.progress.attempts.length ? `<div class="card" style="margin-top:14px;padding:12px 14px"><div class="muted small">${t('Exam attempts: {0}', c.progress.attempts.length)}</div><b>${t('Best score {0}%', best)}</b>${passed ? ' <span class="pill ok">Passed</span>' : ''}</div>` : ''}
+      ${c.progress.attempts.length ? `<div class="card" style="margin-top:14px;padding:12px 14px"><div class="muted small">${t('Exam attempts: {0}', c.progress.attempts.length)}</div><b>${t('Best score {0}%', best)}</b>${passed ? ' <span class="pill ok">Passed</span>' : ''}${passed ? `<a class="btn sm" style="margin-top:10px;width:100%;justify-content:center" target="_blank" href="${fileUrl('/api/certificates/' + cid)}">🎓 ${t('Certificate (PDF)')}</a>` : ''}</div>` : ''}
     </div>
     <div>${lesson ? `<article class="md">${md(L(lesson.body))}</article>
       <div class="row between" style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">

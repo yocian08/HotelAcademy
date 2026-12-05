@@ -1,6 +1,8 @@
 /* Daily information (red IMPORTANT / MUST READ bar + pop-up), events & function sheets, shift takeover at sign-in. */
 
-const NOTICE_LEVELS = { important: 'IMPORTANT', mustread: 'MUST READ' };
+const NOTICE_LEVELS = { important: 'IMPORTANT', mustread: 'MUST READ', update: 'Update' };
+const isUrgent = n => n && n.level !== 'update';
+const levelPill = n => isUrgent(n) ? `<span class="pill bad">⚠ ${esc(levelLabel(n.level))}</span>` : `<span class="pill accent">${esc(levelLabel(n.level))}</span>`;
 const levelLabel = l => t(NOTICE_LEVELS[l] || NOTICE_LEVELS.important);
 const fileBtns = (files, small = true) => (files || []).map(f => `<span class="file-row">📄 <b>${esc(f.name)}</b>
   <a class="btn ${small ? 'sm' : ''}" href="${fileUrl(f.url)}" target="_blank">${t('Open / print')}</a>
@@ -12,13 +14,15 @@ async function refreshNotices() {
   const bar = $('#notice-bar');
   if (!bar) return;
   noticeCache = await GET('/api/notices').catch(() => []);
-  if (!noticeCache.length) { bar.innerHTML = ''; return; }
-  const shown = noticeCache.slice(0, 3);
+  // only urgent notices go in the red bar; normal updates live on the Today page
+  const urgent = noticeCache.filter(isUrgent);
+  if (!urgent.length) { bar.innerHTML = ''; return; }
+  const shown = urgent.slice(0, 3);
   bar.innerHTML = shown.map(n => `<button class="notice-strip ${n.readByMe ? 'done' : ''}" data-notice="${n.id}">
       <span class="notice-lvl">⚠ ${esc(levelLabel(n.level))}</span><span class="notice-title">${esc(n.title)}</span>
       ${n.printRequired && !n.printedByMe ? `<span class="notice-tag">🖨 ${t('Print out')}</span>` : ''}
       <span class="notice-go">${n.readByMe ? '✓ ' + t('Read') : t('Read now')} ›</span></button>`).join('')
-    + (noticeCache.length > 3 ? `<a class="notice-more" href="#/info">${t('{0} more', noticeCache.length - 3)} ›</a>` : '');
+    + (urgent.length > 3 ? `<a class="notice-more" href="#/info">${t('{0} more', urgent.length - 3)} ›</a>` : '');
   $$('[data-notice]', bar).forEach(b => b.onclick = () => openNotice(noticeCache.find(n => n.id === b.dataset.notice)));
 }
 
@@ -26,18 +30,18 @@ async function refreshNotices() {
 function openNotice(n) {
   if (!n) return Promise.resolve();
   const p = modal(levelLabel(n.level) + ' – ' + n.title, `<div class="stack">
-      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="pill bad">⚠ ${esc(levelLabel(n.level))}</span>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${levelPill(n)}
         <span class="muted small">${esc(fmtDate(n.from))}${n.to !== n.from ? ' – ' + esc(fmtDate(n.to)) : ''} · ${esc(n.createdByName)}</span></div>
       ${n.body ? `<div class="md">${md(n.body)}</div>` : ''}
       ${(n.files || []).length ? `<div class="stack" style="gap:8px">${fileBtns(n.files, false)}</div>` : ''}
       ${n.printRequired ? `<label class="toggle notice-print"><input type="checkbox" id="nt-printed" ${n.printedByMe ? 'checked' : ''}> ${t('I have printed it out and put it at the desk')}</label>` : ''}
-    </div>`, { wide: true, actions: n.readByMe && (!n.printRequired || n.printedByMe) ? [{ label: 'Close', primary: true }] : [{ label: t('Later') }, { label: '✓ ' + t('Read & understood'), primary: true, onClick: async b => {
+    </div>`, { wide: true, actions: n.readByMe && (!n.printRequired || n.printedByMe) ? [{ label: 'Close', primary: true }] : [{ label: t('Later') }, { label: '✓ ' + t(isUrgent(n) ? 'Read & understood' : 'Got it'), primary: true, onClick: async b => {
       const printed = !!$('#nt-printed', b)?.checked;
       if (n.printRequired && !printed) throw new Error(t('Please print it out and tick "Printed" first'));
       await POST('/api/notices/' + n.id + '/read', { printed });
       toast(t('Confirmed'));
     } }] });
-  modal.last.classList.add('notice-modal');
+  if (isUrgent(n)) modal.last.classList.add('notice-modal');
   return p.then(() => refreshNotices());
 }
 
@@ -45,7 +49,7 @@ function openNotice(n) {
 async function afterSignIn() {
   try {
     await refreshNotices();
-    for (const n of noticeCache.filter(x => !x.readByMe)) await openNotice(n);
+    for (const n of noticeCache.filter(x => !x.readByMe && isUrgent(x))) await openNotice(n);
     if (can('checklists.use', 'handover.use') && !sessionStorage.getItem('hh-takeover-later')) {
       const s = await GET('/api/takeover').catch(() => null);
       if (s) await takeoverModal(s);
@@ -95,7 +99,7 @@ route('info', async page => {
     const list = await GET('/api/notices?scope=all');
     const card = n => `<div class="card notice-card ${n.active ? 'active' : 'past'}">
       <div class="row between" style="gap:8px;flex-wrap:wrap"><div class="row" style="gap:8px;flex-wrap:wrap">
-        <span class="pill bad">⚠ ${esc(levelLabel(n.level))}</span>${n.printRequired ? `<span class="pill">🖨 ${t('Print out')}</span>` : ''}
+        ${levelPill(n)}${n.printRequired ? `<span class="pill">🖨 ${t('Print out')}</span>` : ''}
         ${n.active ? `<span class="pill ok">${t('Active today')}</span>` : `<span class="pill">${n.from > today() ? t('Upcoming') : t('Ended')}</span>`}
         ${(n.departments || []).map(d => `<span class="pill">${esc(d)}</span>`).join('')}</div>
         <span class="muted small">${esc(fmtDate(n.from))}${n.to !== n.from ? ' – ' + esc(fmtDate(n.to)) : ''}</span></div>
@@ -128,12 +132,13 @@ function filesEditor(host, start) {
   return { get: () => list };
 }
 
-function noticeForm(n, done) {
-  const x = n || { level: 'important', title: '', body: '', from: today(), to: today(), departments: [], printRequired: false, files: [] };
+function noticeForm(n, done, preset = {}) {
+  const x = n || { level: 'important', title: '', body: '', from: today(), to: today(), departments: [], printRequired: false, files: [], ...preset };
   modal(n ? t('Edit information') : t('New information'), `<div class="stack">
     <div class="form-grid"><label class="f"><span>${t('Type')}</span><select id="nf-level">
         <option value="important" ${x.level === 'important' ? 'selected' : ''}>${t('IMPORTANT')}</option>
-        <option value="mustread" ${x.level === 'mustread' ? 'selected' : ''}>${t('MUST READ')}</option></select></label>
+        <option value="mustread" ${x.level === 'mustread' ? 'selected' : ''}>${t('MUST READ')}</option>
+        <option value="update" ${x.level === 'update' ? 'selected' : ''}>${t('Update (not urgent)')}</option></select></label>
       <label class="f"><span>${t('Title')}</span><input type="text" id="nf-title" value="${esc(x.title)}" placeholder="${esc(t('e.g. Water off on floor 3 from 10:00'))}"></label></div>
     <label class="f"><span>${t('Text')}</span><textarea id="nf-body" rows="6">${esc(x.body)}</textarea></label>
     <div class="form-grid"><label class="f"><span>${t('Show from')}</span><input type="date" id="nf-from" value="${esc(x.from)}"></label>

@@ -469,12 +469,14 @@ function applyTheme(s) {
 /* ---------- layout & router ---------- */
 // Menu in sections: "me" first, then learning, shift work and exchange. sec = section label ('' = no label).
 const NAV = [
+  { id: 'today', label: 'Today', mod: null, sec: '' },
   { id: 'home', label: 'Home', mod: null, sec: '' },
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: '' },
   { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: '' },
   { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: '' },
   { id: 'wiki', label: 'Wiki', mod: 'wiki', perm: ['wiki.view'], sec: 'Learn' },
   { id: 'learning', label: 'Training', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
+  { id: 'micro', label: 'Quick lessons', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
   { id: 'videos', label: 'Training videos', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
   { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
   { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
@@ -488,6 +490,7 @@ const NAV = [
 // Manage area, folded into three groups
 const NAV_ADMIN = [
   { id: 'stats', label: 'Training dashboard', perm: ['dashboard.view'], sec: 'Insights' },
+  { id: 'compliance', label: 'Compliance & certificates', mod: 'learning', perm: ['reports.view', 'people.view'], sec: 'Insights' },
   { id: 'reports', label: 'Reports', perm: ['reports.view'], sec: 'Insights' },
   { id: 'audit', label: 'Audit log', perm: ['audit.view'], sec: 'Insights' },
   { id: 'people', label: 'People', perm: ['people.view', 'people.manage'], sec: 'Team' },
@@ -495,6 +498,7 @@ const NAV_ADMIN = [
   { id: 'groups', label: 'Permission groups', perm: ['settings.manage'], sec: 'Team' },
   { id: 'paths', label: 'Onboarding plans', mod: 'onboarding', perm: ['content.central'], sec: 'Setup' },
   { id: 'tours', label: 'Guided tours', mod: 'tours', perm: ['content.central'], sec: 'Setup' },
+  { id: 'qr', label: 'QR codes', mod: 'learning', perm: ['content.edit', 'people.view', 'info.manage'], sec: 'Setup' },
   { id: 'settings', label: 'Settings', perm: ['settings.manage'], sec: 'Setup' },
 ];
 /** Render nav items grouped by their sec label. */
@@ -518,6 +522,11 @@ const NAV_ICONS = {
  "bell": "M18 16V11a6 6 0 1 0-12 0v5l-2 2h16zM10 21h4",
  "info": "M12 3l10 18H2zM12 10v5M12 18h.01",
  "videos": "M3 5h18v14H3zM10 9l5 3-5 3z",
+ "micro": "M13 2L4 14h7l-1 8 9-12h-7z",
+ "today": "M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 14l2.5 2.5L16 12",
+ "compliance": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8 12h8M8 15h5",
+ "qr": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
+ "privacy": "M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2",
  "events": "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5M8 14h3v3H8z",
  "hotel": "M3 21h18M5 21V5l7-2 7 2v16M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4",
  "threads": "M4 5h16v11H8l-4 4z",
@@ -593,6 +602,7 @@ function accountMenu() {
     <label class="f"><span>Current password</span><input type="password" id="pw-cur"></label>
     <label class="f"><span>New password</span><input type="password" id="pw-new"></label></div>`, {
     actions: [
+      { label: t('My data & privacy'), onClick: () => { location.hash = '#/privacy'; } },
       { label: 'Sign out', onClick: async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); } },
       { label: 'Save password', primary: true, onClick: async b => { await POST('/api/me/password', { current: $('#pw-cur', b).value, next: $('#pw-new', b).value }); toast('Password changed'); } },
     ] });
