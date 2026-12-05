@@ -452,3 +452,26 @@ Object.assign(DE, {
   'Works-council mode: scores and attempts are only visible to the person.': 'Betriebsrats-Modus: Ergebnisse und Versuche sieht nur die Person selbst.',
   'This course has not been passed yet': 'Dieser Kurs wurde noch nicht bestanden', 'Choose at least one item': 'Bitte mindestens einen Eintrag wählen', 'Unknown link': 'Unbekannter Link',
 });
+
+// Today page (team checklist, updates, team board)
+Object.assign(DE, {
+  'Today': 'Heute', 'Switch team': 'Team wechseln', 'Manager overview': 'Übersicht für die Leitung', 'Which team are you in?': 'In welchem Team bist du?', 'We remember it on this device.': 'Wir merken es uns auf diesem Gerät.',
+  'Updates': 'Updates', 'Update': 'Update', 'Got it': 'Verstanden', 'Update (not urgent)': 'Update (nicht dringend)',
+  "Today's checklist": 'Checkliste für heute', 'Starts fresh every day': 'Startet jeden Tag neu', 'Morning': 'Früh', 'Evening': 'Abend',
+  'No tasks for this shift yet.': 'Für diese Schicht gibt es noch keine Aufgaben.', 'Add tasks': 'Aufgaben anlegen',
+  'Team board': 'Team-Board', '{0} open requests': '{0} offene Anfragen', 'Note for my team': 'Notiz fürs Team', 'Request to another team': 'Anfrage an ein anderes Team',
+  'To team': 'An Team', 'Room (optional)': 'Zimmer (optional)', 'By (time, optional)': 'Bis (Uhrzeit, optional)', 'Urgent': 'Dringend',
+  'e.g. Room 214 first, guest arrives at 11:00': 'z. B. Zimmer 214 zuerst, Gast kommt um 11:00', 'Post': 'Posten',
+  'Requests for us': 'Anfragen an uns', 'Notes': 'Notizen', 'Shift handovers': 'Schichtübergaben', 'Handover': 'Übergabe', 'Our requests to other teams': 'Unsere Anfragen an andere Teams',
+  'Nothing on the board yet.': 'Noch nichts am Board.', 'us': 'uns', 'Room': 'Zimmer', 'by {0}': 'bis {0}', 'Reopen': 'Wieder öffnen', 'Done': 'Erledigt', 'Open': 'Offen',
+  'Request sent': 'Anfrage gesendet', 'Posted': 'Gepostet', 'Delete this post?': 'Diesen Eintrag löschen?', 'no tasks': 'keine Aufgaben',
+  'How far each team is today, who hasn’t read the updates, and every request between teams.': 'Wie weit jedes Team heute ist, wer die Updates noch nicht gelesen hat, und alle Anfragen zwischen den Teams.',
+  'Post update': 'Update posten', 'Edit tasks': 'Aufgaben bearbeiten', '{0} open requests for this team': '{0} offene Anfragen an dieses Team', 'No open requests': 'Keine offenen Anfragen',
+  'Open team view': 'Team-Ansicht öffnen', 'Updates today': 'Updates heute', 'All information': 'Alle Informationen', '{0} of {1} read': '{0} von {1} gelesen',
+  'Not read yet:': 'Noch nicht gelesen:', 'Everyone has read it': 'Alle haben es gelesen', 'For': 'Für', 'No updates today.': 'Heute keine Updates.',
+  'Requests between teams': 'Anfragen zwischen Teams', 'No requests in the last two days.': 'Keine Anfragen in den letzten zwei Tagen.',
+  'Tasks for {0}': 'Aufgaben für {0}', 'One task per line. The list starts fresh every day; ticks of unchanged tasks stay.': 'Eine Aufgabe pro Zeile. Die Liste startet jeden Tag neu; Haken bei unveränderten Aufgaben bleiben.',
+  'Write something first': 'Bitte zuerst etwas schreiben', 'Choose the team the request is for': 'Bitte das Team wählen, an das die Anfrage geht',
+  'Choose another team – for your own team write a note': 'Bitte ein anderes Team wählen – fürs eigene Team eine Notiz schreiben',
+  'Only the person who ticked it or a manager can undo this': 'Nur wer abgehakt hat oder die Leitung kann das rückgängig machen', 'You can only delete your own posts': 'Du kannst nur eigene Einträge löschen', 'Unknown team': 'Unbekanntes Team',
+});

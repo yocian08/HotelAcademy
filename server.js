@@ -1055,6 +1055,7 @@ require('./lib/academy')(app, { db, save, id, now, auth, bad, str, tx, pick, has
 require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can, canSeePage, onboardingFor, passed, hotelName, homeOf, recordHere, userHere, main });
 require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
 require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
+require('./lib/today')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));

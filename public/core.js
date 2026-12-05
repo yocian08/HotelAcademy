@@ -469,6 +469,7 @@ function applyTheme(s) {
 /* ---------- layout & router ---------- */
 // Menu in sections: "me" first, then learning, shift work and exchange. sec = section label ('' = no label).
 const NAV = [
+  { id: 'today', label: 'Today', mod: null, sec: '' },
   { id: 'home', label: 'Home', mod: null, sec: '' },
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: '' },
   { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: '' },
@@ -522,6 +523,7 @@ const NAV_ICONS = {
  "info": "M12 3l10 18H2zM12 10v5M12 18h.01",
  "videos": "M3 5h18v14H3zM10 9l5 3-5 3z",
  "micro": "M13 2L4 14h7l-1 8 9-12h-7z",
+ "today": "M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 14l2.5 2.5L16 12",
  "compliance": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8 12h8M8 15h5",
  "qr": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
  "privacy": "M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2",
