@@ -125,7 +125,7 @@ function verify(pw, stored) {
   const b = crypto.scryptSync(pw, salt, 64);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff });
+const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff, invited: !!(u.invite && u.invite.exp > Date.now()), noPassword: !u.pass, joinedAt: u.joinedAt || '' });
 
 // ---------- languages ----------
 // Content text can be a plain string or { de: '...', en: '...' }.
@@ -366,9 +366,12 @@ app.put('/api/groups', auth('settings.manage'), (req, res) => {
   save();
   res.json(out);
 });
+// New starters (until the end of week 2) get the "My first week" page as their start page.
+// Managers only when they came in through an invite link (the admin who set up the hotel is no new starter).
+const isNewHire = u => { const n = require('./lib/onboard').dayNumber(u.startDate); return n !== null && n <= 14 && n >= -60 && (!!u.joinedAt || !can(u, 'people.manage')) && !!onboardingFor(u); };
 app.get('/api/me', auth(), (req, res) => {
   const seen = db().tourSeen.filter(x => x.userId === req.user.id).map(x => x.tourId);
-  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)] }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
+  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)], newHire: isNewHire(req.user) }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
     hotel: req.hotel, hotels: hotelList().filter(h => userHotels(req.user).includes(h.id)) });
 });
 app.put('/api/me/prefs', auth(), (req, res) => {
@@ -522,14 +525,15 @@ function userHotelsFrom(req, wanted) {
 const mayAssign = (actor, gid) => { const g = groups().find(x => x.id === gid); return !!g && (!g.perms.includes('settings.manage') || can(actor, 'settings.manage')); };
 app.post('/api/users', auth('people.manage'), (req, res) => {
   const b = req.body || {};
-  if (!b.name || !b.username || !b.password) return bad(res, 'Name, username and a temporary password are required');
+  // no password = the new hire sets their own through an invite link
+  if (!b.name || !b.username || (!b.password && !b.invite)) return bad(res, 'Name, username and a temporary password are required');
   const username = str(b.username, 60).toLowerCase().trim();
   if (db().users.some(u => u.username === username)) return bad(res, 'That username is taken');
   const role = mayAssign(req.user, b.role) ? b.role : (groups().find(g => g.id === 'trainee') ? 'trainee' : 'receptionist');
   const hs = userHotelsFrom(req, b.hotels);
   const email = str(b.email, 200).trim();
   if (email && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) return bad(res, 'Please enter a valid email address');
-  const u = { id: id('u'), name: str(b.name, 100), username, pass: hash(str(b.password)), role, department: str(b.department, 80), startDate: str(b.startDate, 10) || now().slice(0, 10), pathId: str(b.pathId, 40), createdAt: now(), active: true, hotels: hs, email };
+  const u = { id: id('u'), name: str(b.name, 100), username, pass: b.password ? hash(str(b.password)) : '', role, department: str(b.department, 80), startDate: str(b.startDate, 10) || now().slice(0, 10), pathId: str(b.pathId, 40), createdAt: now(), active: true, hotels: hs, email };
   db().users.push(u);
   save();
   res.json(publicUser(u));
@@ -558,7 +562,7 @@ app.put('/api/users/:id', auth('people.manage'), (req, res) => {
     if (u.id === req.user.id) return bad(res, "You can't deactivate yourself");
     u.active = !!b.active;
   }
-  if (b.password) u.pass = hash(str(b.password));
+  if (b.password) { u.pass = hash(str(b.password)); delete u.invite; }
   save();
   res.json(publicUser(u));
 });
@@ -922,7 +926,7 @@ app.get('/api/submissions/:id/pdf', auth(), (req, res) => {
 // ---------- onboarding paths ----------
 function pathFields(b) {
   return { name: hasText(b.name) ? tx(b.name, 200) : 'Onboarding plan', department: str(b.department, 80),
-    steps: (b.steps || []).map(s => ({ id: s.id || id('s'), day: Math.max(1, Number(s.day) || 1), type: ['wiki', 'course', 'checklist', 'task'].includes(s.type) ? s.type : 'task', refId: str(s.refId, 40), text: tx(s.text, 500) }))
+    steps: (b.steps || []).map(s => ({ id: s.id || id('s'), day: s.day === '' || s.day == null || !Number.isFinite(Number(s.day)) ? 1 : Math.max(0, Math.round(Number(s.day))) /* 0 = before day 1 */, type: ['wiki', 'course', 'checklist', 'task'].includes(s.type) ? s.type : 'task', refId: str(s.refId, 40), text: tx(s.text, 500) }))
       .sort((a, b) => a.day - b.day) };
 }
 app.get('/api/paths', auth('content.edit', 'people.view', 'people.manage'), (req, res) => res.json(db().paths));
@@ -1056,6 +1060,7 @@ require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can
 require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
 require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
 require('./lib/today')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere });
+const onb = require('./lib/onboard')(app, { db, save, id, now, auth, bad, str, can, langOf, publicUser, onboardingFor, hash, login, userHotels, hotelName });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
