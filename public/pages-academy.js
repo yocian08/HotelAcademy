@@ -58,10 +58,10 @@ route('progress', async (page, uid) => {
         <div class="grow"><div class="t">${esc(L(c.title))}</div><div class="s">${c.by ? t('{0} · {1}', esc(c.by), fmtDate(c.at)) : ''}${c.note ? ' · ' + esc(c.note) : ''}${c.expiresAt ? ' · ' + t('valid until {0}', fmtDate(c.expiresAt)) : ''}</div></div>
         ${c.expiring ? `<span class="pill warn">${t('Expires soon')}</span>` : ''}${compPill(c.status)}</div>`).join('')}</div>` : `<p class="muted">${t('No competencies defined yet.')}</p>`}</div>
 
-    <div class="section"><h2 style="margin-bottom:12px">${t('Courses & exams')}</h2>
+    <div class="section"><h2 style="margin-bottom:12px">${t('Courses & exams')}</h2>${r.privacy ? `<p class="muted small">${t('Works-council mode: scores and attempts are only visible to the person.')}</p>` : ''}
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t('Course')}</th><th>${t('Status')}</th><th>${t('Best score')}</th><th>${t('Attempts')}</th><th>${t('Passed on')}</th><th>${t('Valid until')}</th></tr></thead><tbody>
       ${r.courses.map(c => `<tr><td><a href="#/learning/${c.courseId}">${esc(L(c.title))}</a> ${c.required ? `<span class="pill accent">${t('Mandatory')}</span>` : ''}</td><td><span class="pill ${COURSE_STATUS[c.status][1]}">${t(COURSE_STATUS[c.status][0])}</span>${c.expiring ? ` <span class="pill warn">${t('Expires soon')}</span>` : ''}</td>
-        <td>${c.best === null ? '–' : c.best + ' %'}</td><td>${c.attempts}</td><td>${fmtDate(c.passedAt) || '–'}</td><td>${c.expiresAt ? fmtDate(c.expiresAt) : '–'}</td></tr>`).join('')}</tbody></table></div></div>
+        <td>${c.best == null ? '–' : c.best + ' %'}</td><td>${c.attempts ?? '–'}</td><td>${c.passedAt ? `${fmtDate(c.passedAt)} <a class="small no-print" target="_blank" href="${certUrl(c.courseId, self ? '' : r.user.id)}" title="${esc(t('Certificate (PDF)'))}">🎓</a>` : '–'}</td><td>${c.expiresAt ? fmtDate(c.expiresAt) : '–'}</td></tr>`).join('')}</tbody></table></div></div>
 
     <div class="grid c2 section">
       <div class="card"><div class="card-head"><h3>${t('Daily tasks')}</h3>${isTrainer() && !self ? `<a class="btn sm no-print" href="#/daily/new?u=${r.user.id}">+ ${t('New')}</a>` : ''}</div>

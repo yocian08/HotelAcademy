@@ -704,7 +704,7 @@ app.get('/api/courses', auth('training.view', 'content.edit'), (req, res) => {
     return { id: c.id, title: c.title, description: c.description, departments: c.departments, published: c.published,
       lessonCount: c.lessons.length, questionCount: c.exam?.drawCount || c.exam?.questions?.length || 0,
       lessonsDone: p ? p.lessonsDone.filter(l => c.lessons.some(x => x.id === l)).length : 0, passed: passed(p), best: bestScore(p),
-      mandatory: !!c.mandatory, cover: c.cover || '', validMonths: c.validMonths || 0, passedAt: p ? (p.attempts.filter(a => a.passed).map(a => a.at).sort().pop() || null) : null };
+      mandatory: !!c.mandatory, micro: !!c.micro, compliance: c.compliance ? { area: c.compliance.area } : null, cover: c.cover || '', validMonths: c.validMonths || 0, passedAt: p ? (p.attempts.filter(a => a.passed).map(a => a.at).sort().pop() || null) : null };
   }));
 });
 app.get('/api/courses/:id', auth('training.view', 'content.edit'), (req, res) => {
@@ -1000,13 +1000,14 @@ app.get('/api/stats', auth('dashboard.view'), (req, res) => {
   const d = db();
   const staff = d.users.filter(u => u.active !== false && u.username !== '__system' && userHere(req.hotel, u));
   const subsHere = d.submissions.filter(s => recordHere(req.hotel, s.hotelId));
+  const wc = d.settings?.privacy?.worksCouncil, minGroup = d.settings?.privacy?.minGroup || 5;
   const courses = d.courses.filter(c => c.published).map(c => {
     const ps = d.progress.filter(p => p.courseId === c.id && staff.some(u => u.id === p.userId));
     const attempts = ps.flatMap(p => p.attempts);
     const audience = staff.filter(u => !c.departments.length || c.departments.includes(u.department));
     return { id: c.id, title: c.title, audience: audience.length, started: ps.filter(p => p.lessonsDone.length || p.attempts.length).length,
       passed: ps.filter(passed).length, attempts: attempts.length,
-      avgScore: attempts.length ? Math.round(attempts.reduce((n, a) => n + a.score, 0) / attempts.length) : null,
+      avgScore: attempts.length && (!wc || ps.filter(p => p.attempts.length).length >= minGroup) ? Math.round(attempts.reduce((n, a) => n + a.score, 0) / attempts.length) : null,
       firstTryPass: ps.filter(p => p.attempts[0]?.passed).length };
   });
   const people = staff.map(u => {
@@ -1015,7 +1016,7 @@ app.get('/api/stats', auth('dashboard.view'), (req, res) => {
     const scores = ps.map(bestScore).filter(x => x !== null);
     return { id: u.id, name: u.name, department: u.department, role: u.role, startDate: u.startDate,
       onboarding: ob ? Math.round(100 * ob.done / Math.max(1, ob.total)) : null,
-      coursesPassed: ps.filter(passed).length, avgBest: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
+      coursesPassed: ps.filter(passed).length, avgBest: scores.length && !wc ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
       wikiRead: d.wikiReads.filter(r => r.userId === u.id).length, checklists: d.submissions.filter(s => s.userId === u.id).length };
   });
   // checklist submissions per day, last 14 days
@@ -1031,7 +1032,7 @@ app.get('/api/stats', auth('dashboard.view'), (req, res) => {
     if (!r.correct) { const q = c.exam.questions.find(x => x.id === r.id); if (q) { wrong[q.id] = wrong[q.id] || { text: q.text, course: c.title, count: 0 }; wrong[q.id].count++; } }
   }
   res.json({ totals: { staff: staff.length, courses: courses.length, wiki: d.wiki.length, submissions: subsHere.length, threads: d.threads.length },
-    courses, people, days, mustRead, hardest: Object.values(wrong).sort((a, b) => b.count - a.count).slice(0, 5) });
+    worksCouncil: !!wc, courses, people, days, mustRead, hardest: Object.values(wrong).sort((a, b) => b.count - a.count).slice(0, 5) });
 });
 
 // ---------- home dashboard ----------
@@ -1054,6 +1055,7 @@ require('./lib/academy')(app, { db, save, id, now, auth, bad, str, tx, pick, has
 require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can, canSeePage, onboardingFor, passed, hotelName, homeOf, recordHere, userHere, main });
 require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
 require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
+require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
