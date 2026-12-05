@@ -469,6 +469,7 @@ function applyTheme(s) {
 /* ---------- layout & router ---------- */
 // Menu in sections: "me" first, then learning, shift work and exchange. sec = section label ('' = no label).
 const NAV = [
+  { id: 'first-week', label: 'My first week', mod: null, newHire: true, sec: '' },
   { id: 'today', label: 'Today', mod: null, sec: '' },
   { id: 'home', label: 'Home', mod: null, sec: '' },
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: '' },
@@ -494,6 +495,7 @@ const NAV_ADMIN = [
   { id: 'reports', label: 'Reports', perm: ['reports.view'], sec: 'Insights' },
   { id: 'audit', label: 'Audit log', perm: ['audit.view'], sec: 'Insights' },
   { id: 'people', label: 'People', perm: ['people.view', 'people.manage'], sec: 'Team' },
+  { id: 'first-day', label: 'First day & invites', perm: ['people.manage', 'settings.manage'], sec: 'Team' },
   { id: 'competencies', label: 'Competencies', mod: 'learning', perm: ['competencies.signoff', 'people.view'], sec: 'Team' },
   { id: 'groups', label: 'Permission groups', perm: ['settings.manage'], sec: 'Team' },
   { id: 'paths', label: 'Onboarding plans', mod: 'onboarding', perm: ['content.central'], sec: 'Setup' },
@@ -510,6 +512,9 @@ function navSections(items, item, sub = false) {
 const navAllowed = n => !n.perm || can(...n.perm);
 /** Simple line icons for the menu (no emojis). */
 const NAV_ICONS = {
+  "phone": "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
+  "first-week": "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
+  "first-day": "M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5",
  "home": "M3 11l9-8 9 8M5 10v10h14V10",
  "onboarding": "M5 21V4h11l-2 4 2 4H5",
  "wiki": "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16",
@@ -556,7 +561,7 @@ function renderShell() {
     <aside class="side" id="side" aria-label="Menu">
       <button type="button" class="side-close" id="side-close" aria-label="${esc(t('Close menu'))}">✕</button>
       <a class="brand side-brand ${isImgLogo(s.logo) ? 'has-img' : ''}" href="#/home">${logoHtml(s)}${isImgLogo(s.logo) ? '' : `<div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div>`}</a>
-      ${navSections(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && navAllowed(n)), item)}
+      ${navSections(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && (!n.newHire || S.me.newHire) && navAllowed(n)), item)}
       ${(adm => adm.length ? `<details class="nav-manage" id="nav-manage" ${localStorage.getItem('hh-manage') === '0' && !adm.some(n => n.id === currentRoute()[0]) ? '' : 'open'}><summary class="nav-label">${t('Manage')}</summary>${navSections(adm, item, true)}</details>` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
     </aside>
     <div class="main">${IS_DEMO ? `<div class="demo-bar" data-notr>${t('Demo – test environment. All entries are deleted automatically.')} <a href="javascript:void 0" id="demo-exit">${t('End demo')}</a></div>` : ''}
@@ -650,6 +655,9 @@ let dirtyGuard = null;
 window.addEventListener('beforeunload', e => { if (dirtyGuard) { e.preventDefault(); e.returnValue = ''; } });
 
 async function boot() {
+  // invite link for a new starter: works without signing in
+  const join = /^#\/join\/([\w-]{20,80})/.exec(location.hash);
+  if (join && typeof renderJoin === 'function') return renderJoin(join[1]);
   try {
     const hdr = getToken() ? { Authorization: 'Bearer ' + getToken() } : {};
     if (getHotel()) hdr['X-Hotel'] = getHotel();
@@ -661,6 +669,8 @@ async function boot() {
     document.documentElement.lang = LANG();
     window.hhStartupBusy = true; // the guided tour waits for the sign-in pop-ups
     renderShell();
+    // new starters land on "My first week" until the end of week 2
+    if (S.me.newHire && !/^#\/./.test(location.hash) && !sessionStorage.getItem('hh-fw-seen')) { sessionStorage.setItem('hh-fw-seen', '1'); history.replaceState(null, '', '#/first-week'); }
     await router();
     if (typeof afterSignIn === 'function') afterSignIn().catch(() => {});
   } catch (e) {

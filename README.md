@@ -133,6 +133,17 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - **Audit log:** who changed what and when (never the content), including failed sign-ins.
 - **Uploads:** the **📎 Upload** button in every editor adds photos, screenshots, videos (mp4/webm/mov) or PDFs. Files are stored in `data/uploads/` and are only shown to signed-in staff.
 
+## New starters: invite link, first day and "My first week"
+
+- **Invite link:** under People → *Add person*, pick **Invite link** (the default) instead of a temporary password. You get a link to copy, share (WhatsApp, the phone's share menu, email) or show as a QR code. The new hire opens it on their phone, chooses their own password (at least 8 characters) and lands on *My first week*. A link works once and for 14 days; creating a new link makes the old one stop working. People without a password yet are marked in the list.
+- **First day & invites** (menu *Manage → Team*): hotel defaults for the first day (time, where to report, who meets them, what to bring, what to wear, notes, the general manager's welcome video), **important numbers** and **where is what** with a photo per place. With several hotels, each hotel has its own set. The page also lists everyone starting soon with their access status and a preview of what they see.
+- **Per person** (People → *First day*): time, place, a **contact person (buddy)** with phone number and photo, and a personal note.
+- **My first week** (new starters see it at the top of the menu and land on it after signing in, until the end of week 2):
+  - before day 1: "Your first day is in N days", all first-day info, uniform and shoe size (the manager sees them), and the optional "before day 1" steps;
+  - from day 1: "Day 3 of 5" with only today's steps, at most three left over from earlier days, the contact person with a call button, the welcome module, important numbers and where is what.
+- **"Who we are" welcome module:** a short course (values, story, promise to guests, first days, 5 questions) and a wiki page. Replace the text in [square brackets] with your own story. It is placed as a **"before day 1"** step in every onboarding plan, together with the data protection course. New JUFA installations have it already; other hotels add it with one click on *First day & invites*.
+- Onboarding plans accept **day 0 = before day 1** (shown as "optional").
+
 ## Today – the page for the start of every shift
 
 Menu item **Today** (top of the menu). Staff pick their team once per device (or it comes from their department).

@@ -44,12 +44,12 @@ route('people', async page => {
   S.usersCache = null;
   const [list, paths] = await Promise.all([users(), GET('/api/paths')]);
   page.innerHTML = `<div class="page">
-    <div class="page-head"><div><h1>People</h1><p>Add new starters, assign them an onboarding plan and manage roles.</p></div>${can('people.manage') ? '<button class="btn primary" id="add" data-tour="people-add">+ Add person</button>' : ''}</div>
+    <div class="page-head"><div><h1>People</h1><p>Add new starters, assign them an onboarding plan and manage roles.</p></div><div class="row">${can('people.manage') ? `<a class="btn" href="#/first-day">${t('First day & invites')}</a><button class="btn primary" id="add" data-tour="people-add">+ Add person</button>` : ''}</div></div>
     <div class="help" style="margin-bottom:16px"><b>Groups:</b> ${(S.groups || []).map(g => `<b>${esc(L(g.name))}</b>${L(g.description) ? ' – ' + esc(L(g.description)) : ''}`).join(' · ')}${isAdmin() ? ` <a href="#/groups">${t('Edit permission groups')}</a>` : ''}</div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th>${multiHotel() ? `<th>${t('Hotel')}</th>` : ''}<th>Department</th><th>Start date</th><th>Onboarding plan</th><th></th></tr></thead><tbody>
-    ${list.map(u => `<tr style="${u.active ? '' : 'opacity:.5'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <span class="pill">Deactivated</span>'}</td><td class="muted">${esc(u.username || '')}</td><td><span class="pill ${u.role === 'admin' ? 'accent' : ''}">${t(ROLE_NAMES[u.role] || u.role)}</span></td>
+    ${list.map(u => `<tr style="${u.active ? '' : 'opacity:.5'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <span class="pill">Deactivated</span>'}${u.active && u.invited ? ` <span class="pill warn">${t('Invite sent')}</span>` : u.active && u.noPassword ? ` <span class="pill">${t('No password yet')}</span>` : ''}</td><td class="muted">${esc(u.username || '')}</td><td><span class="pill ${u.role === 'admin' ? 'accent' : ''}">${t(ROLE_NAMES[u.role] || u.role)}</span></td>
       ${multiHotel() ? `<td class="small">${esc((u.hotels || []).map(hotelLabel).join(', '))}</td>` : ''}<td>${esc(u.department || '–')}</td><td>${fmtDate(u.startDate)}</td><td>${esc(L(paths.find(p => p.id === u.pathId)?.name) || (paths.find(p => p.department === u.department) ? t('Auto: ') + L(paths.find(p => p.department === u.department).name) : '–'))}</td>
-      <td style="white-space:nowrap"><a class="btn ghost sm" href="#/progress/${u.id}">Progress</a>${can('people.manage') ? `<button class="btn ghost sm" data-e="${u.id}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+      <td style="white-space:nowrap"><a class="btn ghost sm" href="#/progress/${u.id}">Progress</a>${can('people.manage') ? `<button class="btn ghost sm" data-e="${u.id}">Edit</button><button class="btn ghost sm" data-fd="${u.id}">${t('First day')}</button>${u.active && (u.noPassword || u.invited || !u.joinedAt && u.startDate >= today()) ? `<button class="btn ghost sm" data-inv="${u.id}">${t('Invite')}</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   const form = (u = {}) => `<div class="stack">
     <div class="form-grid"><label class="f"><span>Full name</span><input type="text" id="u-n" value="${esc(u.name || '')}"></label>
     <label class="f"><span>Username</span><input type="text" id="u-u" value="${esc(u.username || '')}" ${u.id ? 'disabled' : ''}><small>Used to sign in</small></label></div>
@@ -59,10 +59,21 @@ route('people', async page => {
     <label class="f"><span>Onboarding plan</span><select id="u-p">${opts(paths.map(p => [p.id, L(p.name)]), u.pathId || '', 'Automatic (by department)')}</select></label></div>
     ${multiHotel() ? `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Works in')}</span>${hotelPickHtml(u.id ? u.hotels : [S.hotel !== '*' ? S.hotel : S.hotels[0]?.id], { forPeople: true })}</div>` : ''}
     <label class="f"><span>${t('Email (for reminders)')}</span><input type="text" id="u-m" value="${esc(u.email || '')}" placeholder="name@jufa.eu"></label>
-    <label class="f"><span>${u.id ? 'Reset password' : 'Temporary password'}</span><input type="text" id="u-pw" placeholder="${u.id ? 'Leave empty to keep current password' : 'At least 6 characters'}"><small>Share it with them in person; they can change it under ⋯ → Your account.</small></label>
+    ${u.id ? '' : `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('How do they get access?')}</span><div class="seg" id="u-how"><button type="button" class="on" data-how="invite">${t('Invite link')}</button><button type="button" data-how="password">${t('Temporary password')}</button></div><small class="muted" id="u-how-h">${t('They get a link (or QR code) and choose their own password. They can read their first-day info and the welcome course before day 1.')}</small></div>`}
+    <label class="f" id="u-pw-f" ${u.id ? '' : 'hidden'}><span>${u.id ? 'Reset password' : 'Temporary password'}</span><input type="text" id="u-pw" placeholder="${u.id ? 'Leave empty to keep current password' : 'At least 6 characters'}"><small>Share it with them in person; they can change it under ⋯ → Your account.</small></label>
     ${u.id && u.id !== S.me.id ? `<label class="toggle"><input type="checkbox" id="u-a" ${u.active ? 'checked' : ''}> Active (can sign in)</label>` : ''}</div>`;
-  const read = b => ({ name: $('#u-n', b).value, username: $('#u-u', b).value, department: $('#u-d', b).value, role: $('#u-r', b).value, startDate: $('#u-s', b).value, pathId: $('#u-p', b).value, email: $('#u-m', b).value, hotels: multiHotel() ? readHotelPick(b) : undefined, password: $('#u-pw', b).value || undefined, active: $('#u-a', b) ? $('#u-a', b).checked : undefined });
-  $('#add') && ($('#add').onclick = () => modal('Add person', form(), { actions: [{ label: 'Cancel' }, { label: 'Add', primary: true, onClick: async b => { await POST('/api/users', read(b)); toast('Added'); S.usersCache = null; router(); } }] }));
+  const read = b => ({ name: $('#u-n', b).value, username: $('#u-u', b).value, department: $('#u-d', b).value, role: $('#u-r', b).value, startDate: $('#u-s', b).value, pathId: $('#u-p', b).value, email: $('#u-m', b).value, hotels: multiHotel() ? readHotelPick(b) : undefined, password: ($('#u-pw-f', b).hidden ? '' : $('#u-pw', b).value) || undefined, invite: !!$('#u-how .on[data-how="invite"]', b), active: $('#u-a', b) ? $('#u-a', b).checked : undefined });
+  $('#add') && ($('#add').onclick = () => {
+    modal('Add person', form(), { actions: [{ label: 'Cancel' }, { label: 'Add', primary: true, onClick: async b => {
+      const body = read(b), nu = await POST('/api/users', body);
+      toast('Added'); S.usersCache = null; router();
+      if (body.invite) setTimeout(() => inviteDialog(nu).catch(e => toast(e.message, true)), 50);
+    } }] });
+    const b = modal.last || document;
+    $$('#u-how [data-how]', b).forEach(x => x.onclick = () => { $$('#u-how [data-how]', b).forEach(y => y.classList.toggle('on', y === x)); $('#u-pw-f', b).hidden = x.dataset.how === 'invite'; $('#u-how-h', b).hidden = x.dataset.how !== 'invite'; });
+  });
+  $$('[data-inv]').forEach(btn => btn.onclick = act(() => inviteDialog(list.find(x => x.id === btn.dataset.inv))));
+  $$('[data-fd]').forEach(btn => btn.onclick = act(() => firstDayDialog(list.find(x => x.id === btn.dataset.fd), list)));
   $$('[data-e]').forEach(btn => btn.onclick = () => {
     const u = list.find(x => x.id === btn.dataset.e);
     modal(t('Edit') + ' ' + u.name, form(u), { actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async b => { await PUT('/api/users/' + u.id, read(b)); toast('Saved'); S.usersCache = null; router(); } }] });
@@ -100,12 +111,12 @@ async function pathEdit(page, pid) {
     <div class="sticky-save">${pid ? '<button class="btn danger" id="del">Delete</button>' : ''}<a class="btn" href="#/paths">Cancel</a><button class="btn primary" id="save">Save plan</button></div></div>`;
   const sync = () => $$('[data-k]').forEach(row => {
     const s = draft.steps[+row.dataset.k];
-    s.day = +$('[data-day]', row).value || 1;
+    { const v = $('[data-day]', row).value; s.day = v === '' ? 1 : Math.max(0, +v || 0); }
     if (s.type === 'task') s.text = setL(s.text, $('[data-txt]', row).value); else s.refId = $('[data-ref]', row).value;
   });
   const draw = () => {
     $('#st').innerHTML = draft.steps.map((s, k) => `<div class="builder-item row" data-k="${k}">
-      <label class="row small" style="flex-wrap:nowrap">Day <input type="number" min="1" data-day value="${s.day}" style="width:64px"></label>
+      <label class="row small" style="flex-wrap:nowrap">Day <input type="number" min="0" data-day value="${s.day}" style="width:64px" title="${esc(t('0 = before day 1 (optional, e.g. welcome course)'))}"></label>
       <span>${{ wiki: '📖', course: '🎓', checklist: '☑', task: '✔' }[s.type]}</span>
       ${s.type === 'task' ? `<input type="text" data-txt value="${esc(Lonly(s.text))}" data-other="${esc(otherText(s.text))}" placeholder="e.g. Meet the General Manager" style="flex:1">`
         : `<select data-ref style="flex:1">${opts(refs[s.type], s.refId, '— choose —')}</select>`}

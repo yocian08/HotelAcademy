@@ -996,3 +996,59 @@ input[type=search] { border-radius: 99px; padding-left: 38px; background: #fff u
   .today-post .seg, .seg { display: flex; width: 100%; }
   .seg button { flex: 1; }
 }
+
+/* ---------- onboarding: invite page, My first week, First day & invites ---------- */
+.join-day { display: flex; flex-direction: column; gap: 3px; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; }
+.join-day b { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.invite-box .iv-qr { display: flex; align-items: center; gap: 14px; }
+.invite-box .iv-qr img { width: 132px; height: 132px; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: #fff; }
+.fw-head { margin-bottom: 16px; }
+.fw-head h1 { margin: 2px 0 6px; font-size: 28px; }
+.fw-head p { margin: 0; color: var(--muted); }
+.fw-days { display: flex; gap: 6px; margin-top: 14px; }
+.fw-days span { flex: 1; max-width: 56px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 650; background: #fff; border: 1px solid var(--line); color: var(--muted); }
+.fw-days span.past { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.fw-days span.now { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
+.fw-card { margin-bottom: 14px; }
+.fw-card .hc-title { margin-bottom: 10px; }
+.fw-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.fw-dl dt { color: var(--muted); font-size: 13px; padding-top: 1px; }
+.fw-dl dd { margin: 0; }
+.fw-note { background: color-mix(in srgb, var(--accent) 12%, #fff); color: var(--ink); border-radius: 10px; padding: 10px 12px; margin: 12px 0 0; }
+.fw-size { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.fw-size .f { margin: 0; }
+.fw-steps { display: flex; flex-direction: column; gap: 8px; }
+.fw-step { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-height: 52px; background: var(--bg); }
+.fw-step:hover { border-color: var(--line-strong); }
+.fw-step.done { opacity: .6; }
+.fw-step.done .grow { text-decoration: line-through; }
+.fw-tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; font-size: 12px; flex: none; }
+.fw-step.done .fw-tick { background: var(--ok); border-color: var(--ok); color: #fff; }
+.fw-sico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); display: block; }
+.fw-sub { font-size: 14px; margin: 16px 0 8px; color: var(--warn); }
+.fw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.fw-grid .fw-card { margin: 0; }
+.card.fw-contact, .card.fw-welcome, .fw-contact, .fw-welcome { display: flex; flex-direction: row; align-items: center; gap: 14px; }
+.fw-contact .grow, .fw-welcome .grow { display: flex; flex-direction: column; min-width: 0; }
+.fw-face { width: 64px; height: 64px; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; font-weight: 700; font-size: 20px; overflow: hidden; flex: none; }
+.fw-face img { width: 100%; height: 100%; object-fit: cover; }
+.fw-big { width: 48px; height: 48px; border-radius: 12px; background: var(--accent); color: var(--on-accent, #fff); display: grid; place-items: center; font-size: 20px; flex: none; }
+.fw-welcome { color: inherit; text-decoration: none; }
+.fw-phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.fw-phones a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-height: 48px; }
+.fw-phones a b { color: var(--accent-ink, var(--accent)); white-space: nowrap; }
+.fw-places, .fw-edit-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.fw-place { padding: 0; overflow: hidden; }
+.fw-ph { height: 140px; background: color-mix(in srgb, var(--ink) 6%, #fff) center/cover no-repeat; display: grid; place-items: center; font-size: 28px; color: var(--muted); }
+.fw-pt { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.fw-pt span { color: var(--muted); font-size: 14px; }
+.fw-place-edit { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.fw-place-edit .fw-ph { height: 110px; border-radius: 8px; }
+details.fw-card summary { cursor: pointer; }
+details.fw-card[open] summary { margin-bottom: 12px; }
+@media (max-width: 640px) {
+  .fw-head h1 { font-size: 24px; }
+  .fw-dl { grid-template-columns: 1fr; gap: 2px; }
+  .fw-dl dd { margin-bottom: 8px; }
+  .invite-box .iv-qr { flex-direction: column; align-items: flex-start; }
+}

@@ -12,7 +12,7 @@ route('home', async page => {
   const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   const tile = (href, icon, title, sub, main) => `<a class="tile ${main ? 'main' : ''}" href="${href}"><span class="tile-ico">${navIcon(icon)}</span><span class="tile-txt"><b>${esc(t(title))}</b><span>${esc(t(sub))}</span></span><span class="tile-go">${arrow}</span></a>`;
   const tiles = [
-    ob && m.onboarding ? tile('#/onboarding', 'learning', 'My onboarding', 'Continue where you left off', true) : m.learning && can('training.view', 'content.edit') ? tile('#/learning', 'learning', 'My training', 'Continue where you left off', true) : '',
+    S.me.newHire ? tile('#/first-week', 'first-week', 'My first week', 'Today’s steps, your contact person, key numbers', true) : ob && m.onboarding ? tile('#/onboarding', 'learning', 'My onboarding', 'Continue where you left off', true) : m.learning && can('training.view', 'content.edit') ? tile('#/learning', 'learning', 'My training', 'Continue where you left off', true) : '',
     m.learning && can('daily.view', 'daily.manage') ? tile('#/daily', 'daily', 'Daily tasks', 'Complete your tasks') : m.checklists && can('checklists.use') ? tile('#/checklists', 'checklists', 'Checklists', "Today's shift lists") : '',
     me ? tile('#/progress', 'stats', 'My progress', 'Track your learning') : '',
     can('dashboard.view') ? tile('#/stats', 'people', 'Team overview', "See your team's status") : can('threads.view') && m.threads ? tile('#/threads', 'threads', 'Threads', 'Questions and answers') : '',
@@ -45,7 +45,7 @@ route('home', async page => {
           ${q ? `<div class="pstat goal"><span>${t('Qualification')}</span><b>${q.pct}%</b></div>${progressBar(q.pct, q.status === 'approved')}` : ''}
         </div></div></div>` : ''}
       ${next.length ? `<div class="card home-card"><div class="card-head"><h2 class="hc-title"><span class="hc-ico">${navIcon('onboarding')}</span>${t('Next in your onboarding')}</h2><a class="more" href="#/onboarding">${t('View all')} →</a></div>
-        <div class="next-list">${next.map(s => `<div class="next"><span class="next-ico">${navIcon(stepIco[s.type])}</span><div class="grow"><span class="pill accent">${t('Day {0}', s.day)}</span><b>${esc(stepTitle(s))}</b></div><a class="btn primary sm" href="${s.link || '#/onboarding'}">${t('Start')} →</a></div>`).join('')}</div></div>` : ''}
+        <div class="next-list">${next.map(s => `<div class="next"><span class="next-ico">${navIcon(stepIco[s.type])}</span><div class="grow"><span class="pill accent">${s.day === 0 ? t('Before day 1') : t('Day {0}', s.day)}</span><b>${esc(stepTitle(s))}</b></div><a class="btn primary sm" href="${s.link || '#/onboarding'}">${t('Start')} →</a></div>`).join('')}</div></div>` : ''}
     </div>` : ''}
     ${quick.length ? `<div class="home-row quick-row"><div class="card home-card"><h2 class="hc-title" style="margin-bottom:12px"><span class="hc-ico">${navIcon('live')}</span>${t('Quick links')}</h2>
       <div class="quick">${quick.map(([id, label]) => `<a href="#/${id}">${navIcon(id)}<span>${esc(t(label))}</span></a>`).join('')}</div></div>
@@ -83,7 +83,7 @@ route('onboarding', async page => {
     <div class="card" style="margin-bottom:20px"><div class="row between"><b>${t('{0} of {1} done', ob.done, ob.total)}</b><span class="muted">${pct(ob.done, ob.total)}%</span></div><div style="margin-top:8px">${progressBar(pct(ob.done, ob.total), ob.done === ob.total)}</div></div>
     <div class="timeline">${days.map(day => {
       const date = new Date(start.getTime() + (day - 1) * 864e5);
-      return `<div class="day"><div class="d">${t('Day {0}', day)}<div class="small" style="font-weight:400">${date.toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' })}</div></div><div>
+      return `<div class="day"><div class="d">${day === 0 ? t('Before day 1') : t('Day {0}', day)}<div class="small" style="font-weight:400">${day === 0 ? t('optional') : date.toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' })}</div></div><div>
         ${ob.steps.filter(s => s.day === day).map(s => `<${s.type === 'task' ? 'div' : 'a'} class="step ${s.done ? 'done' : ''}" ${s.link ? `href="${s.link}"` : ''} data-step="${s.id}" data-type="${s.type}">
           <span class="tick">${s.done ? '✓' : ''}</span><span>${icon[s.type]}</span><span class="t" style="flex:1">${esc(stepTitle(s))}</span>
           ${s.type === 'task' ? `<span class="muted small">${s.done ? 'Undo' : 'Tick when done'}</span>` : '<span class="muted">→</span>'}</${s.type === 'task' ? 'div' : 'a'}>`).join('')}
