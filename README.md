@@ -166,6 +166,19 @@ Menu *Shift → Contact book* (also a quick link on the start page): phone numbe
 - **Who to call now:** at the top of the contact book, everyone sees who is on duty right now (duty manager, maintenance on call, night reception, first aider …) with a call button, or "nobody right now – next: …". Managers plan shifts on the *On-call plan* (from – until, a person from the contact book or anyone with a number, repeat every week). Numbers come from the contact book, so they stay up to date. Old shifts are removed after 90 days.
 - Staff can **list themselves** (opt-in) with work numbers only and remove themselves at any time.
 
+## Guest experience: feedback, insights and training ideas
+
+The plan, the reuse of existing parts and the later phases are in `docs/guest-experience-intelligence.md`.
+
+- **Guest feedback** (menu *Shift → Guest feedback*): staff record complaints, compliments and suggestions in a few taps. The topic, department and mood are suggested from the text. Staff see only what they entered themselves, and booking numbers are hidden except for managers.
+- **Managers** follow up: status, who is responsible, the root cause (training, staffing, equipment, maintenance, system or procedure), linked SOP or course, and what was done.
+- **Import** review exports, survey or post-stay results as CSV (German or English column names, 1–5 or 1–10 ratings). Same platform and review id = update. There is no automatic connection to review sites yet; the structure is ready for one.
+- **Guest experience** (menu *Insights*): open complaints, satisfaction and trend, topics that are growing, top complaints and compliments, months and departments. Every number opens the feedback behind it.
+- **Recurring issues** (3 or more complaints): if most of them point to training, the card says "training gap" and recommends the department, SOP, course, practice question and a person to own it. If they point to staffing, equipment, maintenance, systems or procedures, it goes to management instead – staff are not blamed for things they can't change.
+- **Improvement actions:** turn an issue into an action with an owner and a due date, send a team refresher (it becomes a daily task with the SOP, course and a short reflection), and see the complaints before and after.
+- **AI analysis (optional, off by default):** an admin turns it on under *Guest experience*. It needs `ANTHROPIC_API_KEY` on the server and costs a little per run. Names, emails, phone and booking numbers are removed before sending, and every AI finding lists the feedback it is based on.
+- Permissions: *Record guest feedback* (everyone except trainees), *See guest feedback and insights* (trainers, managers), *Edit, assign and import guest feedback* (managers).
+
 ## Today – the page for the start of every shift
 
 Menu item **Today** (top of the menu). Staff pick their team once per device (or it comes from their department).

@@ -486,6 +486,7 @@ const NAV = [
   { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
   { id: 'info', label: 'Daily information', mod: null, sec: 'Shift' },
   { id: 'contacts', label: 'Contact book', mod: null, perm: ['contacts.view', 'contacts.manage'], sec: 'Shift' },
+  { id: 'feedback', label: 'Guest feedback', mod: null, perm: ['feedback.add', 'feedback.view', 'feedback.manage'], sec: 'Shift' },
   { id: 'events', label: 'Events', mod: null, sec: 'Shift' },
   { id: 'checklists', label: 'Checklists', mod: 'checklists', perm: ['checklists.use', 'content.edit'], sec: 'Shift' },
   { id: 'handover', label: 'Shift handover', mod: null, perm: ['handover.use'], sec: 'Shift' },
@@ -494,6 +495,7 @@ const NAV = [
 ];
 // Manage area, folded into three groups
 const NAV_ADMIN = [
+  { id: 'guest-insights', label: 'Guest experience', perm: ['feedback.view', 'feedback.manage'], sec: 'Insights' },
   { id: 'stats', label: 'Training dashboard', perm: ['dashboard.view'], sec: 'Insights' },
   { id: 'compliance', label: 'Compliance & certificates', mod: 'learning', perm: ['reports.view', 'people.view'], sec: 'Insights' },
   { id: 'reports', label: 'Reports', perm: ['reports.view'], sec: 'Insights' },
@@ -517,6 +519,8 @@ function navSections(items, item, sub = false) {
 const navAllowed = n => !n.perm || can(...n.perm);
 /** Simple line icons for the menu (no emojis). */
 const NAV_ICONS = {
+  "feedback": "M4 5h16v11H10l-5 4v-4H4zM12 7.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z",
+  "guest-insights": "M4 20h16M7 16v-3M12 16V9M17 16v-5M6 8l5-4 3 3 4-3",
   "security": "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2",
   "contacts": "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM3 7h2M3 12h2M3 17h2M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 17c.6-2.2 2.1-3.5 4-3.5s3.4 1.3 4 3.5",
   "phone": "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
