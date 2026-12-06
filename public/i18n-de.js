@@ -605,3 +605,8 @@ Object.assign(DE, {
   'Please enter the code from your authenticator app (or a backup code)': 'Bitte gib den Code aus deiner Authenticator-App (oder einen Backup-Code) ein',
   'New password needs at least 8 characters': 'Das neue Passwort braucht mindestens 8 Zeichen', 'Two-step sign-in is off for you': 'Zwei-Schritt-Anmeldung ist für dich aus',
 });
+// contact book: example list
+Object.assign(DE, {
+  'Use example list': 'Beispielliste verwenden',
+  "The example list has all the usual hotel positions with made-up numbers. Import it, then change the numbers – or delete what your hotel doesn't have.": 'Die Beispielliste enthält alle üblichen Positionen im Hotel mit erfundenen Nummern. Importieren, dann die Nummern anpassen – oder löschen, was es in eurem Haus nicht gibt.',
+});

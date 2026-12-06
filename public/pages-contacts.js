@@ -125,7 +125,9 @@ function editContact(d, c) {
 function importContacts(d) {
   modal(t('Import phone list'), `<div class="stack">
     <p class="muted" style="margin:0">${t('Save your Excel list as CSV. The first row needs column names. Recognised: Name, Function, Department, Hotel, Phone, Extension, Mobile, Email, Type, Note. Existing contacts with the same name in the same hotel are updated.')}</p>
-    <label class="btn" style="align-self:flex-start;cursor:pointer"><input type="file" accept=".csv,text/csv" id="ci-f" hidden>${t('Choose CSV file')}</label>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" style="cursor:pointer"><input type="file" accept=".csv,text/csv" id="ci-f" hidden>${t('Choose CSV file')}</label>
+    <button type="button" class="btn ghost" id="ci-ex">${t('Use example list')}</button></div>
+    <p class="muted small" style="margin:0">${t('The example list has all the usual hotel positions with made-up numbers. Import it, then change the numbers – or delete what your hotel doesn\'t have.')}</p>
     <textarea id="ci-t" rows="7" placeholder="Name;Abteilung;Telefon;Durchwahl;Mobil&#10;Rezeption;Rezeption;+43 5 7083 100;100;&#10;Anna Berger;Housekeeping;+43 5 7083 100;210;+43 664 1234567"></textarea>
     ${d.mayCentral ? `<label class="toggle"><input type="checkbox" id="ci-c"> ${t('Rows without a hotel are for all hotels (head office)')}</label>` : ''}
   </div>`, { actions: [{ label: 'Cancel' }, { label: t('Import'), primary: true, onClick: async b => {
@@ -133,5 +135,6 @@ function importContacts(d) {
     toast(t('{0} added, {1} updated, {2} skipped', r.added, r.updated, r.skipped)); router();
   } }] });
   const b = modal.last || document;
+  $('#ci-ex', b).onclick = act(async () => { const r = await fetch('/examples/' + (LANG() === 'de' ? 'kontaktliste-beispiel.csv' : 'contact-list-example.csv')); $('#ci-t', b).value = (await r.text()).replace(/^\ufeff/, ''); });
   $('#ci-f', b).onchange = async e => { const f = e.target.files[0]; if (!f) return; const buf = await f.arrayBuffer(); let txt = new TextDecoder('utf-8').decode(buf); if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf); $('#ci-t', b).value = txt; };
 }

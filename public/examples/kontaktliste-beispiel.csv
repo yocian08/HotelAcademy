@@ -1,0 +1,66 @@
+﻿Name;Funktion;Abteilung;Telefon;Durchwahl;Mobil;E-Mail;Typ;Notiz
+Hoteldirektor/in;;Direktion;+43 1 234 56-100;100;;direktion@example.com;Person;
+Stellv. Hoteldirektor/in;;Direktion;+43 1 234 56-101;101;;direktion@example.com;Person;
+Assistenz der Direktion;;Direktion;+43 1 234 56-102;102;;direktion@example.com;Person;
+Rezeption;;Rezeption;+43 1 234 56-200;200;;rezeption@example.com;Abteilung;Rund um die Uhr besetzt
+Front Office Manager/in;;Rezeption;+43 1 234 56-201;201;;frontoffice@example.com;Person;
+Empfangschef/in;;Rezeption;+43 1 234 56-202;202;;rezeption@example.com;Person;
+Nachtportier / Night Auditor;;Rezeption;+43 1 234 56-203;203;;rezeption@example.com;Person;22–7 Uhr
+Concierge;;Rezeption;+43 1 234 56-204;204;;concierge@example.com;Person;
+Portier / Gepäckservice;;Rezeption;+43 1 234 56-205;205;;;Person;
+Guest Relations;;Rezeption;+43 1 234 56-206;206;;guestrelations@example.com;Person;
+Reservierung;;Reservierung;+43 1 234 56-210;210;;reservierung@example.com;Abteilung;Mo–Fr 8–18 Uhr
+Leitung Reservierung;;Reservierung;+43 1 234 56-211;211;;reservierung@example.com;Person;
+Housekeeping;;Housekeeping;+43 1 234 56-300;300;;housekeeping@example.com;Abteilung;
+Hausdame / Executive Housekeeper;;Housekeeping;+43 1 234 56-301;301;;housekeeping@example.com;Person;
+Stellv. Hausdame;;Housekeeping;+43 1 234 56-302;302;;housekeeping@example.com;Person;
+Etagenservice / Zimmerreinigung;;Housekeeping;+43 1 234 56-303;303;;;Person;
+Public Area / Unterhaltsreinigung;;Housekeeping;+43 1 234 56-304;304;;;Person;
+Wäscherei / Lingerie;;Housekeeping;+43 1 234 56-305;305;;;Abteilung;
+Küche;;Küche;+43 1 234 56-400;400;;kueche@example.com;Abteilung;
+Küchenchef/in;;Küche;+43 1 234 56-401;401;;kuechenchef@example.com;Person;
+Sous Chef;;Küche;+43 1 234 56-402;402;;kueche@example.com;Person;
+Chef de Partie;;Küche;+43 1 234 56-403;403;;;Person;
+Patissier / Konditorei;;Küche;+43 1 234 56-404;404;;;Person;
+Abwasch / Steward;;Küche;+43 1 234 56-405;405;;;Person;
+F&B Manager/in;;Service;+43 1 234 56-500;500;;fb@example.com;Person;
+Restaurant;;Service;+43 1 234 56-501;501;;restaurant@example.com;Abteilung;
+Restaurantleitung;;Service;+43 1 234 56-502;502;;restaurant@example.com;Person;
+Oberkellner/in / Chef de Rang;;Service;+43 1 234 56-503;503;;;Person;
+Frühstücksservice;;Service;+43 1 234 56-504;504;;;Abteilung;6:30–10:30 Uhr
+Bar;;Service;+43 1 234 56-505;505;;;Abteilung;
+Room Service;;Service;+43 1 234 56-506;506;;;Abteilung;
+Sommelier;;Service;+43 1 234 56-507;507;;;Person;
+Bankett & Seminare;;Bankett & Seminare;+43 1 234 56-550;550;;events@example.com;Abteilung;
+Verkaufsleitung;;Verkauf & Marketing;+43 1 234 56-600;600;;sales@example.com;Person;
+Marketing;;Verkauf & Marketing;+43 1 234 56-601;601;;marketing@example.com;Person;
+Gruppen & MICE;;Verkauf & Marketing;+43 1 234 56-602;602;;gruppen@example.com;Person;
+Haustechnik;;Haustechnik;+43 1 234 56-700;700;;technik@example.com;Abteilung;
+Leitung Haustechnik;;Haustechnik;+43 1 234 56-701;701;;technik@example.com;Person;
+Haustechnik Bereitschaft;;Haustechnik;+43 1 234 56-702;702;;;Person;Nachts und am Wochenende über Handy
+Buchhaltung;;Verwaltung;+43 1 234 56-800;800;;buchhaltung@example.com;Abteilung;
+Controlling;;Verwaltung;+43 1 234 56-801;801;;controlling@example.com;Person;
+Personalabteilung;;Personal;+43 1 234 56-810;810;;personal@example.com;Abteilung;
+Lohnverrechnung;;Personal;+43 1 234 56-811;811;;lohn@example.com;Person;
+Lehrlingsbeauftragte/r;;Personal;+43 1 234 56-812;812;;lehrlinge@example.com;Person;
+Einkauf / Magazin;;Einkauf;+43 1 234 56-820;820;;einkauf@example.com;Abteilung;
+IT-Support;;IT;+43 1 234 56-830;830;;it@example.com;Abteilung;
+Spa-Rezeption;;Spa & Wellness;+43 1 234 56-900;900;;spa@example.com;Abteilung;
+Spa-Leitung;;Spa & Wellness;+43 1 234 56-901;901;;spa@example.com;Person;
+Masseur/in / Therapeut/in;;Spa & Wellness;+43 1 234 56-902;902;;;Person;
+Kinderbetreuung / Animation;;Freizeit & Kinder;+43 1 234 56-950;950;;freizeit@example.com;Abteilung;
+Freizeit- & Aktivprogramm;;Freizeit & Kinder;+43 1 234 56-951;951;;freizeit@example.com;Person;
+Sicherheitsvertrauensperson;;Sicherheit;+43 1 234 56-960;960;;;Person;
+Brandschutzbeauftragte/r;;Sicherheit;+43 1 234 56-961;961;;;Person;
+Ersthelfer/in (Dienst);;Sicherheit;+43 1 234 56-962;962;;;Person;Siehe Dienstplan
+Datenschutz;;Sicherheit;+43 1 234 56-963;963;;datenschutz@example.com;Person;
+Zentrale / Head Office;;Zentrale;+43 1 234 50 0;;;zentrale@example.com;Hotel;
+Taxi;;Extern;+43 1 111 11 11;;;;Dienst;
+Hausarzt / Ärztin;;Extern;+43 1 222 22 22;;;;Dienst;Sprechzeiten eintragen
+Apotheke;;Extern;+43 1 333 33 33;;;;Dienst;
+Aufzug-Notdienst;;Extern;+43 1 444 44 44;;;;Dienst;Wartungsfirma, 24 h
+Elektriker-Notdienst;;Extern;+43 1 555 55 55;;;;Dienst;
+Installateur-Notdienst;;Extern;+43 1 666 66 66;;;;Dienst;
+Schlüsseldienst;;Extern;+43 1 777 77 77;;;;Dienst;
+Wäscherei (extern);;Extern;+43 1 888 88 88;;;;Dienst;
+Kassensystem / PMS-Hotline;;Extern;+43 1 999 99 99;;;;Dienst;
