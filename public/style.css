@@ -123,7 +123,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 label.f { display: block; }
 label.f > span { display: block; font-weight: 550; font-size: 13px; margin-bottom: 6px; }
 label.f > small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
-input[type=text], input[type=password], input[type=date], input[type=number], input[type=search], select, textarea {
+input[type=text], input[type=password], input[type=date], input[type=time], input[type=number], input[type=search], select, textarea {
   width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 10px; outline: none; transition: border-color .15s, box-shadow .15s;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
@@ -414,7 +414,7 @@ img.logo.img { width: 34px; height: 34px; object-fit: contain; background: none;
 .pill.accent { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 22%, white); }
 .md a { color: var(--accent-ink); }
 .help { color: #3f3a2e; }
-input[type=text], input[type=password], input[type=date], input[type=number], input[type=search], select, textarea { border-radius: 10px; }
+input[type=text], input[type=password], input[type=date], input[type=time], input[type=number], input[type=search], select, textarea { border-radius: 10px; }
 input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
 .auth { background: radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--accent) 40%, transparent) 0 220px, transparent 221px), var(--bg); }
 .auth .brand img.logo { width: 88px; height: 88px; }
@@ -1104,3 +1104,21 @@ details.fw-card[open] summary { margin-bottom: 12px; }
 .sec-opt > span { display: flex; flex-direction: column; gap: 2px; }
 .sec-opt input { margin-top: 3px; }
 .sec-list { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+
+/* on call: who to call now */
+.ct-now { margin-bottom: 14px; padding-bottom: 6px; border: 1.5px solid #b7e4c7; background: #f3fbf5; }
+.ct-now.empty { border-color: var(--line); background: var(--card, #fff); padding-bottom: 14px; }
+.ct-now .card-head { margin-bottom: 4px; }
+.oc-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.ct-now .oc-row:first-of-type { border-top: 0; }
+.ct-card .oc-row { padding: 10px 14px; }
+.ct-card .oc-row:first-child { border-top: 0; }
+.oc-txt { display: flex; flex-direction: column; min-width: 0; }
+.oc-txt b { font-size: 15px; }
+.oc-duty { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.oc-dot { width: 10px; height: 10px; border-radius: 50%; background: #c9c9c9; }
+.oc-dot.on { background: #1f9d55; box-shadow: 0 0 0 4px rgba(31,157,85,.18); }
+.oc-row.off b { color: var(--muted); font-weight: 600; }
+.oc-dt { gap: 6px; flex-wrap: nowrap; }
+.oc-dt input[type=date] { flex: 1.4; min-width: 0; }
+.oc-dt input[type=time] { flex: 1; min-width: 0; }

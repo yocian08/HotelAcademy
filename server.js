@@ -1073,6 +1073,7 @@ sec = require('./lib/security')(app, { db, save, now, auth, bad, str, can, verif
 app.get('/api/users/2fa', auth('people.manage'), (req, res) => res.json(Object.fromEntries(db().users.map(u => [u.id, sec.enabled(u)]))));
 const onb = require('./lib/onboard')(app, { db, save, id, now, auth, bad, str, can, langOf, publicUser, onboardingFor, hash, login, userHotels, hotelName, sec });
 require('./lib/contacts')(app, { db, save, id, now, auth, bad, str, can, homeOf, hotelName, hotelIds });
+require('./lib/oncall')(app, { db, save, id, now, auth, bad, str, can, homeOf, hotelName, hotelIds });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
