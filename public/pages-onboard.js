@@ -24,15 +24,17 @@ async function renderJoin(token) {
   }
   const fd = inv.firstDay || {};
   const first = esc(String(inv.name).split(' ')[0]);
+  const reset = inv.purpose === 'reset';
   app.innerHTML = `<div class="auth join"><form class="card stack" id="jf" style="max-width:460px">
-    <div class="brand">${logoHtml({ logo: inv.logo, hotelName: inv.hotelName })}<div>${esc(inv.hotelName)}<small>${t('Welcome to the team')}</small></div></div>
+    <div class="brand">${logoHtml({ logo: inv.logo, hotelName: inv.hotelName })}<div>${esc(inv.hotelName)}<small>${reset ? t('New password') : t('Welcome to the team')}</small></div></div>
     <div class="row" style="justify-content:center"><div class="tabs" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([v, l]) => `<button type="button" data-lang="${v}" class="${LANG() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <h2 style="margin:0">${t('Hello {0}!', first)}</h2>
-    <p class="muted" style="margin:0">${t('Choose your password. Then you can see everything about your first day and get to know us before you start.')}</p>
-    ${fd.date ? `<div class="join-day"><b>${t('Your first day')}</b><span>${esc(longDate(fd.date))}${fd.time ? ' · ' + esc(fd.time) : ''}</span>${fd.place ? `<span>📍 ${esc(fd.place)}</span>` : ''}${fd.meet ? `<span>👋 ${t('{0} meets you', esc(fd.meet))}</span>` : ''}</div>` : ''}
+    <p class="muted" style="margin:0">${reset ? t('Choose a new password. Other devices are signed out.') : t('Choose your password. Then you can see everything about your first day and get to know us before you start.')}</p>
+    ${!reset && fd.date ? `<div class="join-day"><b>${t('Your first day')}</b><span>${esc(longDate(fd.date))}${fd.time ? ' · ' + esc(fd.time) : ''}</span>${fd.place ? `<span>📍 ${esc(fd.place)}</span>` : ''}${fd.meet ? `<span>👋 ${t('{0} meets you', esc(fd.meet))}</span>` : ''}</div>` : ''}
     <label class="f"><span>${t('Your username')}</span><input type="text" value="${esc(inv.username)}" readonly autocomplete="username"><small>${t('You need it to sign in later.')}</small></label>
     <label class="f"><span>${t('Choose a password')}</span><input type="password" id="j-p1" autocomplete="new-password" minlength="8"><small>${t('At least 8 characters')}</small></label>
     <label class="f"><span>${t('Repeat password')}</span><input type="password" id="j-p2" autocomplete="new-password"></label>
+    ${inv.twoFactor ? `<label class="f"><span>${t('Code from your authenticator app')}</span><input type="text" id="j-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123 456"><small>${t('Or one of your backup codes.')}</small></label>` : ''}
     <button class="btn primary" style="width:100%;justify-content:center;height:44px">${t('Save password and continue')}</button>
   </form></div>`;
   $$('[data-lang]').forEach(b => b.onclick = () => { localStorage.setItem('hh-lang', b.dataset.lang); renderJoin(token); });
@@ -40,9 +42,10 @@ async function renderJoin(token) {
     e.preventDefault();
     const p1 = $('#j-p1').value, p2 = $('#j-p2').value;
     if (p1 !== p2) throw new Error(t('The two passwords are not the same'));
-    const r = await POST('/api/invite/' + token, { password: p1, lang: LANG() });
+    const r = await POST('/api/invite/' + token, { password: p1, lang: LANG(), code: $('#j-code')?.value || '' });
     setToken(r.token);
-    history.replaceState(null, '', (BASE || '') + '/#/first-week');
+    history.replaceState(null, '', (BASE || '') + (reset ? '/#/' : '/#/first-week'));
+    if (reset) toast(t('Password changed'));
     boot();
   });
 }
