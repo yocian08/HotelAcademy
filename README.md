@@ -176,6 +176,11 @@ The plan, the reuse of existing parts and the later phases are in `docs/guest-ex
 - **Guest experience** (menu *Insights*): open complaints, satisfaction and trend, topics that are growing, top complaints and compliments, months and departments. Every number opens the feedback behind it.
 - **Recurring issues** (3 or more complaints): if most of them point to training, the card says "training gap" and recommends the department, SOP, course, practice question and a person to own it. If they point to staffing, equipment, maintenance, systems or procedures, it goes to management instead – staff are not blamed for things they can't change.
 - **Improvement actions:** turn an issue into an action with an owner and a due date, send a team refresher (it becomes a daily task with the SOP, course and a short reflection), and see the complaints before and after.
+- **Action centre** (menu *Insights*): one page for managers with new feedback, critical complaints, suggestions to decide, open actions, training, content requests and results.
+  - **Accept** a suggestion (creates an action you can edit) or **reject** it with a reason. A rejected suggestion comes back when 3 more complaints arrive or after 90 days.
+  - The recommendation searches the SOPs and courses first and shows alternatives. If nothing fits, **request a new SOP or lesson**; a content editor approves and writes it – nothing is created or published automatically.
+  - **Assign training** to people or a whole department, send an **operational task** to another team (it appears on their shift board and Today page), add dated **notes**, and mark the action done – optionally resolving the linked feedback. Every decision is kept in the action's history.
+  - **Does it work?** compares complaints on the topic in the same number of days (30/60/90) before the training and after it was completed, with dates, sample sizes, rate per 100 feedback and the % change, plus training completion and course results (hidden for small groups in works-council mode). It says clearly that a change at the same time is not proof that the training caused it.
 - Permissions: *Record guest feedback* (everyone except trainees), *See guest feedback and insights* (trainers, managers), *Edit, assign and import guest feedback* (managers).
 
 ## Today – the page for the start of every shift
