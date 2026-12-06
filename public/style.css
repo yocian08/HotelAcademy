@@ -1208,3 +1208,34 @@ details.fw-card[open] summary { margin-bottom: 12px; }
 .gx-period { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .gx-period b { font-size: 24px; line-height: 1.1; }
 @media (max-width: 640px) { .gx-hide-sm { display: none; } }
+
+/* ---------- assistant ---------- */
+.as-page { max-width: 820px; }
+.as-modes { margin-bottom: 12px; }
+.as-card { margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.as-q { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.as-src { font-size: 13px; color: var(--muted); }
+.as-src a { font-weight: 600; }
+.as-goal { margin: 0; font-size: 13.5px; color: var(--muted); }
+.as-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.as-steps li { line-height: 1.45; }
+.as-notes p, .as-approval p, .as-none p { margin: 4px 0 0; }
+.as-notes { font-size: 13.5px; border-left: 3px solid var(--line-strong); padding-left: 10px; }
+.as-approval { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); border-radius: var(--r); padding: 10px 12px; font-size: 13.5px; }
+.as-none { background: var(--accent-soft); border-radius: var(--r); padding: 10px 12px; }
+.as-oncall { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.as-call { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.as-extra { border-top: 1px dashed var(--line-strong); padding-top: 8px; font-size: 13.5px; }
+.as-extra p { margin: 4px 0; }
+.as-exq { margin-top: 6px; }
+.as-also { font-size: 13px; }
+.as-also ul { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.as-rate { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.as-form { display: flex; gap: 8px; padding: 10px; position: sticky; bottom: 8px; z-index: 2; }
+.as-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.as-chips { margin: 10px 0; }
+.as-rep { display: flex; flex-direction: column; gap: 8px; }
+.as-rep-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.as-rep-act { display: flex; gap: 6px; }
+.as-top { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.as-also .pill, .as-src .pill { white-space: normal; }

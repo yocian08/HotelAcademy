@@ -183,6 +183,18 @@ The plan, the reuse of existing parts and the later phases are in `docs/guest-ex
   - **Does it work?** compares complaints on the topic in the same number of days (30/60/90) before the training and after it was completed, with dates, sample sizes, rate per 100 feedback and the % change, plus training completion and course results (hidden for small groups in works-council mode). It says clearly that a change at the same time is not proof that the training caused it.
 - Permissions: *Record guest feedback* (everyone except trainees), *See guest feedback and insights* (trainers, managers), *Edit, assign and import guest feedback* (managers).
 
+## Assistant – answers from your own SOPs
+
+Menu → **Assistant**. Staff type a question in German or English ("Wie läuft der Check-in ab?", "Guest lost their key card"). There is no paid AI service behind it: the assistant searches the wiki pages the person may see and the published lessons, then shows the best matching section of an approved SOP.
+
+* **The answer**: the numbered steps from that section, the page's goal line, a link to the source, and up to three other pages or lessons that also match.
+* **Approval or escalation**: lines in the SOP that talk about approval, managers or escalation are highlighted. When that box appears, or there is no answer, the card shows who is on duty right now from the on-call plan, with a call button.
+* **No guessing**: when no section matches well enough, the assistant says so and recommends asking the manager or the person on duty. It never writes its own procedure.
+* **Modes**: *Employee* for everyone. *Trainer* (wiki trainers, daily-task managers, sign-off, content editors) also shows matching exam questions with the right answer and how often teams get them wrong (hidden for small groups when the works-council setting is on). *Manager* (guest feedback or dashboard) also shows guest complaints on the topic in the last 90 days, with links to Guest experience and the Action centre.
+* **Feedback**: 👍 / 👎 on every answer, with an optional comment.
+* **Questions from staff** (content editors, dashboard viewers): unanswered questions grouped by topic, answers marked not helpful with comments, and the most used SOPs. "Write SOP" opens a new wiki page. "Handled" hides a topic until someone asks again.
+* **Privacy**: questions are stored without the person's name or id, with email addresses and phone numbers masked. They are kept for 365 days at most. The conversation itself only lives in the browser tab.
+
 ## Today – the page for the start of every shift
 
 Menu item **Today** (top of the menu). Staff pick their team once per device (or it comes from their department).

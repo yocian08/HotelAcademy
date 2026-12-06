@@ -474,6 +474,7 @@ function applyTheme(s) {
 const NAV = [
   { id: 'first-week', label: 'My first week', mod: null, newHire: true, sec: '' },
   { id: 'today', label: 'Today', mod: null, sec: '' },
+  { id: 'assistant', label: 'Assistant', mod: 'wiki', perm: ['wiki.view'], sec: '' },
   { id: 'home', label: 'Home', mod: null, sec: '' },
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: '' },
   { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: '' },
@@ -521,6 +522,7 @@ const navAllowed = n => !n.perm || can(...n.perm);
 /** Simple line icons for the menu (no emojis). */
 const NAV_ICONS = {
   "feedback": "M4 5h16v11H10l-5 4v-4H4zM12 7.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z",
+  "assistant": "M4 5h16v11H9l-5 4zM8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01",
   "guest-actions": "M9 11l2 2 4-4M5 4h14v16H5zM9 17h6",
   "guest-insights": "M4 20h16M7 16v-3M12 16V9M17 16v-5M6 8l5-4 3 3 4-3",
   "security": "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2",
