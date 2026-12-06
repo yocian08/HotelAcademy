@@ -162,6 +162,7 @@ Menu *Shift → Contact book* (also a quick link on the start page): phone numbe
 - **Emergency numbers for Austria** are pre-filled and shown as big red buttons (112, 122, 133, 144) plus doctor on call 141, health advice 1450 and poison control. They can be edited.
 - Managers (*Keep the contact book up to date* permission, given to groups that manage staff or daily information) add departments, people, other hotels, head office and outside services, with a note and a photo. Entries belong to a hotel; head office can add entries for all hotels.
 - **Import** an existing Excel phone list saved as CSV (columns like Name, Funktion, Abteilung, Hotel, Telefon, Durchwahl, Mobil, E-Mail – German or English names). Same name in the same hotel = update. **Export** as CSV for Excel.
+- **Example list:** Import → *Use example list* fills in all the usual hotel positions (management, front desk, reservations, housekeeping, kitchen, service, events, sales, maintenance, admin, HR, IT, spa, kids club, safety, plus head office and outside services such as taxi, doctor, lift and plumber emergency lines) with made-up numbers to change. The files are also in `public/examples/` (German and English).
 - Staff can **list themselves** (opt-in) with work numbers only and remove themselves at any time.
 
 ## Today – the page for the start of every shift
