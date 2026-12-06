@@ -176,7 +176,6 @@ The plan, the reuse of existing parts and the later phases are in `docs/guest-ex
 - **Guest experience** (menu *Insights*): open complaints, satisfaction and trend, topics that are growing, top complaints and compliments, months and departments. Every number opens the feedback behind it.
 - **Recurring issues** (3 or more complaints): if most of them point to training, the card says "training gap" and recommends the department, SOP, course, practice question and a person to own it. If they point to staffing, equipment, maintenance, systems or procedures, it goes to management instead – staff are not blamed for things they can't change.
 - **Improvement actions:** turn an issue into an action with an owner and a due date, send a team refresher (it becomes a daily task with the SOP, course and a short reflection), and see the complaints before and after.
-- **AI analysis (optional, off by default):** an admin turns it on under *Guest experience*. It needs `ANTHROPIC_API_KEY` on the server and costs a little per run. Names, emails, phone and booking numbers are removed before sending, and every AI finding lists the feedback it is based on.
 - Permissions: *Record guest feedback* (everyone except trainees), *See guest feedback and insights* (trainers, managers), *Edit, assign and import guest feedback* (managers).
 
 ## Today – the page for the start of every shift

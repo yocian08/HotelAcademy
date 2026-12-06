@@ -207,19 +207,6 @@ route('guest-insights', async page => {
   const maxM = 100;
   const trend = ins.months.slice(-12);
   const lastWith = [...trend].reverse().find(x => x.satisfaction != null);
-  const aiBlock = () => {
-    if (!m.ai.available) return m.may.settings ? `<p class="muted small" style="margin:0">${t('Optional: AI analysis with Claude finds patterns in the text and explains them. It needs an Anthropic API key on the server (ANTHROPIC_API_KEY).')}</p>` : '';
-    if (!m.ai.enabled) return `<p class="muted small" style="margin:0 0 8px">${t('AI analysis is available but switched off. Only anonymised text is sent – no reservation numbers, emails, phone numbers or names.')}</p>
-      ${m.may.settings ? `<button class="btn sm" id="ai-on">${t('Switch AI analysis on')}</button>` : ''}`;
-    const a = ins.ai;
-    return `${m.may.manage ? `<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn primary sm" id="ai-run">${a ? t('Analyse again') : t('Analyse with AI')}</button>${m.may.settings ? `<button class="btn ghost sm" id="ai-off">${t('Switch off')}</button>` : ''}</div>` : ''}
-      ${a ? `<p style="margin:0 0 10px">${esc(a.summary)}</p>
-        <div class="gx-ai">${a.themes.map((x, n) => `<div class="gx-ai-t"><div class="row between"><b>${x.sentiment === 'positive' ? '👍 ' : ''}${esc(x.label)}</b><button type="button" class="btn ghost sm" data-ai="${n}">${t('Evidence ({0})', x.ids.length)}</button></div>
-          <span class="muted small">${t('Cause')}: ${esc((m.causes.find(c => c.key === x.cause) || { label: t('unclear') }).label)}</span>
-          <p class="small" style="margin:4px 0 0">${esc(x.explanation)}</p>${x.recommendation ? `<p class="small" style="margin:4px 0 0"><b>${t('Next step')}:</b> ${esc(x.recommendation)}</p>` : ''}</div>`).join('')}</div>
-        <p class="muted small" style="margin:8px 0 0">${t('AI result from {0} ({1} records, last {2} days, by {3}). Check it against the records – it is a suggestion, not a decision.', fmtDate(a.at), a.count, a.days, esc(a.by || ''))}</p>`
-      : `<p class="muted small" style="margin:0">${t('No AI analysis yet. Only anonymised text is sent.')}</p>`}`;
-  };
   page.innerHTML = `<div class="page gx">
     <div class="page-head"><div><h1>${t('Guest experience')}</h1><p>${t('What guests tell us – where training helps, where management needs to act, and whether it worked.')}</p></div>
       <div class="row"><a class="btn" href="#/feedback">${t('All feedback')}</a><button class="btn primary" id="gx-add">+ ${t('Record feedback')}</button></div></div>
@@ -250,7 +237,6 @@ route('guest-insights', async page => {
       <div class="card"><div class="card-head"><h3>${t('Departments with complaints')}</h3></div>
         ${ins.departments.length ? ins.departments.map((d, n) => `<button type="button" class="gx-dep" data-dep="${n}"><span><b>${esc(d.name)}</b>${d.repeated ? ` <span class="pill warn">${t('repeated')}</span>` : ''}<br><span class="muted small">${d.themes.map(x => esc(x.label) + ' · ' + x.count).join(', ')}</span></span><b>${d.count}</b></button>`).join('') : `<p class="muted small">${t('Nothing in this period.')}</p>`}</div>
     </div>
-    ${m.ai.available || m.may.settings ? `<div class="card section"><div class="card-head"><h3>${t('AI analysis')}</h3><span class="pill">${t('optional')}</span></div>${aiBlock()}</div>` : ''}
     <div class="section" id="gx-actions"><div class="row between"><h2>${t('Improvement actions')}</h2>${m.may.manage ? `<button class="btn sm" id="ga-new">+ ${t('New action')}</button>` : ''}</div>
       ${acts.length ? `<div class="stack">${acts.map(a => gxActionCard(a, m)).join('')}</div>` : `<p class="muted">${t('No actions yet. Create one from a recurring issue above.')}</p>`}</div>
   </div>`;
@@ -263,20 +249,12 @@ route('guest-insights', async page => {
   $$('[data-issue]', page).forEach(b => b.onclick = () => { const x = byKey(issues, b.dataset.issue); gxEvidence(m, x.label, x.ids, reload); });
   $$('[data-em]', page).forEach(b => b.onclick = () => { const x = byKey(ins.emerging, b.dataset.em); gxEvidence(m, x.label, x.ids, reload); });
   $$('[data-dep]', page).forEach(b => b.onclick = () => { const x = ins.departments[b.dataset.dep]; gxEvidence(m, x.name, x.ids, reload); });
-  $$('[data-ai]', page).forEach(b => b.onclick = () => { const x = ins.ai.themes[b.dataset.ai]; gxEvidence(m, x.label, x.ids, reload); });
   $$('[data-act]', page).forEach(b => b.onclick = () => {
     const i = byKey(issues, b.dataset.act), r = i.recommendation;
     gxAction(m, null, { title: r.action, themeKey: i.key, kind: i.kind, cause: i.cause, department: r.department, feedbackIds: i.ids, sopId: r.sop?.id || '', courseId: r.course?.id || '',
       assessment: i.kind === 'training' ? r.assessment : '', ownerId: r.owner?.id || '', hotelId: m.home });
   });
   $('#ga-new', page) && ($('#ga-new', page).onclick = () => gxAction(m, null, { kind: 'training', hotelId: m.home }));
-  const setAi = async on => { await PUT('/api/guest/ai', { enabled: on }); router(); };
-  $('#ai-on', page) && ($('#ai-on', page).onclick = act(() => setAi(true)));
-  $('#ai-off', page) && ($('#ai-off', page).onclick = act(() => setAi(false)));
-  $('#ai-run', page) && ($('#ai-run', page).onclick = act(async e => {
-    e.target.disabled = true; e.target.textContent = t('Analysing… this can take a minute');
-    try { await POST('/api/guest/ai/analyse', { days }); toast(t('AI analysis ready')); router(); } finally { e.target.disabled = false; }
-  }));
   gxActionBind(page, acts, m);
 });
 

@@ -34,17 +34,17 @@ resolved → closed), assigned manager, resolution, related SOP, related course,
 
 * Everyone with `feedback.add` can record feedback quickly (from the phone, at the desk) and sees what they recorded.
 * `feedback.view` sees all feedback of their hotel(s) and the insights; `feedback.manage` edits, assigns, imports.
-* **Reservation reference**: only `feedback.manage` sees it in full; everyone else sees it masked. It is never sent to the AI.
+* **Reservation reference**: only `feedback.manage` sees it in full; everyone else sees it masked.
 * **No staff names**: the form asks for what happened, not who. Insights talk about processes and departments, never people.
 * **Imports** (`feedback.manage`): CSV from survey tools or review exports (date, rating, text, platform, id …). Duplicates (same platform + id) are updated, not added twice. No review platform API is assumed; the record already has `source`, `platform` and `externalId` so a connector can write into the same structure later.
 
-### 2.2 Analysis – rules first, AI on top
+### 2.2 Analysis – rule-based
 * **Theme catalogue** (`lib/guest-themes.js`): 17 themes (slow check-in, communication, billing, cleanliness,
   room readiness, breakfast, friendliness, complaint handling, product knowledge, reservations, group arrivals,
   wrong information, maintenance, noise, Wi-Fi, food, value for money). Each theme knows its department, area,
   whether it is usually a training topic or an operational one, which words point to it (DE + EN), where to
   look for the SOP and course, the assessment, the suggested action and the responsible role.
-* **Works without AI**: themes and sentiment are suggested while typing (keywords, rating, type).
+* **Rule-based, no running costs**: themes and sentiment are suggested while typing (keywords, rating, type).
   The manager can always correct them.
 * **Insights** for a chosen period, compared with the period before: most common complaints and compliments,
   recurring issues (≥ 3), departments with repeated problems, satisfaction trend by month, emerging issues
@@ -54,11 +54,8 @@ resolved → closed), assigned manager, resolution, related SOP, related course,
   "card terminal offline" → system). An insight is only called a *training gap* when most of its records point
   to training; otherwise it is shown as an *operational issue for management* with the dominant cause.
 * **Traceability**: every number and every insight lists the feedback records behind it (click → records).
-* **Optional AI analysis** (Claude, via the official Anthropic SDK): only when the server has an Anthropic API key
-  and an admin switches it on. Sends anonymised text only (no reservation references, emails or phone numbers,
-  no names of staff or guests from the record fields). The answer must use structured JSON with record ids for
-  every theme; ids that were not sent are dropped. AI results are shown next to the rule results and never
-  overwrite what a manager set.
+* **No AI**: the analysis runs entirely on the server with rules and keywords – no external service and no
+  running costs. An AI analysis was built and removed again on request; it can be added later if wanted.
 
 ### 2.3 Feedback → training recommendations → actions
 For every recurring training gap the system recommends: department, SOP (found in the wiki), training (course),
@@ -87,6 +84,6 @@ so the hotel sees whether the training worked.
 * Every insight is traceable to its records.
 * Training is only recommended when the evidence points to training; staffing, equipment, maintenance, systems
   and procedures go to management as operational issues.
-* AI is optional, anonymised and explainable; the platform works fully without it.
+* Explainable rules instead of a paid AI service.
 * GDPR: reservation references limited to managers, guest personal data not stored in free fields by design,
   records can be deleted; old data can be removed by the hotel.
