@@ -150,6 +150,12 @@ like `permV`).
 ## 4. Later phases – design notes
 
 ### 4.1 Phase 3 – Assistant (no paid AI)
+**Status: built** (branch `assistant`). What changed from the plan:
+* Approval and escalation lines are found by wording in the SOP (Freigabe, Führungskraft, eskalieren, approval, manager …), so existing pages work without new markup.
+* The service is `lib/assistant.js`, with routes `POST /api/assistant/ask`, `POST /api/assistant/:id/feedback`, `GET /api/assistant/modes`, `GET /api/assistant/report`, `POST /api/assistant/handled`.
+* The manager view of unanswered questions is a report page (`#/assistant/report`), not part of every answer.
+
+Original design notes:
 * Search over approved content only: published courses and lessons, and wiki pages the person may see (department, hotel and managers-only rules are reused).
 * The answer is the best SOP section(s): heading, numbered steps lifted from the page, and a link to the source.
 * "Needs a manager" and "escalate" flags come from marked sections in the SOP (e.g. a `> **Freigabe:**` block), never from guessing.
