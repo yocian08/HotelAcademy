@@ -1187,3 +1187,24 @@ details.fw-card[open] summary { margin-bottom: 12px; }
   .gx-bar { grid-template-columns: 1fr 70px 28px; }
 }
 .gx-more { border-style: dashed; color: var(--muted); }
+/* guest experience: action centre */
+.gx-foot { gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.gx-pillbtn { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; }
+.gx-decided { margin: 10px 0 0; }
+.gx-tiles .gx-kpi-btn { width: 100%; }
+.gx-alert { border-color: #f2c6c2; background: #fff7f6; }
+.gx-alert .v { color: #b42318; }
+.gx-view section { border-top: 1px solid var(--line); padding-top: 10px; }
+.gx-view h4 { margin: 0 0 6px; font-size: 14px; }
+.gx-view .row.between h4 { margin: 0; }
+.gx-list2 { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; }
+.gx-list2 li { overflow-wrap: anywhere; }
+.gx-imp th, .gx-imp td { white-space: nowrap; }
+.gx-imp tbody th { text-align: left; font-weight: 600; }
+.gx-ind { margin-left: 22px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-ink, var(--accent)); text-decoration: underline; cursor: pointer; text-align: left; }
+@media (max-width: 640px) { .gx-tiles { grid-template-columns: 1fr 1fr; } }
+.gx-periods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.gx-period { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.gx-period b { font-size: 24px; line-height: 1.1; }
+@media (max-width: 640px) { .gx-hide-sm { display: none; } }
