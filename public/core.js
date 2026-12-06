@@ -53,6 +53,8 @@ async function api(method, url, body) {
   const r = await fetch(url.startsWith('/api') ? BASE + url : url, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
   if (r.status === 401 && !url.includes('/login')) { setToken(''); S.me = null; renderAuth(); throw new Error('Please sign in'); }
+  // the hotel requires two-step sign-in and it isn't set up yet
+  if (r.status === 403 && data.code === '2fa_required') { setTimeout(boot); throw new Error(data.error); }
   if (!r.ok) throw new Error(data.error || 'Something went wrong');
   return data;
 }
@@ -444,10 +446,11 @@ async function renderAuth() {
     <label class="f"><span>Username</span><input type="text" id="l-user" autocomplete="username"></label>
     <label class="f"><span>Password</span><input type="password" id="l-pass" autocomplete="current-password"></label>
     <button class="btn primary" style="width:100%;justify-content:center">Sign in</button>
-    <p class="muted small" style="text-align:center;margin:0">Forgot your password? Ask your manager to reset it.</p></form></div>`;
+    <p class="small" style="text-align:center;margin:0"><a href="javascript:void 0" id="l-forgot">${t('Forgot password?')}</a></p></form></div>`;
   $$('[data-lang]').forEach(b => b.onclick = () => { localStorage.setItem('hh-lang', b.dataset.lang); renderAuth(); });
   $('#l-user').focus();
-  $('#lf').onsubmit = act(async e => { e.preventDefault(); const r = await POST('/api/login', { username: $('#l-user').value, password: $('#l-pass').value }); setToken(r.token); boot(); });
+  $('#l-forgot').onclick = () => renderForgot();
+  $('#lf').onsubmit = act(async e => { e.preventDefault(); await signIn($('#l-user').value, $('#l-pass').value); });
 }
 
 /** Logo: an image address (/img/…, https://…, data:…) or an emoji / letters. */
@@ -502,6 +505,7 @@ const NAV_ADMIN = [
   { id: 'paths', label: 'Onboarding plans', mod: 'onboarding', perm: ['content.central'], sec: 'Setup' },
   { id: 'tours', label: 'Guided tours', mod: 'tours', perm: ['content.central'], sec: 'Setup' },
   { id: 'qr', label: 'QR codes', mod: 'learning', perm: ['content.edit', 'people.view', 'info.manage'], sec: 'Setup' },
+  { id: 'security', label: 'Sign-in security', perm: ['settings.manage'], sec: 'Setup' },
   { id: 'settings', label: 'Settings', perm: ['settings.manage'], sec: 'Setup' },
 ];
 /** Render nav items grouped by their sec label. */
@@ -513,6 +517,7 @@ function navSections(items, item, sub = false) {
 const navAllowed = n => !n.perm || can(...n.perm);
 /** Simple line icons for the menu (no emojis). */
 const NAV_ICONS = {
+  "security": "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2",
   "contacts": "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM3 7h2M3 12h2M3 17h2M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8 17c.6-2.2 2.1-3.5 4-3.5s3.4 1.3 4 3.5",
   "phone": "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
   "first-week": "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
@@ -605,14 +610,16 @@ function accountMenu() {
     <label class="f"><span>${t('Email address')}</span><input type="text" id="pf-mail" value="${esc(S.me.email || '')}" placeholder="name@jufa.eu"></label>
     <label class="toggle"><input type="checkbox" id="pf-on" ${S.me.mailOff ? '' : 'checked'}> ${t('Send me a short email each morning when something is due')}</label>
     <button class="btn sm" id="pf-save" type="button" style="align-self:flex-start">${t('Save email settings')}</button>
+    <div id="tf-box" class="stack"></div>
     <h3>Change password</h3>
-    <label class="f"><span>Current password</span><input type="password" id="pw-cur"></label>
-    <label class="f"><span>New password</span><input type="password" id="pw-new"></label></div>`, {
+    <label class="f"><span>Current password</span><input type="password" id="pw-cur" autocomplete="current-password"></label>
+    <label class="f"><span>New password</span><input type="password" id="pw-new" autocomplete="new-password"><small>${t('At least 8 characters')}</small></label></div>`, {
     actions: [
       { label: t('My data & privacy'), onClick: () => { location.hash = '#/privacy'; } },
       { label: 'Sign out', onClick: async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); } },
       { label: 'Save password', primary: true, onClick: async b => { await POST('/api/me/password', { current: $('#pw-cur', b).value, next: $('#pw-new', b).value }); toast('Password changed'); } },
     ] });
+  if (BASE !== '/demo') twoFactorSection($('#tf-box')).catch(() => {});
   $('#pf-save').onclick = act(async () => { const u = await PUT('/api/me/prefs', { email: $('#pf-mail').value, mailOff: !$('#pf-on').checked }); S.me.email = u.email; S.me.mailOff = u.mailOff; toast(t('Saved')); });
 }
 
@@ -666,6 +673,7 @@ async function boot() {
     const me = await fetch(BASE + '/api/me', { headers: hdr }).then(r => r.ok ? r.json() : null);
     if (!me) return renderAuth();
     S.me = me.user; S.settings = me.settings; S.toursSeen = me.toursSeen; S.hotel = me.hotel; S.hotels = me.hotels || [];
+    if (S.me.must2fa) { applyTheme(S.settings); return renderForce2fa(); }
     S.groups = (await GET('/api/groups')).groups; refreshGroupNames();
     applyTheme(S.settings);
     document.documentElement.lang = LANG();

@@ -42,12 +42,12 @@ route('stats', async page => {
 route('people', async page => {
   if (!can('people.view', 'people.manage')) return (location.hash = '#/home');
   S.usersCache = null;
-  const [list, paths] = await Promise.all([users(), GET('/api/paths')]);
+  const [list, paths, tfa] = await Promise.all([users(), GET('/api/paths'), can('people.manage') ? GET('/api/users/2fa').catch(() => ({})) : {}]);
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>People</h1><p>Add new starters, assign them an onboarding plan and manage roles.</p></div><div class="row">${can('people.manage') ? `<a class="btn" href="#/first-day">${t('First day & invites')}</a><button class="btn primary" id="add" data-tour="people-add">+ Add person</button>` : ''}</div></div>
     <div class="help" style="margin-bottom:16px"><b>Groups:</b> ${(S.groups || []).map(g => `<b>${esc(L(g.name))}</b>${L(g.description) ? ' – ' + esc(L(g.description)) : ''}`).join(' · ')}${isAdmin() ? ` <a href="#/groups">${t('Edit permission groups')}</a>` : ''}</div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Username</th><th>Role</th>${multiHotel() ? `<th>${t('Hotel')}</th>` : ''}<th>Department</th><th>Start date</th><th>Onboarding plan</th><th></th></tr></thead><tbody>
-    ${list.map(u => `<tr style="${u.active ? '' : 'opacity:.5'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <span class="pill">Deactivated</span>'}${u.active && u.invited ? ` <span class="pill warn">${t('Invite sent')}</span>` : u.active && u.noPassword ? ` <span class="pill">${t('No password yet')}</span>` : ''}</td><td class="muted">${esc(u.username || '')}</td><td><span class="pill ${u.role === 'admin' ? 'accent' : ''}">${t(ROLE_NAMES[u.role] || u.role)}</span></td>
+    ${list.map(u => `<tr style="${u.active ? '' : 'opacity:.5'}"><td><b>${esc(u.name)}</b>${tfa[u.id] ? ` <span class="pill ok" title="${esc(t('Two-step sign-in is on'))}">2FA</span>` : ''}${u.active ? '' : ' <span class="pill">Deactivated</span>'}${u.active && u.invited ? ` <span class="pill warn">${t('Invite sent')}</span>` : u.active && u.noPassword ? ` <span class="pill">${t('No password yet')}</span>` : ''}</td><td class="muted">${esc(u.username || '')}</td><td><span class="pill ${u.role === 'admin' ? 'accent' : ''}">${t(ROLE_NAMES[u.role] || u.role)}</span></td>
       ${multiHotel() ? `<td class="small">${esc((u.hotels || []).map(hotelLabel).join(', '))}</td>` : ''}<td>${esc(u.department || '–')}</td><td>${fmtDate(u.startDate)}</td><td>${esc(L(paths.find(p => p.id === u.pathId)?.name) || (paths.find(p => p.department === u.department) ? t('Auto: ') + L(paths.find(p => p.department === u.department).name) : '–'))}</td>
       <td style="white-space:nowrap"><a class="btn ghost sm" href="#/progress/${u.id}">Progress</a>${can('people.manage') ? `<button class="btn ghost sm" data-e="${u.id}">Edit</button><button class="btn ghost sm" data-fd="${u.id}">${t('First day')}</button>${u.active && (u.noPassword || u.invited || !u.joinedAt && u.startDate >= today()) ? `<button class="btn ghost sm" data-inv="${u.id}">${t('Invite')}</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   const form = (u = {}) => `<div class="stack">
@@ -61,6 +61,7 @@ route('people', async page => {
     <label class="f"><span>${t('Email (for reminders)')}</span><input type="text" id="u-m" value="${esc(u.email || '')}" placeholder="name@jufa.eu"></label>
     ${u.id ? '' : `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('How do they get access?')}</span><div class="seg" id="u-how"><button type="button" class="on" data-how="invite">${t('Invite link')}</button><button type="button" data-how="password">${t('Temporary password')}</button></div><small class="muted" id="u-how-h">${t('They get a link (or QR code) and choose their own password. They can read their first-day info and the welcome course before day 1.')}</small></div>`}
     <label class="f" id="u-pw-f" ${u.id ? '' : 'hidden'}><span>${u.id ? 'Reset password' : 'Temporary password'}</span><input type="text" id="u-pw" placeholder="${u.id ? 'Leave empty to keep current password' : 'At least 6 characters'}"><small>Share it with them in person; they can change it under ⋯ → Your account.</small></label>
+    ${u.id && u.id !== S.me.id ? `<div class="row" style="gap:8px"><button type="button" class="btn sm" id="u-rl">${t('Reset link')}</button>${tfa[u.id] ? `<button type="button" class="btn ghost sm" id="u-r2">${t('Reset two-step sign-in')}</button>` : ''}<span class="muted small">${t('Safer than typing a password for them.')}</span></div>` : ''}
     ${u.id && u.id !== S.me.id ? `<label class="toggle"><input type="checkbox" id="u-a" ${u.active ? 'checked' : ''}> Active (can sign in)</label>` : ''}</div>`;
   const read = b => ({ name: $('#u-n', b).value, username: $('#u-u', b).value, department: $('#u-d', b).value, role: $('#u-r', b).value, startDate: $('#u-s', b).value, pathId: $('#u-p', b).value, email: $('#u-m', b).value, hotels: multiHotel() ? readHotelPick(b) : undefined, password: ($('#u-pw-f', b).hidden ? '' : $('#u-pw', b).value) || undefined, invite: !!$('#u-how .on[data-how="invite"]', b), active: $('#u-a', b) ? $('#u-a', b).checked : undefined });
   $('#add') && ($('#add').onclick = () => {
@@ -77,6 +78,9 @@ route('people', async page => {
   $$('[data-e]').forEach(btn => btn.onclick = () => {
     const u = list.find(x => x.id === btn.dataset.e);
     modal(t('Edit') + ' ' + u.name, form(u), { actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async b => { await PUT('/api/users/' + u.id, read(b)); toast('Saved'); S.usersCache = null; router(); } }] });
+    const mb = modal.last || document;
+    $('#u-rl', mb) && ($('#u-rl', mb).onclick = act(async () => { $('[data-x]', mb).click(); await resetLinkDialog(u); }));
+    $('#u-r2', mb) && ($('#u-r2', mb).onclick = act(async () => { $('[data-x]', mb).click(); await reset2faFor(u); router(); }));
   });
 });
 

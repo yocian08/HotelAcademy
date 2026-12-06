@@ -144,6 +144,15 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - **"Who we are" welcome module:** a short course (values, story, promise to guests, first days, 5 questions) and a wiki page. Replace the text in [square brackets] with your own story. It is placed as a **"before day 1"** step in every onboarding plan, together with the data protection course. New JUFA installations have it already; other hotels add it with one click on *First day & invites*.
 - Onboarding plans accept **day 0 = before day 1** (shown as "optional").
 
+## Sign-in security: two-step sign-in and password reset
+
+- **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.
+- **The hotel's rule** (*Manage → Setup → Sign-in security*): everyone decides / managers and admins must / everyone must. People who must use it set it up at their next sign-in; nothing else works until they have. The page shows how many people and managers have it on.
+- **Forgot password?** on the sign-in page: enter username or email and get a link by email (works once, 60 minutes). It needs email sending and the platform address (Settings → Email reminders); the link always uses that address, never the one in the request. The answer is always the same, so nobody can find out which accounts exist, and requests are rate-limited.
+- **Reset link from a manager** (People → Edit → *Reset link*): for staff without email, valid 3 days, with QR code or sent by email. Safer than typing a password for someone.
+- **Lost phone:** sign in with a backup code, or a manager clicks *Reset two-step sign-in* (People → Edit); the person is signed out everywhere and sets it up again.
+- A reset link never gets past two-step sign-in. After a password change or 2FA change, other devices are signed out and the person gets an email. New passwords need at least 8 characters and must not contain the username. 5 wrong codes end the sign-in attempt; failed attempts are in the audit log (links are never stored there).
+
 ## Contact book
 
 Menu *Shift → Contact book* (also a quick link on the start page): phone numbers within the company.

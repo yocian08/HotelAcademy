@@ -88,11 +88,11 @@ const AUDIT_SKIP = [/^\/api\/tours\/[^/]+\/seen$/, /^\/api\/me\/lang$/, /^\/api\
 app.use('/api', (req, res, next) => {
   if (req.method === 'GET') return next();
   const store = currentStore();
-  const p = '/api' + req.path;
+  const p = ('/api' + req.path).replace(/^(\/api\/invite\/)[^/]+/, '$1…');
   res.on('finish', () => {
     if (AUDIT_SKIP.some(re => re.test(p))) return;
     const ok = res.statusCode < 400;
-    if (!ok && !(p === '/api/login' && res.statusCode === 401)) return;
+    if (!ok && !((p === '/api/login' || p === '/api/login/2fa') && res.statusCode >= 400 && res.statusCode < 500)) return;
     const d = store.data;
     d.audit = d.audit || [];
     d.audit.push({ at: new Date().toISOString(), userId: req.user?.id || '', userName: req.user?.name || (p === '/api/login' ? String(req.body?.username || '').slice(0, 60) : ''),
@@ -125,7 +125,7 @@ function verify(pw, stored) {
   const b = crypto.scryptSync(pw, salt, 64);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff, invited: !!(u.invite && u.invite.exp > Date.now()), noPassword: !u.pass, joinedAt: u.joinedAt || '' });
+const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff, invited: !!(u.invite && u.invite.exp > Date.now() && u.invite.purpose !== 'reset'), noPassword: !u.pass, joinedAt: u.joinedAt || '' });
 
 // ---------- languages ----------
 // Content text can be a plain string or { de: '...', en: '...' }.
@@ -150,6 +150,8 @@ const str = (v, max = 20000) => String(v ?? '').slice(0, max);
 const userName = uid => db().users.find(u => u.id === uid)?.name || 'Former staff';
 
 /** auth() = any signed-in user; auth('perm') or auth('a', 'b') = needs one of these permissions */
+let sec = null; // lib/security.js, wired below
+const TFA_OPEN = [/^\/api\/me$/, /^\/api\/me\/2fa/, /^\/api\/me\/lang$/, /^\/api\/logout$/, /^\/api\/groups$/];
 function auth(...perms) {
   return (req, res, next) => {
     if (migrate(db())) save();
@@ -158,6 +160,8 @@ function auth(...perms) {
     const u = db().users.find(x => x.id === s.userId && x.active !== false);
     if (!u) return bad(res, 'Please sign in', 401);
     if (perms.length && !can(u, ...perms)) return bad(res, 'You do not have permission for this', 403);
+    // the hotel requires two-step sign-in for this person and it isn't set up yet: only the setup works
+    if (sec && sec.must(u) && !TFA_OPEN.some(re => re.test(req.path))) return res.status(403).json({ error: 'Please turn on two-step sign-in first', code: '2fa_required' });
     req.user = u;
     req.hotel = resolveHotel(req, u);
     Object.defineProperty(u, '_hotel', { value: req.hotel, writable: true, configurable: true, enumerable: false });
@@ -331,6 +335,7 @@ app.post('/api/login', (req, res) => {
     return bad(res, 'Wrong username or password', 401);
   }
   loginFails.delete(k);
+  if (sec && sec.enabled(u)) return res.json({ ok: true, twoFactor: true, ticket: sec.startSecondStep(u) });
   req.user = u;
   res.json({ ok: true, token: login(req, res, u) });
 });
@@ -371,7 +376,7 @@ app.put('/api/groups', auth('settings.manage'), (req, res) => {
 const isNewHire = u => { const n = require('./lib/onboard').dayNumber(u.startDate); return n !== null && n <= 14 && n >= -60 && (!!u.joinedAt || !can(u, 'people.manage')) && !!onboardingFor(u); };
 app.get('/api/me', auth(), (req, res) => {
   const seen = db().tourSeen.filter(x => x.userId === req.user.id).map(x => x.tourId);
-  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)], newHire: isNewHire(req.user) }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
+  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)], newHire: isNewHire(req.user), twoFactor: sec.enabled(req.user), must2fa: sec.must(req.user) }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
     hotel: req.hotel, hotels: hotelList().filter(h => userHotels(req.user).includes(h.id)) });
 });
 app.put('/api/me/prefs', auth(), (req, res) => {
@@ -389,9 +394,13 @@ app.put('/api/me/lang', auth(), (req, res) => {
 app.post('/api/me/password', auth(), (req, res) => {
   const { current, next } = req.body || {};
   if (!verify(str(current), req.user.pass)) return bad(res, 'Current password is wrong');
-  if (!next || next.length < 6) return bad(res, 'New password needs at least 6 characters');
+  if (!next || next.length < 8) return bad(res, 'New password needs at least 8 characters');
+  if (String(next).toLowerCase().includes(req.user.username)) return bad(res, 'Your password must not contain your username');
   req.user.pass = hash(next);
-  save();
+  // other devices are signed out; this one stays signed in
+  const mine = tokenOf(req);
+  for (const [k, v] of Object.entries(db().sessions)) if (v.userId === req.user.id && k !== mine) delete db().sessions[k];
+  save(); sec.notify(req.user, 'password');
   res.json({ ok: true });
 });
 
@@ -562,7 +571,7 @@ app.put('/api/users/:id', auth('people.manage'), (req, res) => {
     if (u.id === req.user.id) return bad(res, "You can't deactivate yourself");
     u.active = !!b.active;
   }
-  if (b.password) { u.pass = hash(str(b.password)); delete u.invite; }
+  if (b.password) { u.pass = hash(str(b.password)); delete u.invite; for (const [k, v] of Object.entries(db().sessions)) if (v.userId === u.id) delete db().sessions[k]; }
   save();
   res.json(publicUser(u));
 });
@@ -1060,7 +1069,9 @@ require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can
 require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
 require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
 require('./lib/today')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere });
-const onb = require('./lib/onboard')(app, { db, save, id, now, auth, bad, str, can, langOf, publicUser, onboardingFor, hash, login, userHotels, hotelName });
+sec = require('./lib/security')(app, { db, save, now, auth, bad, str, can, verify, hash, login, langOf, userHotels });
+app.get('/api/users/2fa', auth('people.manage'), (req, res) => res.json(Object.fromEntries(db().users.map(u => [u.id, sec.enabled(u)]))));
+const onb = require('./lib/onboard')(app, { db, save, id, now, auth, bad, str, can, langOf, publicUser, onboardingFor, hash, login, userHotels, hotelName, sec });
 require('./lib/contacts')(app, { db, save, id, now, auth, bad, str, can, homeOf, hotelName, hotelIds });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
