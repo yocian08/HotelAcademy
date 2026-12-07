@@ -166,8 +166,7 @@ route('daily', async (page, did) => {
   const load = act(async () => {
     const list = await GET('/api/daily?' + new URLSearchParams(Object.entries(f).filter(([, v]) => v)));
     $('#dl').innerHTML = list.length ? `<div class="list">${list.map(d => `<a class="li" href="#/daily/${d.id}"><div class="avatar">${initials(d.userName)}</div>
-      <div class="grow"><div class="t">${fmtDate(d.date)}${d.shift ? ' · ' + esc(d.shift) : ''} · ${esc(d.userName)}</div><div class="s">${esc(d.objective.slice(0, 120))}</div></div>
-      <span class="muted small">${t('{0} of {1} done', d.tasks.filter(x => x.done).length, d.tasks.length)}</span>
+      <div class="grow"><div class="t">${fmtDate(d.date)}${d.shift ? ' · ' + esc(d.shift) : ''} · ${esc(d.userName)}</div><div class="s">${esc(d.objective.length > 120 ? d.objective.slice(0, 120) + '…' : d.objective)}</div><div class="s">${t('{0} of {1} done', d.tasks.filter(x => x.done).length, d.tasks.length)}</div></div>
       ${d.approvedAt ? `<span class="pill ok">✓ ${t('Approved')}</span>` : d.submittedAt ? `<span class="pill warn">${t('Submitted')}</span>` : `<span class="pill">${t('Open')}</span>`}</a>`).join('')}</div>`
       : emptyState(t('No task lists yet'), isTrainer() ? t('Create one for a trainee’s next shift.') : t('Your trainer will add your daily tasks here.'));
   });

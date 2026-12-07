@@ -19,7 +19,7 @@ route('checklists', async (page, cid, sub) => {
       <h3>${esc(L(c.title))}</h3><p>${esc(L(c.description) || t('{0} items', c.itemCount))}</p>
       <p class="muted small" style="margin:10px 0 14px">${c.last ? t('Last: {0} by {1}', fmtDate(c.last.date), esc(c.last.userName)) : t('Not completed yet')} · ${t('{0} total', c.submissions)}</p>
       <div class="row"><a class="btn primary sm" href="#/checklists/${c.id}">Start</a><a class="btn sm" href="${fileUrl(`/api/checklists/${c.id}/blank.pdf?lang=${LANG()}`)}" target="_blank" title="Print a blank copy to fill in by hand">Print</a>
-      <a class="btn ghost sm" href="#/history?c=${c.id}" title="Signed-off history">🗂</a>${isEditor() && c.mayEdit !== false ? `<a class="btn ghost sm" href="#/checklists/${c.id}/edit" title="Edit checklist">✎</a>` : ''}</div></div>`).join('')}</div>`
+      ${can('history.view') ? `<a class="btn ghost sm" href="#/history?c=${c.id}" title="${t('Signed-off history')}">${t('History')}</a>` : ''}${isEditor() && c.mayEdit !== false ? `<a class="btn ghost sm" href="#/checklists/${c.id}/edit" title="${t('Edit checklist')}">${t('Edit')}</a>` : ''}</div></div>`).join('')}</div>`
       : emptyState('No checklists yet', isEditor() ? 'Build one in a minute: add sections and items.' : 'Your manager hasn’t added any checklists yet.', isEditor() ? '<a class="btn primary" href="#/checklists/new">Create a checklist</a>' : '');
   };
   draw();
