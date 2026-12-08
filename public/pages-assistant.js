@@ -50,13 +50,14 @@ function asCard(r) {
 route('assistant', async (page, sub) => {
   const info = await GET('/api/assistant/modes');
   if (sub === 'report' && info.report) return asReport(page, info);
+  if (sub) { history.replaceState(null, '', '#/assistant'); }
   let list = asLoad();
   let mode = info.modes.includes(sessionStorage.getItem('hh-as-mode')) ? sessionStorage.getItem('hh-as-mode') : 'employee';
   const lang = LOCALE().startsWith('de') ? 'de' : 'en';
   const ML = { employee: t('Employee'), trainer: t('Trainer'), manager: t('Manager') };
   page.innerHTML = `<div class="page as-page">
     <div class="page-head"><div><h1>${t('Assistant')}</h1><p class="muted">${t('Ask how something is done. Answers come only from your hotel’s approved SOPs and lessons, with the source.')}</p></div>
-      ${info.report ? `<a class="btn ghost" href="#/assistant/report">${t('Questions from staff')}</a>` : ''}</div>
+      ${info.report ? `<a class="btn" href="#/assistant/report">${t('Questions from staff')}</a>` : ''}</div>
     ${info.modes.length > 1 ? `<div class="tabs as-modes" role="tablist">${info.modes.map(m => `<button type="button" data-mode="${m}" class="${m === mode ? 'on' : ''}">${ML[m]}</button>`).join('')}</div>` : ''}
     <div id="as-list"></div>
     <form id="as-form" class="as-form card">
@@ -105,7 +106,7 @@ async function asReport(page, info) {
     const src = s => asSrc({ ...s, courseId: s.courseId || '' });
     page.innerHTML = `<div class="page as-page">
       <div class="page-head"><div><h1>${t('Questions from staff')}</h1><p class="muted">${t('What the team asked the assistant. Unanswered questions show which SOPs or lessons are missing. Names are not stored.')}</p></div>
-        <a class="btn ghost" href="#/assistant">${t('Assistant')}</a></div>
+        <a class="btn" href="#/assistant">${t('Assistant')}</a></div>
       <div class="row" style="margin-bottom:12px"><label class="muted small">${t('Period')} <select id="as-days">${[30, 90, 365].map(d => `<option value="${d}" ${d === days ? 'selected' : ''}>${t('{0} days', d)}</option>`).join('')}</select></label></div>
       <div class="grid c4">
         <div class="card kpi"><div class="l">${t('Questions')}</div><div class="v">${r.total}</div></div>

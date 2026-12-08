@@ -149,7 +149,7 @@ route('tours', async (page, tid) => {
   tourDraft = null;
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>Guided tours</h1><p>Step-by-step pop-ups that point at parts of the page – perfect for showing newcomers around.</p></div><a class="btn primary" href="#/tours/new">+ New tour</a></div>
-    ${tours.length ? `<div class="list">${tours.map(t => `<div class="li"><div class="grow"><div class="t">${esc(L(t.name))}</div><div class="s">${tr('Page')}: ${esc(tr(NAV.concat(NAV_ADMIN).find(n => n.id === t.route)?.label || t.route))} · ${tr('{0} steps', t.steps.length)} · ${t.autoStart ? tr('starts automatically on first visit') : tr('manual (via ? button)')} · ${tr('for ' + t.audience)}</div></div>
+    ${tours.length ? `<div class="list">${tours.map(t => `<div class="li li-wrap"><div class="grow"><div class="t">${esc(L(t.name))}</div><div class="s">${tr('Page')}: ${esc(tr(NAV.concat(NAV_ADMIN).find(n => n.id === t.route)?.label || t.route))} · ${tr('{0} steps', t.steps.length)} · ${t.autoStart ? tr('starts automatically on first visit') : tr('manual (via ? button)')} · ${tr('for ' + t.audience)}</div></div>
       <button class="btn sm" data-play="${t.id}">Preview</button><a class="btn sm" href="#/tours/${t.id}">Edit</a></div>`).join('')}</div>` : emptyState('No tours yet', 'Create one to welcome new staff.')}</div>`;
   $$('[data-play]').forEach(b => b.onclick = () => {
     const t = tours.find(x => x.id === b.dataset.play);
