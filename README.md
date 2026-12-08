@@ -109,6 +109,14 @@ See **[CLOUD-SETUP.md](CLOUD-SETUP.md)** for step-by-step instructions: GitHub, 
 - **Login protection:** after 8 wrong passwords for one username from one address, that login is blocked for 15 minutes.
 - Files: `Dockerfile`, `render.yaml`, `deploy/` (docker-compose + Caddy + backup script for your own server).
 
+### Running it for real (many staff, every day)
+- **No lost work:** changes are saved to disk within 1 second, in the background, written to a temporary file first and then swapped in, so `db.json` is never half-written. When the host stops or restarts the app (update, restart, crash), everything still waiting is saved first.
+- **Automatic daily backup:** once a day the app keeps a compressed copy in `data/backups/auto-YYYY-MM-DD.json.gz` (the last 14 days; change with `BACKUP_DAYS`). This is on top of the full backup in Settings, which also has the PDFs and uploads. Still copy the whole `data/` folder somewhere else regularly (`deploy/backup.sh`).
+- **If `db.json` is damaged** (disk problem, someone edited it by hand): the app keeps the damaged file as `db.broken-….json`, starts from the newest automatic backup and says so in the log. Without a readable backup it does **not** start, so the data is never overwritten by an empty app; copy a backup into the data folder and start again.
+- **Health check:** `/healthz` answers `ok`, or 503 when saving to disk keeps failing (disk full, no permission), so the host can alert you.
+- **Speed:** tested with 600 staff in 3 hotels and years of records (≈ 20 MB of data) with 60 people clicking nonstop at the same time: about 730 requests per second, most pages answer in under 0.1 s and 95 % in under 0.3 s, including the statistics. Pages and scripts are sent compressed (about a third of the size on phones).
+- **Settings:** `SAVE_MS` (how often changes are written, default 1000 ms), `BACKUP_DAYS` (default 14). Sign-ins that have expired are removed automatically.
+
 ## Manager portal (JUFA Academy part 13)
 
 **Roles** (People → Edit):
@@ -310,7 +318,7 @@ The platform must be online over **https** (e.g. `https://academy.your-hotel.at`
 
 ## Your data
 
-Everything is stored in the `data/` folder: `db.json` plus the signed PDFs in `data/pdfs/`. **To back up, copy that folder.** To start over, stop the app and delete it.
+Everything is stored in the `data/` folder: `db.json`, the signed PDFs in `data/pdfs/`, uploads in `data/uploads/` and the daily automatic backups in `data/backups/`. **To back up, copy that folder.** To start over, stop the app and delete it.
 
 ## Where the ideas came from
 

@@ -4,7 +4,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
-const { db: getDb, save, id, now, pdfDir, uploadDir, currentStore, isDemo, main, demoStore, runIn } = require('./lib/db');
+const { db: getDb, save, id, now, pdfDir, uploadDir, currentStore, isDemo, main, demoStore, runIn, dataVer } = require('./lib/db');
 const { submissionPdf, blankPdf } = require('./lib/pdf');
 const { defaultSettings, starterContent } = require('./lib/starter');
 
@@ -14,7 +14,10 @@ const PORT = process.env.PORT || 3000;
 if (process.env.TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY);
 const SETUP_TOKEN = process.env.SETUP_TOKEN || '';
 const sameSecret = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-app.get('/healthz', (req, res) => res.type('text').send('ok'));
+// health check for the host: 503 when saving to disk keeps failing (disk full, no permission …), so someone is alerted
+app.get('/healthz', (req, res) => main.lastError ? res.status(503).type('text').send('saving failed – see the app log') : res.type('text').send('ok'));
+// smaller downloads on phones (scripts, pages, lists): gzip everything bigger than 1 KB
+app.use(require('compression')({ threshold: 1024 }));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
@@ -110,6 +113,7 @@ const db = getDb;
 // ---------- helpers ----------
 // ---------- permission groups (see lib/permissions.js) ----------
 const { PERMISSIONS, PERM_KEYS, migrate } = require('./lib/permissions');
+const look = require('./lib/lookup');
 const groups = () => db().settings?.groups || [];
 const groupOf = u => groups().find(g => g.id === u.role);
 const permsOf = u => new Set(groupOf(u)?.perms || []);
@@ -152,13 +156,16 @@ const userName = uid => db().users.find(u => u.id === uid)?.name || 'Former staf
 /** auth() = any signed-in user; auth('perm') or auth('a', 'b') = needs one of these permissions */
 let sec = null; // lib/security.js, wired below
 const TFA_OPEN = [/^\/api\/me$/, /^\/api\/me\/2fa/, /^\/api\/me\/lang$/, /^\/api\/logout$/, /^\/api\/groups$/];
+const migrated = new WeakMap(); // data → change counter when migrate() last ran
 function auth(...perms) {
   return (req, res, next) => {
-    if (migrate(db())) save();
-    const s = db().sessions[tokenOf(req)];
+    // groups/hotels repair: only needed again after something changed (it walks all users and records)
+    const d = db();
+    if (migrated.get(d) !== dataVer()) { if (migrate(d)) save(); migrated.set(d, dataVer()); }
+    const s = d.sessions[tokenOf(req)];
     if (!s || s.exp < Date.now()) return bad(res, 'Please sign in', 401);
-    const u = db().users.find(x => x.id === s.userId && x.active !== false);
-    if (!u) return bad(res, 'Please sign in', 401);
+    const u = look(d).user(s.userId);
+    if (!u || u.active === false) return bad(res, 'Please sign in', 401);
     if (perms.length && !can(u, ...perms)) return bad(res, 'You do not have permission for this', 403);
     // the hotel requires two-step sign-in for this person and it isn't set up yet: only the setup works
     if (sec && sec.must(u) && !TFA_OPEN.some(re => re.test(req.path))) return res.status(403).json({ error: 'Please turn on two-step sign-in first', code: '2fa_required' });
@@ -254,6 +261,7 @@ function applyTemplate(tid, adminId) {
   for (const r of d.compRecords || []) if (mM.has(r.compId)) r.compId = mM.get(r.compId).id;
   for (const x of d.pathDone || []) if (mS.has(x.stepId)) x.stepId = mS.get(x.stepId);
   for (const u of d.users) if (u.pathId && mP.has(u.pathId)) u.pathId = mP.get(u.pathId).id;
+  look.reset(); // ids inside records changed
   d.compRecords = (d.compRecords || []).filter(r => d.competencies.some(x => x.id === r.compId));
   // template threads replace earlier copies with the same title (loading a template twice doesn't duplicate them)
   if (c.threads) d.threads = [...c.threads, ...d.threads.filter(x => !c.threads.some(n => n.title === x.title))];
@@ -579,12 +587,12 @@ app.put('/api/users/:id', auth('people.manage'), (req, res) => {
 // ---------- wiki ----------
 const canSeePage = (p, u) => (!p.managersOnly || can(u, 'wiki.trainer', 'content.edit')) && hotelOk(u._hotel, p.hotels); // trainer-only pages, own hotel
 app.get('/api/wiki', auth('wiki.view'), (req, res) => {
-  const reads = new Set(db().wikiReads.filter(r => r.userId === req.user.id).map(r => r.pageId));
+  const reads = new Set(look(db()).readsOf(req.user.id).map(r => r.pageId));
   const lang = langOf(req.user);
-  const readCount = {}; for (const r of db().wikiReads) readCount[r.pageId] = (readCount[r.pageId] || 0) + 1;
-  const mins = b => { const m = String(pick(b, lang) || '').match(/(?:ca\.?|~|about)\s*(\d{1,3})\s*min/i); return m ? +m[1] : Math.max(1, Math.round(wordCount(b) / 180)); };
+  const readCount = {}; for (const w of db().wiki) readCount[w.id] = look(db()).readsOfPage(w.id).length;
+  const mins = b => readMins(b, lang);
   res.json(db().wiki.filter(p => canSeePage(p, req.user)).map(p => ({ id: p.id, mins: mins(p.body), reads: readCount[p.id] || 0, cover: firstImage(p.body), title: p.title, category: p.category, departments: p.departments, hotels: p.hotels || [], mayEdit: mayEditItem(req, p), updatedAt: p.updatedAt, requireRead: p.requireRead, managersOnly: !!p.managersOnly, order: p.order || 0, read: reads.has(p.id),
-    excerpt: String(pick(p.body, lang)).replace(/^#.*$/m, '').replace(/[#>*_`|\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160) })));
+    excerpt: wikiExcerpt(p.body, lang) })));
 });
 // Full-text search over the wiki, course lessons and checklists. A result matches if ANY search word appears
 // (pages that contain more of the words rank first). Each result carries the matching passages – the
@@ -642,7 +650,7 @@ app.get('/api/wiki/search', auth('wiki.view'), (req, res) => {
   const words = [...new Set(fold(req.query.q).split(/[^a-z0-9€.,:/-]+/).map(w => w.replace(/^[.,:/-]+|[.,:/-]+$/g, '')).filter(w => w.length >= 2))].slice(0, 8);
   if (!words.length) return res.json([]);
   const lang = langOf(req.user), other = lang === 'de' ? 'en' : 'de';
-  const reads = new Set(db().wikiReads.filter(r => r.userId === req.user.id).map(r => r.pageId));
+  const reads = new Set(look(db()).readsOf(req.user.id).map(r => r.pageId));
   const otherOf = v => (v && typeof v === 'object' ? v[other] || '' : '');
   const out = [];
   // one searchable item: title, markdown body (reader's language, falls back to the other language for passages)
@@ -715,7 +723,7 @@ app.delete('/api/wiki/:id', auth('content.edit'), (req, res) => {
   db().wiki = db().wiki.filter(x => x.id !== req.params.id); save(); res.json({ ok: true });
 });
 app.post('/api/wiki/:id/read', auth('wiki.view'), (req, res) => {
-  if (!db().wikiReads.some(r => r.pageId === req.params.id && r.userId === req.user.id))
+  if (!look(db()).hasRead(req.user.id, req.params.id))
     db().wikiReads.push({ pageId: req.params.id, userId: req.user.id, at: now() });
   save(); res.json({ ok: true });
 });
@@ -732,7 +740,7 @@ const bestScore = p => (p && p.attempts.length ? Math.max(...p.attempts.map(a =>
 app.get('/api/courses', auth('training.view', 'content.edit'), (req, res) => {
   const editor = canEdit(req.user);
   res.json(db().courses.filter(c => editor || c.published).map(c => {
-    const p = db().progress.find(x => x.userId === req.user.id && x.courseId === c.id);
+    const p = look(db()).progress(req.user.id, c.id);
     return { id: c.id, title: c.title, description: c.description, departments: c.departments, published: c.published,
       lessonCount: c.lessons.length, questionCount: c.exam?.drawCount || c.exam?.questions?.length || 0,
       lessonsDone: p ? p.lessonsDone.filter(l => c.lessons.some(x => x.id === l)).length : 0, passed: passed(p), best: bestScore(p),
@@ -742,7 +750,7 @@ app.get('/api/courses', auth('training.view', 'content.edit'), (req, res) => {
 app.get('/api/courses/:id', auth('training.view', 'content.edit'), (req, res) => {
   const c = db().courses.find(x => x.id === req.params.id);
   if (!c || (!c.published && !canEdit(req.user))) return bad(res, 'Course not found', 404);
-  const p = db().progress.find(x => x.userId === req.user.id && x.courseId === c.id) || { lessonsDone: [], attempts: [] };
+  const p = look(db()).progress(req.user.id, c.id) || { lessonsDone: [], attempts: [] };
   const out = JSON.parse(JSON.stringify(c));
   if (!(canEdit(req.user) && req.query.edit)) {
     // Question bank: draw a random set for this attempt and remember it, so grading uses exactly these questions.
@@ -980,28 +988,37 @@ app.delete('/api/paths/:id', auth('content.central'), (req, res) => { db().paths
 function pathForUser(u) {
   return db().paths.find(p => p.id === u.pathId) || db().paths.find(p => p.department && p.department === u.department) || null;
 }
+/** remember results of text work (teasers, reading time) per text – texts change rarely, pages are opened all the time */
+const textMemo = (fn) => { const objs = new WeakMap(), strs = new Map();
+  return (v, ...rest) => { const k = rest.join('|'); const m = v && typeof v === 'object' ? (objs.get(v) || (objs.set(v, new Map()), objs.get(v))) : null;
+    const key = m ? k : String(v ?? '') + '\u0000' + k, store = m || strs;
+    if (store.has(key)) return store.get(key);
+    const r = fn(v, ...rest); if (!m && strs.size > 5000) strs.clear(); store.set(key, r); return r; }; };
+const readMins = textMemo((b, lang) => { const m = String(pick(b, lang) || '').match(/(?:ca\.?|~|about)\s*(\d{1,3})\s*min/i); return m ? +m[1] : Math.max(1, Math.round(wordCount(b) / 180)); });
+const wikiExcerpt = textMemo((b, lang) => String(pick(b, lang)).replace(/^#.*$/m, '').replace(/[#>*_`|\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160));
 /** Plain-text teaser of a (Markdown) text, per language. */
-function teaser(v, n = 150) {
+const teaser = textMemo(teaserRaw);
+function teaserRaw(v, n = 150) {
   const one = x => String(x || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').split('\n').filter(l => !/^\s*(#|>|\||---|```)/.test(l)).join(' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`~]+/g, '').replace(/^\s*[-•\d.]+\s+/gm, '').replace(/\s+/g, ' ').trim();
   const cut = x => { const s = one(x); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + ' …' : s; };
   return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : cut(v);
 }
-const firstImage = v => { const m = JSON.stringify(v || '').match(/!\[[^\]]*\]\((\/(?:brand|img)\/[\w./-]{1,200}\.(?:png|jpe?g|webp))\)/i); return m && !m[1].includes('..') ? m[1] : ''; };
-const wordCount = v => String((v && typeof v === 'object' ? (v.de || Object.values(v)[0]) : v) || '').split(/\s+/).filter(Boolean).length;
+const firstImage = textMemo(v => { const m = JSON.stringify(v || '').match(/!\[[^\]]*\]\((\/(?:brand|img)\/[\w./-]{1,200}\.(?:png|jpe?g|webp))\)/i); return m && !m[1].includes('..') ? m[1] : ''; });
+const wordCount = textMemo(v => String((v && typeof v === 'object' ? (v.de || Object.values(v)[0]) : v) || '').split(/\s+/).filter(Boolean).length);
 function onboardingFor(u) {
   const p = pathForUser(u);
   if (!p) return null;
-  const d = db();
+  const d = db(), L = look(d);
   const steps = p.steps.map(s => {
     let title = s.text, done = false, link = '', desc = '', cover = '', mins = 0, count = 0;
-    if (s.type === 'wiki') { const w = d.wiki.find(x => x.id === s.refId); title = w?.title || '?'; done = d.wikiReads.some(r => r.userId === u.id && r.pageId === s.refId); link = '#/wiki/' + s.refId;
+    if (s.type === 'wiki') { const w = L.wikiPage(s.refId); title = w?.title || '?'; done = L.hasRead(u.id, s.refId); link = '#/wiki/' + s.refId;
       if (w) { desc = teaser(w.body); cover = firstImage(w.body); mins = Math.max(1, Math.round(wordCount(w.body) / 180)); } }
-    if (s.type === 'course') { const c = d.courses.find(x => x.id === s.refId); title = c?.title || '?'; done = passed(d.progress.find(x => x.userId === u.id && x.courseId === s.refId)); link = '#/learning/' + s.refId;
+    if (s.type === 'course') { const c = L.course(s.refId); title = c?.title || '?'; done = passed(L.progress(u.id, s.refId)); link = '#/learning/' + s.refId;
       if (c) { desc = teaser(c.description); cover = c.cover || ''; count = (c.lessons || []).length; } }
-    if (s.type === 'checklist') { const c = d.checklists.find(x => x.id === s.refId); title = c?.title || '?'; done = d.submissions.some(x => x.userId === u.id && x.checklistId === s.refId); link = '#/checklists/' + s.refId;
+    if (s.type === 'checklist') { const c = L.checklist(s.refId); title = c?.title || '?'; done = L.hasSubmitted(u.id, s.refId); link = '#/checklists/' + s.refId;
       if (c) { desc = teaser(c.description); count = (c.sections || []).reduce((n, x) => n + (x.items || []).length, 0); } }
-    if (s.type === 'task') done = d.pathDone.some(x => x.userId === u.id && x.stepId === s.id);
+    if (s.type === 'task') done = L.stepDone(u.id, s.id);
     return { ...s, title, done, link, desc, cover, mins, count };
   });
   return { id: p.id, name: p.name, startDate: u.startDate, steps, done: steps.filter(s => s.done).length, total: steps.length };
@@ -1043,10 +1060,11 @@ app.post('/api/tours/:id/seen', auth(), (req, res) => {
 app.get('/api/stats', auth('dashboard.view'), (req, res) => {
   const d = db();
   const staff = d.users.filter(u => u.active !== false && u.username !== '__system' && userHere(req.hotel, u));
+  const L = look(d), staffIds = new Set(staff.map(u => u.id));
   const subsHere = d.submissions.filter(s => recordHere(req.hotel, s.hotelId));
   const wc = d.settings?.privacy?.worksCouncil, minGroup = d.settings?.privacy?.minGroup || 5;
   const courses = d.courses.filter(c => c.published).map(c => {
-    const ps = d.progress.filter(p => p.courseId === c.id && staff.some(u => u.id === p.userId));
+    const ps = L.progressFor(c.id).filter(p => staffIds.has(p.userId));
     const attempts = ps.flatMap(p => p.attempts);
     const audience = staff.filter(u => !c.departments.length || c.departments.includes(u.department));
     return { id: c.id, title: c.title, audience: audience.length, started: ps.filter(p => p.lessonsDone.length || p.attempts.length).length,
@@ -1056,23 +1074,23 @@ app.get('/api/stats', auth('dashboard.view'), (req, res) => {
   });
   const people = staff.map(u => {
     const ob = onboardingFor(u);
-    const ps = d.progress.filter(p => p.userId === u.id);
+    const ps = L.progressOf(u.id);
     const scores = ps.map(bestScore).filter(x => x !== null);
     return { id: u.id, name: u.name, department: u.department, role: u.role, startDate: u.startDate,
       onboarding: ob ? Math.round(100 * ob.done / Math.max(1, ob.total)) : null,
       coursesPassed: ps.filter(passed).length, avgBest: scores.length && !wc ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
-      wikiRead: d.wikiReads.filter(r => r.userId === u.id).length, checklists: d.submissions.filter(s => s.userId === u.id).length };
+      wikiRead: L.readsOf(u.id).length, checklists: L.submissionsOf(u.id).length };
   });
   // checklist submissions per day, last 14 days
   const days = [];
   for (let i = 13; i >= 0; i--) {
     const day = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
-    days.push({ day, count: subsHere.filter(s => s.date === day).length });
+    days.push({ day, count: L.submissionsOn(day).filter(s => recordHere(req.hotel, s.hotelId)).length });
   }
-  const mustRead = d.wiki.filter(w => w.requireRead && !w.managersOnly).map(w => ({ id: w.id, title: w.title, read: d.wikiReads.filter(r => r.pageId === w.id && staff.some(u => u.id === r.userId)).length, of: staff.length }));
+  const mustRead = d.wiki.filter(w => w.requireRead && !w.managersOnly).map(w => ({ id: w.id, title: w.title, read: L.readsOfPage(w.id).filter(r => staffIds.has(r.userId)).length, of: staff.length }));
   // exam questions most often wrong
   const wrong = {};
-  for (const c of d.courses) for (const p of d.progress.filter(x => x.courseId === c.id)) for (const a of p.attempts) for (const r of a.results || []) {
+  for (const c of d.courses) for (const p of L.progressFor(c.id)) for (const a of p.attempts) for (const r of a.results || []) {
     if (!r.correct) { const q = c.exam.questions.find(x => x.id === r.id); if (q) { wrong[q.id] = wrong[q.id] || { text: q.text, course: c.title, count: 0 }; wrong[q.id].count++; } }
   }
   res.json({ totals: { staff: staff.length, courses: courses.length, wiki: d.wiki.length, submissions: subsHere.length, threads: d.threads.length },
@@ -1088,7 +1106,7 @@ app.get('/api/home', auth(), (req, res) => {
   const subsHere = d.submissions.filter(s => recordHere(req.hotel, s.hotelId));
   res.json({
     onboarding: onboardingFor(u),
-    mustRead: can(u, 'wiki.view') ? d.wiki.filter(w => w.requireRead && canSeePage(w, u) && !d.wikiReads.some(r => r.userId === u.id && r.pageId === w.id)).map(w => ({ id: w.id, title: w.title })) : [],
+    mustRead: can(u, 'wiki.view') ? d.wiki.filter(w => w.requireRead && canSeePage(w, u) && !look(d).hasRead(u.id, w.id)).map(w => ({ id: w.id, title: w.title })) : [],
     todayChecklists: mine.map(c => ({ id: c.id, title: c.title, shift: c.shift, doneToday: subsHere.some(s => s.checklistId === c.id && s.date === today) })),
     recentThreads: can(u, 'threads.view') ? d.threads.filter(t => recordHere(req.hotel, t.hotelId)).sort((a, b) => (b.posts.at(-1)?.createdAt || '').localeCompare(a.posts.at(-1)?.createdAt || '')).slice(0, 4).map(t => ({ id: t.id, title: t.title, replies: t.posts.length - 1 })) : null,
     recentSubmissions: can(u, 'history.view') ? subsHere.slice(-5).reverse().map(s => ({ id: s.id, title: s.title, date: s.date, userName: s.userName, shift: s.shift })) : null,
@@ -1119,4 +1137,23 @@ require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langO
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-app.listen(PORT, () => console.log(`HotelHub running → http://localhost:${PORT}`));
+// unexpected errors in a route: log them, answer with a short message (no stack traces to the browser)
+app.use((err, req, res, next) => {
+  if (err?.type === 'entity.too.large') return bad(res, 'This upload is too large', 413);
+  if (err?.type === 'entity.parse.failed') return bad(res, 'The request could not be read', 400);
+  console.error('Error in', req.method, req.path, err);
+  if (res.headersSent) return next(err);
+  bad(res, 'Something went wrong on the server. Please try again.', 500);
+});
+
+// signed-in sessions that ran out are removed (at start and every hour), so the list does not grow forever
+function pruneSessions(store) {
+  const s = store?.data?.sessions; if (!s) return;
+  let n = 0; for (const [k, v] of Object.entries(s)) if (!v || v.exp < Date.now()) { delete s[k]; n++; }
+  if (n) store.save();
+}
+pruneSessions(main);
+setInterval(() => { pruneSessions(main); pruneSessions(demoStore()); }, 60 * 60 * 1000).unref();
+
+const server = app.listen(PORT, () => console.log(`HotelHub running → http://localhost:${PORT}${main.loadedFrom.startsWith('backup') ? '  (started from ' + main.loadedFrom + ')' : ''}`));
+server.keepAliveTimeout = 65000; server.headersTimeout = 66000; // longer than typical load balancer idle timeouts
