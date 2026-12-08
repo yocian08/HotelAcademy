@@ -1007,13 +1007,7 @@ function onboardingFor(u) {
   return { id: p.id, name: p.name, startDate: u.startDate, steps, done: steps.filter(s => s.done).length, total: steps.length };
 }
 app.get('/api/onboarding', auth(), (req, res) => res.json(onboardingFor(req.user)));
-// Practice screen: remember which training tasks a person has solved
-app.post('/api/practice/:task', auth('practice.use'), (req, res) => {
-  if (!/^t[1-9]$/.test(req.params.task)) return bad(res, 'Unknown task');
-  req.user.practice = { ...(req.user.practice || {}), [req.params.task]: now() };
-  save();
-  res.json(req.user.practice);
-});
+// Practice screen results: lib/drills.js
 app.post('/api/onboarding/:stepId', auth(), (req, res) => {
   const d = db();
   // only "task" steps of the person's own plan are ticked by hand; the rest tick themselves
@@ -1116,6 +1110,7 @@ require('./lib/assistant')(app, { db, save, id, now, auth, bad, str, can, pick, 
 require('./lib/glossary')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/phrases')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/scenarios')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
+require('./lib/drills')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
