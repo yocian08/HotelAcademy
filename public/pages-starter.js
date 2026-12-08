@@ -488,3 +488,80 @@ async function scEdit(page, sid) {
   };
   draw();
 }
+
+/* ---------------- first-shift cheat sheet ---------------- */
+/** text with [gaps] the hotel still has to fill in shown as marked boxes */
+const svText = v => esc(L(v)).replace(/\[([^\]\n]{1,60})\]/g, '<mark class="sv-gap" title="' + esc(t('Your hotel still has to fill this in')) + '">$1</mark>');
+const svGaps = s => [...s.rules.flatMap(r => [r.title, r.text]), ...s.calls.flatMap(c => [c.problem, c.who, c.phone]), ...s.questions.flatMap(q => [q.q, q.a])]
+  .reduce((n, v) => n + ((typeof v === 'string' ? v : L(v)).match(/\[[^\]\n]{1,60}\]/g) || []).length, 0);
+
+route('survival', async (page, sub) => {
+  if (sub === 'edit') return svEdit(page);
+  const s = await GET('/api/survival');
+  const gaps = svGaps(s);
+  page.innerHTML = `<div class="page kb sv">
+    <section class="kb-hero sv-hero">
+      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-txt">
+        <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · keep it open on your first shifts')}</p>
+          ${s.mayEdit ? `<a class="btn sm primary" href="#/survival/edit">${t('Edit')}</a>` : ''}</div>
+        <h1>${t('First shift')}</h1>
+        <p>${t('What to do when you are unsure, who to call for what, and quick answers to what guests ask most.')}</p>
+        <label class="kb-search">${OBX_I.search}<input type="search" id="sv-q" placeholder="${esc(t('Search, e.g. Wi-Fi, breakfast, broken …'))}" autocomplete="off"></label>
+        <div class="kb-chips"><button type="button" data-jump="sv-rules">${t('If you are unsure')}</button><button type="button" data-jump="sv-calls">${t('Who do I call?')}</button><button type="button" data-jump="sv-qs">${t('Guests often ask')}</button></div>
+      </div>
+    </section>
+    ${s.mayEdit && gaps ? `<div class="help sv-help">⚠ ${t('{0} gaps are still open (marked yellow). Fill them in for your hotel.', gaps)} <a href="#/survival/edit">${t('Fill in now')} →</a></div>` : ''}
+    <section class="sv-sec" id="sv-rules"><h2>${t('If you are unsure')}</h2>
+      <div class="sv-rules">${s.rules.map((r, i) => `<article class="sv-rule" data-f="${esc(L(r.title) + ' ' + L(r.text))}"><span class="sv-n">${i + 1}</span><div><h3>${svText(r.title)}</h3>${L(r.text) ? `<p>${svText(r.text)}</p>` : ''}</div></article>`).join('')}</div></section>
+    <section class="sv-sec" id="sv-calls"><h2>${t('Who do I call?')}</h2>
+      <div class="sv-calls">${s.calls.map(c => { const real = c.phone && !/\[/.test(c.phone);
+        return `<div class="sv-call" data-f="${esc(L(c.problem) + ' ' + L(c.who) + ' ' + c.phone)}"><div class="grow"><b>${svText(c.problem)}</b><span>→ ${svText(c.who)}</span></div>
+          ${real ? `<a class="btn sm primary sv-tel" href="${telHref(c.phone)}">📞 ${esc(c.phone)}</a>` : c.phone ? `<span class="sv-tel">${svText(c.phone)}</span>` : ''}</div>`; }).join('')}</div></section>
+    <section class="sv-sec" id="sv-qs"><h2>${t('Guests often ask')}</h2>
+      <div class="sv-qs">${s.questions.map(q => `<details class="sv-q" data-f="${esc(L(q.q) + ' ' + L(q.a))}"><summary>${svText(q.q)}</summary><p>${svText(q.a)}</p></details>`).join('')}</div></section>
+    <p class="muted sv-none" hidden>${t('Nothing found. Ask a colleague – and tell your trainer, so it gets added.')}</p>
+    <div class="sv-foot">${s.read ? `<span class="pill ok">✓ ${t('You have read it')}</span>` : `<button class="btn primary" id="sv-read">✓ ${t('I have read it')}</button>`}
+      ${S.me.newHire ? `<a class="btn" href="#/first-week">${t('Where is what')} →</a>` : ''}<a class="btn" href="#/phrases">${t('What do I say?')} →</a></div>
+    ${s.updatedAt ? `<p class="muted small">${t('Last changed by {0}, {1}', esc(s.updatedByName), fmtDate(s.updatedAt))}</p>` : ''}
+  </div>`;
+  $$('[data-jump]', page).forEach(a => a.onclick = () => $('#' + a.dataset.jump)?.scrollIntoView({ behavior: 'smooth' }));
+  $('#sv-q').oninput = e => {
+    const q = glossKey(e.target.value.trim()); let shown = 0;
+    $$('[data-f]', page).forEach(el => { const hit = !q || glossKey(el.dataset.f).includes(q); el.hidden = !hit; if (hit) shown++; if (el.tagName === 'DETAILS') el.open = !!q && hit; });
+    $$('.sv-sec', page).forEach(sec => sec.hidden = !!q && !$$('[data-f]', sec).some(el => !el.hidden));
+    $('.sv-none', page).hidden = shown > 0;
+  };
+  $('#sv-read') && ($('#sv-read').onclick = act(async () => { await POST('/api/survival/read', {}); toast(t('Great – it stays here whenever you need it.')); router(); }));
+});
+
+async function svEdit(page) {
+  const s = await GET('/api/survival');
+  if (!s.mayEdit) return (location.hash = '#/survival');
+  const x = { rules: s.rules, calls: s.calls, questions: s.questions };
+  const LISTS = {
+    rules: { label: t('If you are unsure'), blank: { title: '', text: '' }, fields: [['title', t('Rule'), 'input'], ['text', t('Explanation'), 'textarea']] },
+    calls: { label: t('Who do I call?'), blank: { problem: '', who: '', phone: '' }, fields: [['problem', t('Problem'), 'input'], ['who', t('Who / what to do'), 'input'], ['phone', t('Phone or extension'), 'plain']] },
+    questions: { label: t('Guests often ask'), blank: { q: '', a: '' }, fields: [['q', t('Question'), 'input'], ['a', t('Answer'), 'textarea']] },
+  };
+  const read = () => {
+    for (const [k, cfg] of Object.entries(LISTS)) $$(`[data-list="${k}"] .sv-ed-row`, page).forEach((row, i) => {
+      for (const [f, , kind] of cfg.fields) { const v = $(`[data-f="${f}"]`, row).value.trim(); x[k][i][f] = kind === 'plain' ? v : setL(x[k][i][f], v); }
+    });
+  };
+  const draw = () => {
+    page.innerHTML = `<div class="page sc-edit sv-edit"><a class="muted small" href="#/survival">← ${t('First shift')}</a>
+      <div class="page-head"><div><h1>${t('Edit the first-shift cheat sheet')}</h1><p>${t('Write it for someone on their very first shift: short, concrete, with real numbers. Text in [square brackets] shows as a gap still to fill in.')}</p></div></div>
+      ${Object.entries(LISTS).map(([k, cfg]) => `<div class="card stack" data-list="${k}"><div class="row between"><h3>${cfg.label}</h3><span class="muted small">${x[k].length}</span></div>
+        ${x[k].map((it, i) => `<div class="sv-ed-row"><div class="sv-ed-f">${cfg.fields.map(([f, lab, kind]) => `<label class="f"><span>${lab}</span>${kind === 'textarea' ? `<textarea data-f="${f}" rows="2">${esc(Lonly(it[f]))}</textarea>` : `<input type="text" data-f="${f}" value="${esc(kind === 'plain' ? it[f] : Lonly(it[f]))}">`}</label>`).join('')}</div>
+          <div class="sv-ed-b"><button class="btn ghost sm" data-up="${k}:${i}" ${i ? '' : 'disabled'} title="${esc(t('Move up'))}">↑</button><button class="btn ghost sm" data-rm="${k}:${i}" title="${esc(t('Remove'))}">✕</button></div></div>`).join('')}
+        <button class="btn sm" data-add="${k}">+ ${t('Add')}</button></div>`).join('')}
+      <div class="sticky-save row">${!s.isStarter ? `<button class="btn" id="sv-reset">${t('Back to the starter sheet')}</button>` : ''}<span class="grow"></span><button class="btn primary" id="sv-save">${t('Save')}</button></div></div>`;
+    $$('[data-add]', page).forEach(b => b.onclick = () => { read(); x[b.dataset.add].push({ ...LISTS[b.dataset.add].blank }); draw(); $$(`[data-list="${b.dataset.add}"] .sv-ed-row`, page).pop()?.querySelector('input,textarea')?.focus(); });
+    $$('[data-rm]', page).forEach(b => b.onclick = () => { read(); const [k, i] = b.dataset.rm.split(':'); x[k].splice(+i, 1); draw(); });
+    $$('[data-up]', page).forEach(b => b.onclick = () => { read(); const [k, i] = b.dataset.up.split(':'); const a = x[k]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; draw(); });
+    $('#sv-save').onclick = act(async () => { read(); await PUT('/api/survival', x); toast(t('Saved')); location.hash = '#/survival'; });
+    $('#sv-reset') && ($('#sv-reset').onclick = act(async () => { if (await confirmBox(t('Back to the starter sheet?'), t('Your hotel\'s own text is removed and the starter sheet is shown again.'))) { await DEL('/api/survival'); location.hash = '#/survival'; } }));
+  };
+  draw();
+}

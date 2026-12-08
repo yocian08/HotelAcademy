@@ -14,6 +14,9 @@ route('today', async (page, sub) => {
   let shift = sessionStorage.getItem('hh-shift') || (new Date().getHours() < 14 ? 'morning' : 'evening');
   let r;
   const load = async () => { r = await GET('/api/today' + (team ? '?team=' + encodeURIComponent(team) : '')); team = r.team; };
+  // new starters (first 2 weeks): the first-shift cheat sheet, until they say they have read it
+  let sv = null;
+  if (S.me.newHire) { try { sv = await GET('/api/survival'); } catch { sv = null; } }
   await load();
   let firstVisit = !myTeam() && !S.me.department && r.teams.length > 1, picking = firstVisit;
   const dayName = new Date().toLocaleDateString(LANG() === 'de' ? 'de-AT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -44,6 +47,9 @@ route('today', async (page, sub) => {
         ${picking ? `<div class="bubbles">${r.teams.map(x => `<button class="bubble ${x === team && !firstVisit ? 'on' : ''}" data-team="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
           : `<div class="bubbles"><span class="bubble on">${esc(team)}</span><button class="btn ghost sm" id="td-switch">${t('Switch team')}</button></div>`}</div>
 
+      ${sv ? `<a class="today-sv ${sv.read ? 'read' : ''}" href="#/survival"><span class="today-sv-ico">${navIcon('survival')}</span>
+        <span class="grow"><span class="obx-kicker">${t('Your first weeks')}</span><b>${t('First shift: what to do when you are unsure')}</b>
+        ${sv.read ? '' : `<span class="today-sv-rules">${sv.rules.slice(0, 3).map(x => `<span>• ${esc(L(x.title))}</span>`).join('')}</span>`}</span><span class="today-sv-go">${sv.read ? t('Open') : t('Read it')} →</span></a>` : ''}
       ${r.updates.length ? `<section class="today-sec"><h2>${t('Updates')} ${r.updates.filter(n => !n.readByMe).length ? `<span class="pill bad">${r.updates.filter(n => !n.readByMe).length}</span>` : ''}</h2>
         <div class="stack">${r.updates.map(updateCard).join('')}</div></section>` : ''}
 
