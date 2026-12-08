@@ -959,17 +959,29 @@ app.delete('/api/paths/:id', auth('content.central'), (req, res) => { db().paths
 function pathForUser(u) {
   return db().paths.find(p => p.id === u.pathId) || db().paths.find(p => p.department && p.department === u.department) || null;
 }
+/** Plain-text teaser of a (Markdown) text, per language. */
+function teaser(v, n = 150) {
+  const one = x => String(x || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').split('\n').filter(l => !/^\s*(#|>|\||---|```)/.test(l)).join(' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`~]+/g, '').replace(/^\s*[-•\d.]+\s+/gm, '').replace(/\s+/g, ' ').trim();
+  const cut = x => { const s = one(x); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + ' …' : s; };
+  return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : cut(v);
+}
+const firstImage = v => { const m = JSON.stringify(v || '').match(/!\[[^\]]*\]\((\/(?:brand|img)\/[\w./-]{1,200}\.(?:png|jpe?g|webp))\)/i); return m && !m[1].includes('..') ? m[1] : ''; };
+const wordCount = v => String((v && typeof v === 'object' ? (v.de || Object.values(v)[0]) : v) || '').split(/\s+/).filter(Boolean).length;
 function onboardingFor(u) {
   const p = pathForUser(u);
   if (!p) return null;
   const d = db();
   const steps = p.steps.map(s => {
-    let title = s.text, done = false, link = '';
-    if (s.type === 'wiki') { const w = d.wiki.find(x => x.id === s.refId); title = w?.title || '?'; done = d.wikiReads.some(r => r.userId === u.id && r.pageId === s.refId); link = '#/wiki/' + s.refId; }
-    if (s.type === 'course') { const c = d.courses.find(x => x.id === s.refId); title = c?.title || '?'; done = passed(d.progress.find(x => x.userId === u.id && x.courseId === s.refId)); link = '#/learning/' + s.refId; }
-    if (s.type === 'checklist') { const c = d.checklists.find(x => x.id === s.refId); title = c?.title || '?'; done = d.submissions.some(x => x.userId === u.id && x.checklistId === s.refId); link = '#/checklists/' + s.refId; }
+    let title = s.text, done = false, link = '', desc = '', cover = '', mins = 0, count = 0;
+    if (s.type === 'wiki') { const w = d.wiki.find(x => x.id === s.refId); title = w?.title || '?'; done = d.wikiReads.some(r => r.userId === u.id && r.pageId === s.refId); link = '#/wiki/' + s.refId;
+      if (w) { desc = teaser(w.body); cover = firstImage(w.body); mins = Math.max(1, Math.round(wordCount(w.body) / 180)); } }
+    if (s.type === 'course') { const c = d.courses.find(x => x.id === s.refId); title = c?.title || '?'; done = passed(d.progress.find(x => x.userId === u.id && x.courseId === s.refId)); link = '#/learning/' + s.refId;
+      if (c) { desc = teaser(c.description); cover = c.cover || ''; count = (c.lessons || []).length; } }
+    if (s.type === 'checklist') { const c = d.checklists.find(x => x.id === s.refId); title = c?.title || '?'; done = d.submissions.some(x => x.userId === u.id && x.checklistId === s.refId); link = '#/checklists/' + s.refId;
+      if (c) { desc = teaser(c.description); count = (c.sections || []).reduce((n, x) => n + (x.items || []).length, 0); } }
     if (s.type === 'task') done = d.pathDone.some(x => x.userId === u.id && x.stepId === s.id);
-    return { ...s, title, done, link };
+    return { ...s, title, done, link, desc, cover, mins, count };
   });
   return { id: p.id, name: p.name, startDate: u.startDate, steps, done: steps.filter(s => s.done).length, total: steps.length };
 }

@@ -1368,3 +1368,150 @@ a.ob-step:active { transform: scale(.99); }
   .ob-step.done .ob-go span { display: none; }
 }
 .ob-step .grow, .ob-help .grow { flex: 1; }
+
+/* ---------- my onboarding: cover, handbook, tabs, cards ---------- */
+.obx { max-width: 1180px; }
+.obx-cover { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); min-height: 300px; border-radius: 22px; overflow: hidden; background: #2b2b2b; color: #fff; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(30,20,0,.12); }
+.obx-cover-txt { position: relative; z-index: 1; padding: 34px 10px 30px 36px; display: flex; flex-direction: column; justify-content: center; }
+.obx-kicker { margin: 0 0 6px; color: var(--accent); font-weight: 650; letter-spacing: .02em; }
+.obx-cover h1 { margin: 0; font-size: 46px; line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; color: #fff; }
+.obx-cover h1 em { display: block; font-style: normal; color: var(--accent); }
+.obx-plan { margin: 14px 0 2px; font-size: 16px; font-weight: 600; color: #fff; }
+.obx-status { margin: 0 0 16px; color: rgba(255,255,255,.72); font-size: 14px; }
+.obx-status b { color: #fff; }
+.obx-prog { display: flex; align-items: center; gap: 12px; max-width: 460px; }
+.obx-bar { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+.obx-bar i { display: block; height: 100%; min-width: 10px; border-radius: 99px; background: var(--accent); transition: width .5s; }
+.obx-prog span { font-size: 13px; color: rgba(255,255,255,.8); white-space: nowrap; }
+.obx-prog b { color: #fff; font-size: 15px; }
+.obx-types { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 16px; font-size: 13px; color: rgba(255,255,255,.8); }
+.obx-types span { display: inline-flex; align-items: center; gap: 6px; }
+.obx-types b { color: #fff; }
+.obx-types i { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; }
+.obx-types i svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.obx-cover-art { position: relative; clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%); }
+.obx-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.obx-photo { position: absolute; inset: 0; background: #444 center/cover no-repeat; }
+/* handbook = table of contents */
+.obx-book { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px 10px; margin-bottom: 22px; box-shadow: var(--shadow); }
+.obx-book h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink, var(--accent)); }
+.obx-book ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.obx-book a { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.obx-book li:nth-last-child(-n+2) a { border-bottom: 0; }
+.obx-book a:hover b { color: var(--accent-ink, var(--accent)); }
+.obx-n { font-weight: 800; font-size: 15px; color: var(--accent-ink, var(--accent)); min-width: 22px; font-variant-numeric: tabular-nums; }
+.obx-bi { width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; flex: none; }
+.obx-bi svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.obx-book .grow { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; }
+.obx-book b { font-weight: 650; font-size: 14.5px; }
+.obx-book small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.obx-dots { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--line-strong); margin: 0 2px; align-self: center; height: 0; }
+/* tabs */
+.obx-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; }
+.obx-tabs::-webkit-scrollbar { display: none; }
+.obx-tabs button { flex: none; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px 9px; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; margin-bottom: -1px; }
+.obx-tabs button:hover { color: var(--ink); }
+.obx-tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+.obx-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: #ece7dc; color: var(--ink); font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; }
+.obx-count.bad { background: var(--bad); color: #fff; }
+.obx-h { font-size: 18px; margin: 4px 0 12px; }
+.obx-lead { margin: 0 0 14px; }
+.obx-next { margin-bottom: 26px; }
+.obx-day { margin-bottom: 26px; }
+.obx-day-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.obx-day-h h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.obx-day-h h2 .muted { font-weight: 500; font-size: 14px; margin-left: 4px; }
+.obx-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 38px 16px; border: 1px dashed var(--line-strong); border-radius: 16px; color: var(--muted); }
+.obx-empty svg { width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: var(--ok); color: #fff; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.obx-empty b { color: var(--ink); }
+.obx-foot-note { margin-top: 4px; }
+/* cards */
+.obx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.obx-grid.sm { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.obx-card { position: relative; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; color: inherit; text-decoration: none; box-shadow: 0 1px 2px rgba(40,30,0,.04); transition: transform .15s, box-shadow .15s, border-color .15s; }
+a.obx-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(40,30,0,.10); border-color: var(--line-strong); }
+.obx-top { position: relative; height: 112px; flex: none; }
+.obx-art { position: absolute; inset: 0; overflow: hidden; }
+.obx-card.done .obx-art { filter: saturate(.35) opacity(.75); }
+.obx-badge { position: absolute; left: 16px; bottom: -18px; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 1; }
+.obx-badge svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.obx-card.done .obx-badge { background: var(--ok); color: #fff; }
+.obx-card.done .obx-badge svg { stroke-width: 2.8; }
+.obx-flag { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 700; background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.obx-flag.bad { background: var(--bad); color: #fff; }
+.obx-flag.ok { background: var(--ok); color: #fff; }
+.obx-main { display: flex; flex-direction: column; flex: 1; }
+.obx-body { padding: 28px 16px 10px; flex: 1; }
+.obx-body h3 { margin: 0 0 8px; font-size: 16px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+.obx-meta { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--muted); }
+.obx-meta li { display: flex; align-items: center; gap: 7px; }
+.obx-meta svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.obx-desc { margin: 0; font-size: 14px; color: #55524c; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.obx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 16px; padding: 12px 0 14px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 650; }
+.obx-start { color: var(--ink); }
+a.obx-card:hover .obx-start:not(.muted) { color: var(--accent-ink, var(--accent)); }
+.obx-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); }
+.obx-ok svg, .obx-tick svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.obx-tick { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px 0 8px; border-radius: 99px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.obx-tick svg { width: 20px; height: 20px; padding: 1px; border-radius: 50%; border: 2px solid currentColor; color: transparent; box-sizing: border-box; }
+.obx-tick:hover { background: var(--accent); border-color: var(--accent); }
+.obx-tick:hover svg { color: var(--ink); border-color: var(--ink); }
+.obx-tick.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.obx-tick.on svg { color: #fff; border-color: transparent; }
+.obx-undo { font-size: 12px; font-weight: 500; color: var(--muted); }
+.obx-card.done .obx-body h3 { color: #5b5850; }
+.obx-card.late { border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
+.fw-preview .obx-tick { pointer-events: none; opacity: .7; }
+/* featured next step: wide card */
+.obx-card.feature { flex-direction: row; border: 2px solid var(--accent); box-shadow: 0 8px 26px rgba(251,199,30,.22); }
+.obx-card.feature .obx-top { width: 40%; height: auto; min-height: 190px; }
+.obx-card.feature .obx-badge { left: auto; right: -22px; bottom: auto; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; }
+.obx-card.feature .obx-body { padding: 22px 22px 10px 40px; }
+.obx-card.feature .obx-body h3 { font-size: 21px; }
+.obx-card.feature .obx-foot { margin: 0 22px 0 40px; }
+.obx-card.feature .obx-start { display: inline-flex; padding: 9px 18px; border-radius: 99px; background: var(--accent); color: var(--on-accent, #1c1c1c); }
+@media (max-width: 900px) {
+  .obx-cover { grid-template-columns: minmax(0, 1fr) 34%; }
+  .obx-cover h1 { font-size: 38px; }
+  .obx-book ol { grid-template-columns: minmax(0, 1fr); }
+  .obx-book li:nth-last-child(2) a { border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .obx-cover { grid-template-columns: 1fr; min-height: 0; border-radius: 18px; }
+  .obx-cover-art { order: -1; height: 128px; clip-path: polygon(0 0, 100% 0, 100% 70%, 0 100%); }
+  .obx-cover-txt { padding: 6px 20px 22px; }
+  .obx-cover h1 { font-size: 34px; }
+  .obx-prog span { white-space: normal; }
+  .obx-book { padding: 14px 14px 4px; }
+  .obx-book a { padding: 10px 0; gap: 10px; }
+  .obx-dots { display: none; }
+  .obx-book .grow { flex: 1; }
+  .obx-grid, .obx-grid.sm { grid-template-columns: 1fr; gap: 14px; }
+  .obx-top { height: 96px; }
+  .obx-card.feature { flex-direction: column; }
+  .obx-card.feature .obx-top { width: auto; min-height: 0; height: 110px; }
+  .obx-card.feature .obx-badge { right: auto; left: 16px; top: auto; bottom: -18px; transform: none; width: 40px; height: 40px; }
+  .obx-card.feature .obx-body { padding: 28px 16px 10px; }
+  .obx-card.feature .obx-body h3 { font-size: 18px; }
+  .obx-card.feature .obx-foot { margin: 0 16px; }
+  .obx-tabs { gap: 0; }
+  .obx-tabs button { padding: 10px 9px 9px; font-size: 13.5px; gap: 5px; }
+}
+.obx-start, .obx-ok { white-space: nowrap; }
+.obx-undo { text-align: right; }
+/* phone: compact cards (picture strip on the left), the next step stays big */
+@media (max-width: 640px) {
+  .obx-grid .obx-card:not(.feature) { flex-direction: row; border-radius: 14px; }
+  .obx-grid .obx-card:not(.feature) .obx-top { width: 86px; height: auto; }
+  .obx-grid .obx-card:not(.feature) .obx-badge { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: 38px; height: 38px; }
+  .obx-grid .obx-card:not(.feature) .obx-flag { top: 6px; left: 6px; right: auto; padding: 2px 6px; font-size: 10px; border-radius: 5px; }
+  .obx-grid .obx-card:not(.feature) .obx-main { min-width: 0; }
+  .obx-grid .obx-card:not(.feature) .obx-body { padding: 12px 12px 6px; }
+  .obx-grid .obx-card:not(.feature) .obx-body h3 { font-size: 15px; margin-bottom: 5px; }
+  .obx-grid .obx-card:not(.feature) .obx-meta { flex-direction: row; flex-wrap: wrap; gap: 2px 10px; margin: 0; font-size: 12px; }
+  .obx-grid .obx-card:not(.feature) .obx-desc { display: none; }
+  .obx-grid .obx-card:not(.feature) .obx-foot { margin: 0 12px; padding: 8px 0 10px; font-size: 13.5px; }
+  .obx-grid .obx-card:not(.feature) .obx-tick { min-height: 34px; font-size: 13px; }
+  .obx-grid .obx-card:not(.feature) .obx-undo { display: none; }
+  .obx-grid, .obx-grid.sm { gap: 10px; }
+}

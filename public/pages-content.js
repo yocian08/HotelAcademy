@@ -98,6 +98,53 @@ async function obTick(id, steps) {
     else if (day) { obConfetti(); toast(s.day === 0 ? t('All set for your first day!') : t('Day {0} done – great work!', s.day)); }
   }
 }
+/* Card look: a cover per step (course photo, wiki photo, or geometric artwork in the house colours). */
+const OBX_PAL = { wiki: ['#2b2b2b', 'var(--accent)', '#ffffff', '#4a4a4a'], course: ['var(--accent)', '#2b2b2b', '#ffffff', 'color-mix(in srgb, var(--accent) 70%, #c47a00)'],
+  checklist: ['#f4ecd8', 'var(--accent)', '#2b2b2b', '#e6d6b0'], task: ['#fff1c2', '#2b2b2b', 'var(--accent)', '#ffffff'] };
+const OBX_SHAPES = [
+  [['180,0 300,0 300,120', 1], ['240,120 300,60 300,120', 2], ['116,50 130,26 144,50', 1], ['0,120 0,72 48,120', 3]],
+  [['0,0 130,0 0,120', 1], ['70,0 130,0 100,36', 2], ['200,120 300,26 300,120', 3], ['242,58 256,34 270,58', 2]],
+  [['96,120 198,0 300,120', 1], ['198,0 300,0 249,60', 3], ['32,58 46,34 60,58', 2], ['0,0 42,0 0,40', 3]],
+  [['0,120 150,0 150,120', 3], ['0,120 96,40 150,120', 1], ['300,0 300,84 216,0', 2], ['242,112 256,88 270,112', 1]],
+];
+const obxHash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+function obxArt(seed, type) {
+  const pal = OBX_PAL[type] || OBX_PAL.task, shapes = OBX_SHAPES[obxHash(seed) % OBX_SHAPES.length];
+  return `<svg class="obx-svg" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="120" style="fill:${pal[0]}"/>${shapes.map(([p, c]) => `<polygon points="${p}" style="fill:${pal[c]}"/>`).join('')}</svg>`;
+}
+const OBX_I = {
+  cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 9h16M8 3v4M16 3v4"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>',
+  tag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"/></svg>',
+};
+/** One step as a course-style card. ctx: { dayNow, dateOf } */
+function obxCard(s, { dayNow = 1, dateOf, feature = false } = {}) {
+  const [ico, label] = OB_TYPE[s.type] || OB_TYPE.task;
+  const isTask = s.type === 'task';
+  const late = !s.done && s.day > 0 && s.day < dayNow, now = !s.done && (s.day === dayNow || (dayNow < 1 && s.day === 0));
+  const when = s.day === 0 ? t('Before day 1') : t('Day {0}', s.day) + (dateOf ? ' · ' + dateOf(s.day).toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' }) : '');
+  const size = s.type === 'wiki' && s.mins ? t('~{0} min read', s.mins) : s.type === 'course' && s.count ? t('{0} lessons', s.count) : s.type === 'checklist' && s.count ? t('{0} points', s.count) : '';
+  const desc = L(s.desc || '');
+  const top = `<div class="obx-art">${s.cover ? `<div class="obx-photo" style="background-image:url('${esc(s.cover)}')"></div>` : obxArt(s.id, s.type)}</div>
+    <span class="obx-badge ob-${s.type}">${s.done ? OB_TICK : navIcon(ico)}</span>
+    ${late ? `<span class="obx-flag bad">${t('Overdue')}</span>` : now ? `<span class="obx-flag">${t('Today')}</span>` : s.done ? `<span class="obx-flag ok">${t('Done')}</span>` : ''}`;
+  const body = `<div class="obx-body"><h3>${esc(L(s.title))}</h3>
+    <ul class="obx-meta"><li>${OBX_I.cal}${esc(when)}</li>${size ? `<li>${OBX_I.clock}${esc(size)}</li>` : ''}<li>${OBX_I.tag}${t(label)}</li></ul>
+    ${desc ? `<p class="obx-desc">${esc(desc)}</p>` : ''}</div>`;
+  const foot = isTask
+    ? `<div class="obx-foot"><button type="button" class="obx-tick ${s.done ? 'on' : ''}" data-tick="${esc(s.id)}" aria-pressed="${s.done}">${OB_TICK}<span>${s.done ? t('Done') : t('Mark as done')}</span></button>${s.done ? `<span class="obx-undo">${t('Tap to undo')}</span>` : ''}</div>`
+    : `<div class="obx-foot">${s.done ? `<span class="obx-ok">${OB_TICK}${t('Done')}</span><span class="obx-start muted">${t('Look again')} →</span>` : `<span class="obx-start">${t('Start')} <span aria-hidden="true">→</span></span>`}</div>`;
+  const cls = `obx-card t-${s.type} ${s.done ? 'done' : ''} ${late ? 'late' : ''} ${feature ? 'feature' : ''}`;
+  return isTask ? `<article class="${cls}" data-step="${esc(s.id)}"><div class="obx-top">${top}</div><div class="obx-main">${body}${foot}</div></article>`
+    : `<a class="${cls}" href="${esc(s.link)}" data-step="${esc(s.id)}"><div class="obx-top">${top}</div><div class="obx-main">${body}${foot}</div></a>`;
+}
+/** Cover artwork for the page head: a photo (Settings → Page photos → My onboarding) or triangles. */
+function obxCoverArt(photo) {
+  const tri = photo
+    ? '<polygon points="0,300 0,170 130,300" style="fill:var(--accent)"/><polygon points="60,300 150,210 240,300" style="fill:#2b2b2b"/><polygon points="326,76 344,44 362,76" style="fill:#fff"/>'
+    : '<rect width="400" height="300" style="fill:var(--accent)"/><polygon points="0,300 170,130 340,300" style="fill:#2b2b2b"/><polygon points="210,0 400,0 400,190" style="fill:#fff"/><polygon points="290,300 400,190 400,300" style="fill:color-mix(in srgb, var(--accent) 70%, #c47a00)"/><polygon points="92,84 112,48 132,84" style="fill:#2b2b2b"/><polygon points="298,126 312,100 326,126" style="fill:#2b2b2b"/>';
+  return `${photo ? `<div class="obx-photo" style="background-image:url('${esc(photo)}')"></div>` : ''}<svg class="obx-svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tri}</svg>`;
+}
 route('onboarding', async page => {
   const [ob, fw] = await Promise.all([GET('/api/onboarding'), GET('/api/first-week').catch(() => null)]);
   if (!ob) {
@@ -113,48 +160,71 @@ route('onboarding', async page => {
   const lastDay = Math.max(1, ...steps.map(s => s.day));
   const weekOf = d => d <= 0 ? 1 : Math.ceil(d / 7);
   const weeks = weekOf(lastDay);
-  const dateOf = d => new Date(start.getTime() + (d - 1) * 864e5);
-  const fmtDay = d => d === 0 ? t('optional') : dateOf(d).toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' });
+  const dateOf = d => new Date(start.getTime() + (Math.max(d, 1) - 1) * 864e5);
+  const ctx = { dayNow, dateOf };
   let week = Math.min(weeks, Math.max(1, weekOf(dayNow)));
+  let tab = 'now'; try { tab = sessionStorage.getItem('hh-ob-tab') || 'now'; } catch {}
+  const photo = (S.settings.pagePhotos || {}).onboarding;
+  const fd = fw && fw.firstDay, c = fd && fd.contact;
+  // the little handbook, numbered like a table of contents
+  const book = [
+    fw && ['#/first-week', 'first-day', t('Your first day'), fd && fd.date ? longDate(fd.date) : ''],
+    fw && fw.welcome && ['#/learning/' + fw.welcome.courseId, 'hotel', L(fw.welcome.title), fw.welcome.done ? t('Done') : t('Our values, our story, our promise to guests · 10 minutes')],
+    fd && fd.phones && fd.phones.length && ['#/first-week', 'phone', t('Important numbers'), fd.phones.slice(0, 2).map(p => p.label).join(' · ')],
+    fd && fd.places && fd.places.length && ['#/first-week', 'first-week', t('Where is what'), fd.places.slice(0, 2).map(p => p.title).join(' · ')],
+    c && [c.phone ? telHref(c.phone) : '#/first-week', 'people', t('Your contact person'), c.name],
+    ['#/assistant', 'assistant', t('Assistant'), t('Ask anything about your work')],
+  ].filter(Boolean);
+  const grid = l => `<div class="obx-grid">${l.map(s => obxCard(s, ctx)).join('')}</div>`;
+  const byDay = (l, empty) => {
+    const days = [...new Set(l.map(s => s.day))].sort((a, b) => a - b);
+    return days.map(day => {
+      const ds = steps.filter(s => s.day === day), d = ds.filter(s => s.done).length;
+      return `<section class="obx-day ${day === dayNow ? 'now' : ''}"><div class="obx-day-h"><h2>${day === 0 ? t('Before day 1') : t('Day {0}', day)} <span class="muted">${day === 0 ? t('optional') : esc(dateOf(day).toLocaleDateString(LOCALE(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span>${day === dayNow ? ` <span class="pill accent">${t('Today')}</span>` : ''}</h2>
+        <span class="ob-day-n ${d === ds.length ? 'ok' : ''}">${d === ds.length ? OB_TICK : ''}${d}/${ds.length}</span></div>${grid(l.filter(s => s.day === day))}</section>`;
+    }).join('') || `<div class="obx-empty">${empty}</div>`;
+  };
   const draw = () => {
     const done = steps.filter(s => s.done).length, total = steps.length, p = pct(done, total);
-    // the one thing to do next: the earliest open step that is due, else the next upcoming one
     const open = steps.filter(s => !s.done).sort((a, b) => a.day - b.day);
-    const next = open.find(s => s.day <= Math.max(dayNow, 0)) || open[0];
-    const late = open.filter(s => s.day > 0 && s.day < dayNow).length;
+    const late = open.filter(s => s.day > 0 && s.day < dayNow);
+    const nextUp = (dayNow >= 1 && open.find(s => s.day >= 1 && s.day <= dayNow)) || open.find(s => s.day <= Math.max(dayNow, 0)) || open[0];
     const status = dayNow < 1 ? (dayNow === 0 ? t('Tomorrow is your first day!') : t('Your first day is in {0} days', 1 - dayNow))
       : dayNow > lastDay ? t('Plan finished – {0} days', lastDay) : t('Week {0} of {1} · day {2}', weekOf(dayNow), weeks, dayNow);
     const cheer = p === 100 ? t('You have done everything. Fantastic!') : p >= 75 ? t('Almost there – keep it up!') : p >= 40 ? t('Great progress, you are well on your way.') : p > 0 ? t('Good start! One step at a time.') : t('Welcome! Start with the first step below.');
-    const byType = Object.keys(OB_TYPE).map(k => [k, steps.filter(s => s.type === k)]).filter(([, l]) => l.length);
-    const weekSteps = w => steps.filter(s => weekOf(s.day) === w);
-    const c = fw && fw.firstDay && fw.firstDay.contact;
-    page.innerHTML = `<div class="page narrow ob">
-      <div class="ob-hero">
-        <div class="grow"><p class="hero-greet">${esc(t('Hello {0}', (S.me.name || '').split(' ')[0]))}</p><h1>${esc(L(ob.name))}</h1>
-          <p class="ob-status">${esc(status)}</p><p class="ob-cheer">${esc(cheer)}</p>
-          <div class="ob-types">${byType.map(([k, l]) => `<span class="ob-chip"><span class="ob-ico ob-${k}">${navIcon(OB_TYPE[k][0])}</span>${t(OB_TYPE[k][1])} <b>${l.filter(s => s.done).length}/${l.length}</b></span>`).join('')}</div></div>
-        <div class="ob-ring" style="--p:${p}"><div><b>${p}%</b><span>${t('{0} of {1}', done, total)}</span></div></div>
-      </div>
-      ${p === 100 ? `<div class="card ob-finish"><span class="ob-medal">${OB_TICK}</span><div><b>${t('Onboarding complete')}</b><p class="muted small">${t('Your trainer or manager will confirm your competencies. Keep using the wiki and the assistant whenever you need something.')}</p></div></div>`
-        : next ? `<div class="card ob-next"><div class="card-head"><h2 class="hc-title">${t('Next step')}</h2>${late ? `<span class="pill warn">${t('{0} open from earlier days', late)}</span>` : ''}</div>
-          ${obStep(next, { note: next.day === 0 ? t('Before day 1') : next.day < dayNow ? t('since day {0}', next.day) : next.day === dayNow ? t('Today') : t('Day {0}', next.day) })}</div>` : ''}
-      <div class="ob-weeks" role="tablist">${Array.from({ length: weeks }, (_, i) => {
-        const w = i + 1, l = weekSteps(w), d = l.filter(s => s.done).length, cur = w === weekOf(dayNow) && dayNow >= 1;
+    const title = t('Your onboarding').split(' ');
+    const curWeek = dayNow < 1 ? steps.filter(s => s.day === 0 || weekOf(s.day) === 1) : steps.filter(s => weekOf(s.day) === weekOf(dayNow) && s.day > 0);
+    const tabs = [['now', t('Current')], ['late', t('Overdue'), late.length], ['done', t('Completed'), done], ['all', t('Whole plan')]];
+    let body = '';
+    if (tab === 'now') body = (p === 100 ? `<div class="card ob-finish"><span class="ob-medal">${OB_TICK}</span><div><b>${t('Onboarding complete')}</b><p class="muted small">${t('Your trainer or manager will confirm your competencies. Keep using the wiki and the assistant whenever you need something.')}</p></div></div>` : '')
+      + (nextUp ? `<section class="obx-next"><h2 class="obx-h">${t('Next step')}</h2>${obxCard(nextUp, { ...ctx, feature: true })}</section>` : '')
+      + `<h2 class="obx-h">${dayNow < 1 ? t('Before your first day') : t('This week')}</h2>` + byDay(curWeek, t('No steps this week.'));
+    if (tab === 'late') body = late.length ? `<p class="muted obx-lead">${t('These steps are from earlier days. No stress – just pick them up one by one.')}</p>${grid(late)}` : `<div class="obx-empty">${OB_TICK}<b>${t('Nothing overdue – great!')}</b></div>`;
+    if (tab === 'done') { const l = steps.filter(s => s.done).sort((a, b) => b.day - a.day); body = l.length ? grid(l) : `<div class="obx-empty"><b>${t('Nothing done yet – start with the next step.')}</b></div>`; }
+    if (tab === 'all') body = `<div class="ob-weeks" role="tablist">${Array.from({ length: weeks }, (_, i) => {
+        const w = i + 1, l = steps.filter(s => weekOf(s.day) === w), d = l.filter(s => s.done).length, cur = w === weekOf(dayNow) && dayNow >= 1;
         return `<button type="button" role="tab" class="ob-wk ${w === week ? 'on' : ''} ${l.length && d === l.length ? 'full' : ''}" data-w="${w}" aria-selected="${w === week}">
-          <span class="ob-wk-t">${t('Week {0}', w)}${cur ? ' ·' : ''}${cur ? ` <em>${t('now')}</em>` : ''}</span><span class="ob-wk-bar"><i style="width:${pct(d, l.length)}%"></i></span><span class="ob-wk-n">${l.length && d === l.length ? OB_TICK : `${d}/${l.length}`}</span></button>`;
-      }).join('')}</div>
-      <div class="ob-days">${[...new Set(weekSteps(week).map(s => s.day))].sort((a, b) => a - b).map(day => {
-        const l = steps.filter(s => s.day === day), d = l.filter(s => s.done).length;
-        const when = day === 0 ? 'pre' : day < dayNow ? 'past' : day === dayNow ? 'now' : 'future';
-        return `<section class="card ob-day ${when} ${d === l.length ? 'full' : ''}">
-          <div class="ob-day-h"><div><b>${day === 0 ? t('Before day 1') : t('Day {0}', day)}</b> <span class="muted small">${esc(fmtDay(day))}</span>${when === 'now' ? ` <span class="pill accent">${t('Today')}</span>` : ''}</div>
-            <span class="ob-day-n ${d === l.length ? 'ok' : ''}">${d === l.length ? OB_TICK : ''}${d}/${l.length}</span></div>
-          <div class="ob-steps">${l.map(s => obStep(s)).join('')}</div></section>`;
-      }).join('') || `<p class="muted">${t('No steps this week.')}</p>`}</div>
-      ${c ? `<div class="card ob-help"><div class="fw-face">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : esc(initials(c.name))}</div><div class="grow"><span class="muted small">${t('Questions? Your contact person')}</span><b>${esc(c.name)}</b></div>${c.phone || c.mobile ? `<a class="btn sm" href="${telHref(c.mobile || c.phone)}">${t('Call')}</a>` : ''}</div>`
-        : `<div class="card ob-help"><div class="grow"><b>${t('Questions?')}</b><span class="muted small">${t('Ask the assistant or your trainer – nobody expects you to know everything yet.')}</span></div><a class="btn sm" href="#/assistant">${t('Assistant')}</a></div>`}
-      <p class="muted small">${t('Reading, course and checklist steps tick themselves off automatically.')}</p></div>`;
-    $$('.ob-wk', page).forEach(b => b.onclick = () => { week = +b.dataset.w; draw(); $('.ob-weeks', page).scrollIntoView({ block: 'nearest' }); });
+          <span class="ob-wk-t">${t('Week {0}', w)}${cur ? ` · <em>${t('now')}</em>` : ''}</span><span class="ob-wk-bar"><i style="width:${pct(d, l.length)}%"></i></span><span class="ob-wk-n">${l.length && d === l.length ? OB_TICK : `${d}/${l.length}`}</span></button>`;
+      }).join('')}</div>` + byDay(steps.filter(s => weekOf(s.day) === week), t('No steps this week.'));
+    page.innerHTML = `<div class="page obx">
+      <section class="obx-cover ${photo ? 'has-photo' : ''}">
+        <div class="obx-cover-txt">
+          <p class="obx-kicker">${esc(t('Hello {0}', (S.me.name || '').split(' ')[0]))}</p>
+          <h1>${esc(title.slice(0, -1).join(' '))} <em>${esc(title.slice(-1)[0])}</em></h1>
+          <p class="obx-plan">${esc(L(ob.name))}</p>
+          <p class="obx-status"><b>${esc(status)}</b> · ${esc(cheer)}</p>
+          <div class="obx-prog"><div class="obx-bar"><i style="width:${p}%"></i></div><span><b>${p}%</b> · ${t('{0} of {1} steps', done, total)}</span></div>
+          <div class="obx-types">${Object.keys(OB_TYPE).map(k => [k, steps.filter(s => s.type === k)]).filter(([, l]) => l.length).map(([k, l]) => `<span><i class="ob-${k}">${navIcon(OB_TYPE[k][0])}</i>${t(OB_TYPE[k][1])} <b>${l.filter(s => s.done).length}/${l.length}</b></span>`).join('')}</div>
+        </div>
+        <div class="obx-cover-art">${obxCoverArt(photo)}</div>
+      </section>
+      ${book.length > 1 ? `<section class="obx-book"><h2>${t('Your handbook')}</h2><ol>${book.map(([href, ic, label, sub], i) => `<li><a href="${esc(href)}"><span class="obx-n">${String(i + 1).padStart(2, '0')}</span><span class="obx-bi">${navIcon(ic)}</span><span class="grow"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="obx-dots" aria-hidden="true"></span><span aria-hidden="true">→</span></a></li>`).join('')}</ol></section>` : ''}
+      <nav class="obx-tabs" role="tablist">${tabs.map(([k, label, n]) => `<button type="button" role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${esc(label)}${n ? ` <span class="obx-count ${k === 'late' ? 'bad' : ''}">${n}</span>` : ''}</button>`).join('')}</nav>
+      <div class="obx-panel">${body}</div>
+      <p class="muted small obx-foot-note">${t('Reading, course and checklist steps tick themselves off automatically.')}${isEditor() && !photo ? ' ' + t('Tip: add a photo for this page under Settings → Page photos.') : ''}</p>
+    </div>`;
+    $$('[data-tab]', page).forEach(b => b.onclick = () => { tab = b.dataset.tab; try { sessionStorage.setItem('hh-ob-tab', tab); } catch {} draw(); });
+    $$('.ob-wk', page).forEach(b => b.onclick = () => { week = +b.dataset.w; draw(); });
     $$('[data-tick]', page).forEach(b => b.onclick = act(async e => { e.preventDefault(); e.stopPropagation(); await obTick(b.dataset.tick, steps); draw(); }));
     $('.ob-wk.on', page)?.scrollIntoView({ block: 'nearest', inline: 'center' });
   };

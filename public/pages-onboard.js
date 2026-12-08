@@ -138,7 +138,7 @@ route('first-week', async (page, uid) => {
       ${!d.before && d.day <= d.planDays ? strip : ''}</div>
     ${showFirstDay ? firstDayCard : ''}
     <div class="card fw-card"><div class="card-head"><h2 class="hc-title"><span class="hc-ico">${navIcon('onboarding')}</span>${d.before ? t('Before day 1 (optional)') : t('Today')}</h2>${d.plan ? `<a class="more" href="#/onboarding">${t('Whole plan')} →</a>` : ''}</div>
-      ${d.today.length ? `<div class="ob-steps">${d.today.map(stepRow).join('')}</div>` : `<p class="muted">${d.plan ? (d.before ? t('Nothing to do before your first day. See you soon!') : t('No new steps today – great time to ask questions.')) : t('Your manager hasn’t assigned you a plan yet.')}</p>`}
+      ${d.today.length ? `<div class="obx-grid sm">${d.today.map(s => obxCard(s, { dayNow: d.before ? 0 : d.day })).join('')}</div>` : `<p class="muted">${d.plan ? (d.before ? t('Nothing to do before your first day. See you soon!') : t('No new steps today – great time to ask questions.')) : t('Your manager hasn’t assigned you a plan yet.')}</p>`}
       ${d.overdue.length ? `<h3 class="fw-sub">${t('Still open from earlier days')}</h3><div class="ob-steps">${d.overdue.slice(0, 3).map(stepRow).join('')}</div>${d.overdue.length > 3 ? `<p class="small" style="margin:8px 0 0"><a href="#/onboarding">${t('{0} more in your plan', d.overdue.length - 3)} →</a></p>` : ''}` : ''}
       ${d.nextDay ? `<p class="muted small" style="margin:10px 0 0">${t('Next: day {0} · {1} steps', d.nextDay.day, d.nextDay.count)}</p>` : ''}
     </div>
