@@ -1114,6 +1114,7 @@ require('./lib/oncall')(app, { db, save, id, now, auth, bad, str, can, homeOf, h
 require('./lib/guestexp')(app, { db, save, id, now, auth, bad, str, can, userHotels, langOf });
 require('./lib/assistant')(app, { db, save, id, now, auth, bad, str, can, pick, langOf, canSeePage, userHotels, homeOf });
 require('./lib/glossary')(app, { db, save, id, now, auth, bad, str, tx, hasText });
+require('./lib/phrases')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
