@@ -499,7 +499,7 @@ function restoreBackup(req, res) {
     for (const [n, data] of Object.entries(files)) if (fileSafe(n)) fs.writeFileSync(path.join(dir, n), Buffer.from(String(data), 'base64'));
   }
   store.data = { ...b.db };
-  for (const k of ['users', 'wiki', 'wikiReads', 'courses', 'progress', 'threads', 'checklists', 'submissions', 'paths', 'pathDone', 'tours', 'tourSeen', 'competencies', 'compRecords', 'dailyTasks', 'audit']) if (!Array.isArray(store.data[k])) store.data[k] = [];
+  for (const k of ['users', 'wiki', 'wikiReads', 'wikiFeedback', 'courses', 'progress', 'threads', 'checklists', 'submissions', 'paths', 'pathDone', 'tours', 'tourSeen', 'competencies', 'compRecords', 'dailyTasks', 'audit']) if (!Array.isArray(store.data[k])) store.data[k] = [];
   if (!store.data.sessions || typeof store.data.sessions !== 'object') store.data.sessions = {};
   store.flush();
   res.json({ ok: true, users: store.data.users.length });
@@ -581,7 +581,9 @@ const canSeePage = (p, u) => (!p.managersOnly || can(u, 'wiki.trainer', 'content
 app.get('/api/wiki', auth('wiki.view'), (req, res) => {
   const reads = new Set(db().wikiReads.filter(r => r.userId === req.user.id).map(r => r.pageId));
   const lang = langOf(req.user);
-  res.json(db().wiki.filter(p => canSeePage(p, req.user)).map(p => ({ id: p.id, title: p.title, category: p.category, departments: p.departments, hotels: p.hotels || [], mayEdit: mayEditItem(req, p), updatedAt: p.updatedAt, requireRead: p.requireRead, managersOnly: !!p.managersOnly, order: p.order || 0, read: reads.has(p.id),
+  const readCount = {}; for (const r of db().wikiReads) readCount[r.pageId] = (readCount[r.pageId] || 0) + 1;
+  const mins = b => { const m = String(pick(b, lang) || '').match(/(?:ca\.?|~|about)\s*(\d{1,3})\s*min/i); return m ? +m[1] : Math.max(1, Math.round(wordCount(b) / 180)); };
+  res.json(db().wiki.filter(p => canSeePage(p, req.user)).map(p => ({ id: p.id, mins: mins(p.body), reads: readCount[p.id] || 0, cover: firstImage(p.body), title: p.title, category: p.category, departments: p.departments, hotels: p.hotels || [], mayEdit: mayEditItem(req, p), updatedAt: p.updatedAt, requireRead: p.requireRead, managersOnly: !!p.managersOnly, order: p.order || 0, read: reads.has(p.id),
     excerpt: String(pick(p.body, lang)).replace(/^#.*$/m, '').replace(/[#>*_`|\-\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160) })));
 });
 // Full-text search over the wiki, course lessons and checklists. A result matches if ANY search word appears
@@ -672,8 +674,25 @@ app.get('/api/wiki/:id', auth('wiki.view'), (req, res) => {
   const p = db().wiki.find(x => x.id === req.params.id);
   if (!p || !canSeePage(p, req.user)) return bad(res, 'Page not found', 404);
   const reads = db().wikiReads.filter(r => r.pageId === p.id);
+  const fb = (db().wikiFeedback || []).filter(f => f.pageId === p.id);
+  const mine = fb.find(f => f.userId === req.user.id);
   res.json({ ...p, mayEdit: mayEditItem(req, p), updatedByName: userName(p.updatedBy), read: reads.some(r => r.userId === req.user.id), readCount: reads.length,
+    myVote: mine ? (mine.up ? 'up' : 'down') : '',
+    helpful: can(req.user, 'content.edit') ? { up: fb.filter(f => f.up).length, down: fb.filter(f => !f.up).length, comments: fb.filter(f => f.text).map(f => ({ text: f.text, up: f.up, at: f.at })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30) } : undefined,
     readers: can(req.user, 'people.view', 'content.edit') ? reads.map(r => ({ name: userName(r.userId), at: r.at })) : undefined });
+});
+// "Was this helpful?" – one vote per person and page, with an optional note for the authors
+app.post('/api/wiki/:id/helpful', auth('wiki.view'), (req, res) => {
+  const p = db().wiki.find(x => x.id === req.params.id);
+  if (!p || !canSeePage(p, req.user)) return bad(res, 'Page not found', 404);
+  const b = req.body || {};
+  if (typeof b.up !== 'boolean') return bad(res, 'Please choose yes or no');
+  const d = db(); d.wikiFeedback = d.wikiFeedback || [];
+  let f = d.wikiFeedback.find(x => x.pageId === p.id && x.userId === req.user.id);
+  if (!f) { f = { pageId: p.id, userId: req.user.id }; d.wikiFeedback.push(f); }
+  f.up = b.up; f.at = now();
+  if (b.text !== undefined) f.text = str(b.text, 1000).trim();
+  save(); res.json({ ok: true, vote: f.up ? 'up' : 'down' });
 });
 function wikiFields(b, user) {
   return { title: hasText(b.title) ? tx(b.title, 200) : 'Untitled', category: str(b.category, 80), departments: Array.isArray(b.departments) ? b.departments.map(x => str(x, 80)) : [], body: tx(b.body, 200000), requireRead: !!b.requireRead, managersOnly: !!b.managersOnly, order: Number(b.order) || 0, updatedAt: now(), updatedBy: user.id };

@@ -116,6 +116,7 @@ const OBX_I = {
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 9h16M8 3v4M16 3v4"/></svg>',
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>',
   tag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>',
 };
 /** One step as a course-style card. ctx: { dayNow, dateOf } */
 function obxCard(s, { dayNow = 1, dateOf, feature = false } = {}) {
@@ -231,36 +232,65 @@ route('onboarding', async page => {
   draw();
 });
 
-/* ---------------- WIKI ---------------- */
+/* ---------------- WIKI (knowledge base) ---------------- */
+/** An icon for a wiki area or category, from its name. */
+function kbIcon(name) {
+  const x = String(name || '').toLowerCase();
+  return /erste|first|start|willkommen|welcome/.test(x) ? 'first-day' : /shiji|daylight|pms|system/.test(x) ? 'practice' : /sicherheit|notfall|security|emergency|safety/.test(x) ? 'compliance'
+    : /recht|compliance|law|dsgvo|gdpr/.test(x) ? 'groups' : /trainer|academy|schulung|training/.test(x) ? 'learning' : /führung|management|leitung|qualität/.test(x) ? 'stats'
+    : /housekeeping|zimmer/.test(x) ? 'hotel' : /restaurant|küche|bar|frühstück|f&b/.test(x) ? 'daily' : /telefon|reserv|phone/.test(x) ? 'phone' : /gäste|guest|concierge/.test(x) ? 'feedback'
+    : /kasse|abrechnung|cash|tagesabschluss/.test(x) ? 'reports' : /gruppe|veranstaltung|event/.test(x) ? 'events' : /technik|tech/.test(x) ? 'settings' : /sop/.test(x) ? 'checklists' : 'wiki';
+}
+const KB_TYPES = ['wiki', 'course', 'checklist', 'task'];
+/** One article as a row: icon, title, preview, reading time, status. */
+function kbRow(p, { showCat = false } = {}) {
+  return `<a class="kb-row ${p.read ? 'read' : ''}" href="#/wiki/${p.id}">
+    <span class="kb-ico">${p.read ? OB_TICK : navIcon(kbIcon(p.category))}</span>
+    <span class="grow"><b>${esc(L(p.title))}</b>${p.excerpt ? `<small>${esc(p.excerpt.slice(0, 130))}${p.excerpt.length > 130 ? ' …' : ''}</small>` : ''}
+      <span class="kb-meta">${OBX_I.clock}${t('~{0} min', p.mins || 1)}${showCat && p.category ? ` · ${esc(p.category)}` : ''}${p.reads ? ` · ${t('read by {0}', p.reads)}` : ''}</span></span>
+    <span class="kb-pills">${hotelPill(p.hotels)}${p.managersOnly ? `<span class="pill accent">${t('Trainers only')}</span>` : ''}${p.requireRead ? (p.read ? `<span class="pill ok">${t('Read')}</span>` : `<span class="pill warn">${t('Must read')}</span>`) : ''}</span></a>`;
+}
+const kbSort = (a, b) => (a.order || 0) - (b.order || 0) || L(a.title).localeCompare(L(b.title));
 route('wiki', async (page, pid, sub) => {
   if (pid === 'new' || sub === 'edit') return wikiEdit(page, pid === 'new' ? null : pid);
   if (pid) return wikiView(page, pid);
   const pages = await GET('/api/wiki');
   const cats = [...new Set([...S.settings.wikiCategories, ...pages.map(p => p.category).filter(Boolean)])];
   const areas = wikiAreas(cats);
-  // '' = overview (when areas are set up), '*' = all pages, otherwise a category name
-  let cat = sessionStorage.getItem('hh-wiki-cat') ?? (areas.length > 1 ? '' : '*'), q = '';
-  if (cat && cat !== '*' && !cats.includes(cat)) cat = areas.length > 1 ? '' : '*';
+  // '' = overview, '*' = all pages, 'area:NAME' = one area, otherwise a category name
+  let cat = sessionStorage.getItem('hh-wiki-cat') ?? '', q = '';
+  if (cat && cat !== '*' && !cat.startsWith('area:') && !cats.includes(cat)) cat = '';
+  if (cat.startsWith('area:') && !areas.some(a => 'area:' + a.name === cat)) cat = '';
   const openAreas = new Set(JSON.parse(sessionStorage.getItem('hh-wiki-open') || 'null') || areas.filter(a => a.cats.length <= 6).map(a => a.name));
-  page.innerHTML = `<div class="page">
-    <div class="page-head"><div><h1>Wiki</h1><p>How we do things here. Search or browse by category.</p></div>
-      ${isEditor() ? '<a class="btn primary" href="#/wiki/new" data-tour="wiki-new">+ New page</a>' : ''}</div>
-    <div class="wiki-layout"><div><input type="search" id="wq" placeholder="Search the wiki…" data-tour="wiki-search" style="margin-bottom:12px"><div class="wiki-cats" id="wc"></div></div><div id="wl"></div></div></div>`;
+  const topCats = cats.map(c => [c, pages.filter(p => p.category === c).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  page.innerHTML = `<div class="page kb">
+    <section class="kb-hero">
+      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-txt">
+        <div class="row between kb-hero-top"><p class="obx-kicker">${t('Wiki · {0} articles', pages.length)}</p>${isEditor() ? `<a class="btn sm kb-new" href="#/wiki/new" data-tour="wiki-new">+ ${t('New page')}</a>` : ''}</div>
+        <h1>${t('How can we help?')}</h1>
+        <p>${t('How we do things here – step-by-step guides, SOPs and answers. Search or browse the topics.')}</p>
+        <label class="kb-search">${OBX_I.search}<input type="search" id="wq" placeholder="${esc(t('Search, e.g. check-in, cash, fire alarm …'))}" data-tour="wiki-search" autocomplete="off"></label>
+        <div class="kb-chips">${topCats.map(([c]) => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      </div>
+    </section>
+    <div class="kb-layout"><aside class="kb-side"><div class="wiki-cats" id="wc"></div></aside><div id="wl" class="kb-main"></div></div></div>`;
   let hits = null, seq = 0;
-  const setCat = c => { cat = c; sessionStorage.setItem('hh-wiki-cat', c); draw(); window.scrollTo({ top: 0 }); };
+  const setCat = c => { cat = c; sessionStorage.setItem('hh-wiki-cat', c); draw(); $('.kb-layout', page).scrollIntoView({ block: 'start' }); };
+  $$('.kb-chips [data-c]', page).forEach(b => b.onclick = () => setCat(b.dataset.c));
   const draw = () => {
     const pool = hits || pages;
     const n = c => pool.filter(p => p.category === c).length;
     const link = (v, label, count, cls = '') => `<a href="javascript:void 0" data-c="${esc(v)}" class="${cls} ${cat === v ? 'on' : ''}"><span>${esc(label)}</span><span class="muted">${count}</span></a>`;
     let side = '';
-    if (!hits && areas.length > 1) side += link('', t('Overview'), '', 'top');
+    if (!hits) side += link('', t('Overview'), '', 'top');
     side += link('*', hits ? t('All results') : t('All pages'), pool.length, 'top');
     for (const a of areas) {
-      const list = a.cats.filter(c => n(c) > 0 || (!hits && isEditor())); // empty categories only for editors
+      const list = a.cats.filter(c => n(c) > 0 || (!hits && isEditor()));
       if (!list.length) continue;
       const total = list.reduce((s, c) => s + n(c), 0);
       if (areas.length === 1) { side += list.map(c => link(c, c, n(c))).join(''); continue; }
-      const open = hits || openAreas.has(a.name) || list.includes(cat);
+      const open = hits || openAreas.has(a.name) || list.includes(cat) || cat === 'area:' + a.name;
       side += `<details class="wiki-area" data-a="${esc(a.name)}" ${open ? 'open' : ''}><summary><span>${esc(a.name)}</span><span class="muted">${total}</span></summary>${list.map(c => link(c, c, n(c))).join('')}</details>`;
     }
     $('#wc').innerHTML = side;
@@ -271,14 +301,26 @@ route('wiki', async (page, pid, sub) => {
       sessionStorage.setItem('hh-wiki-open', JSON.stringify([...openAreas]));
     });
     const words = q.trim().split(/\s+/).filter(w => w.length >= 2);
-    if (hits) { const list = hits.filter(p => cat === '*' || cat === '' || p.category === cat); $('#wl').innerHTML = searchResults(list, q.trim(), words); return; }
-    if (cat === '') { $('#wl').innerHTML = wikiOverview(pages, areas); $$('#wl [data-c]').forEach(x => x.onclick = () => setCat(x.dataset.c)); return; }
-    const list = pages.filter(p => cat === '*' || p.category === cat).sort((a, b) => (a.order || 0) - (b.order || 0) || L(a.title).localeCompare(L(b.title)));
+    if (hits) { $('#wl').innerHTML = searchResults(hits, q.trim(), words); return; } // search always covers the whole knowledge base
+    if (cat === '') { $('#wl').innerHTML = wikiOverview(pages, areas); $$('#wl [data-c]').forEach(x => x.onclick = e => { e.preventDefault(); setCat(x.dataset.c); }); return; }
+    const head = (title, sub, ic, crumbs = '') => `<div class="kb-cat-h"><span class="kb-cat-ico">${navIcon(ic)}</span><div class="grow">${crumbs}<h2>${esc(title)}</h2>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}</div></div>`;
+    if (cat.startsWith('area:')) {
+      const a = areas.find(x => 'area:' + x.name === cat);
+      const total = pages.filter(p => a.cats.includes(p.category)).length;
+      $('#wl').innerHTML = head(a.name, (L(a.desc) ? L(a.desc) + ' · ' : '') + t(total === 1 ? '{0} page' : '{0} pages', total), kbIcon(a.name), `<a class="kb-crumb" href="javascript:void 0" data-c="">${t('Overview')}</a>`)
+        + a.cats.map(c => { const l = pages.filter(p => p.category === c).sort(kbSort); return l.length ? `<section class="kb-group"><div class="row between"><h3><a href="javascript:void 0" data-c="${esc(c)}">${esc(c)}</a></h3><span class="muted small">${l.length}</span></div><div class="kb-rows">${l.slice(0, 5).map(p => kbRow(p)).join('')}</div>${l.length > 5 ? `<a class="kb-more" href="javascript:void 0" data-c="${esc(c)}">${t('Show all {0}', l.length)} →</a>` : ''}</section>` : ''; }).join('');
+      $$('#wl [data-c]').forEach(x => x.onclick = () => setCat(x.dataset.c));
+      return;
+    }
+    const list = pages.filter(p => cat === '*' || p.category === cat).sort(kbSort);
     const area = areas.find(a => a.cats.includes(cat));
-    $('#wl').innerHTML = (cat !== '*' ? `<div class="crumbs" style="margin-bottom:10px">${area && areas.length > 1 ? esc(area.name) + ' / ' : ''}<b>${esc(cat)}</b> · ${t(list.length === 1 ? '{0} page' : '{0} pages', list.length)}</div>` : '')
-      + (list.length ? `<div class="list">${list.map(p => `<a class="li" href="#/wiki/${p.id}"><div class="grow"><div class="t">${esc(L(p.title))}</div><div class="s">${esc(p.excerpt.slice(0, 110))}…</div></div>
-      <div class="row">${hotelPill(p.hotels)}${p.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}${p.requireRead ? (p.read ? '<span class="pill ok">Read</span>' : '<span class="pill warn">Must read</span>') : ''}${cat === '*' && p.category ? `<span class="pill">${esc(p.category)}</span>` : ''}</div></a>`).join('')}</div>`
-      : emptyState(pages.length ? 'No pages in this category' : 'The wiki is empty', pages.length ? '' : 'Create your first page to get started.'));
+    const readN = list.filter(p => p.read).length;
+    $('#wl').innerHTML = (cat === '*' ? head(t('All pages'), t(list.length === 1 ? '{0} page' : '{0} pages', list.length), 'wiki')
+      : head(cat, t(list.length === 1 ? '{0} page' : '{0} pages', list.length) + (list.length ? ' · ' + t('{0} of {1} read', readN, list.length) : ''), kbIcon(cat),
+        area && areas.length > 1 ? `<a class="kb-crumb" href="javascript:void 0" data-c="area:${esc(area.name)}">${esc(area.name)}</a>` : ''))
+      + (list.length ? `<div class="kb-rows">${list.map(p => kbRow(p, { showCat: cat === '*' })).join('')}</div>`
+        : emptyState(pages.length ? 'No pages in this category' : 'The wiki is empty', pages.length ? '' : 'Create your first page to get started.'));
+    $$('#wl [data-c]').forEach(x => x.onclick = () => setCat(x.dataset.c));
   };
   const search = async () => {
     const my = ++seq;
@@ -288,6 +330,7 @@ route('wiki', async (page, pid, sub) => {
   };
   let timer;
   $('#wq').oninput = e => { q = e.target.value; clearTimeout(timer); timer = setTimeout(act(search), 180); };
+  $('#wq').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(timer); act(search)(); $('.kb-layout', page).scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
   const q0 = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
   if (q0) { q = q0; $('#wq').value = q0; act(search)(); }
   draw();
@@ -304,22 +347,34 @@ function wikiAreas(cats) {
   return out;
 }
 
-/** Wiki start page: open required reading, then one tile per area with its categories. */
+/** Wiki start page: required reading, topic areas as cards, popular and recently updated articles. */
 function wikiOverview(pages, areas) {
-  const todo = pages.filter(p => p.requireRead && !p.read).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const must = pages.filter(p => p.requireRead).sort(kbSort);
+  const todo = must.filter(p => !p.read);
+  const popular = [...pages].filter(p => p.reads).sort((a, b) => b.reads - a.reads).slice(0, 5);
   const recent = [...pages].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, 5);
-  return `${todo.length ? `<div class="card" style="margin-bottom:16px"><div class="row between" style="margin-bottom:8px"><h3 style="margin:0">${t('Required reading – still open')}</h3><span class="pill warn">${todo.length}</span></div>
-      <div class="list">${todo.slice(0, 6).map(p => `<a class="li" href="#/wiki/${p.id}"><div class="grow"><div class="t">${esc(L(p.title))}</div></div><span class="muted small">${esc(p.category || '')}</span></a>`).join('')}</div>
-      ${todo.length > 6 ? `<p class="muted small" style="margin:8px 0 0">${t('+ {0} more', todo.length - 6)}</p>` : ''}</div>` : ''}
-    <div class="area-grid">${areas.map(a => {
+  const shown = areas.filter(a => pages.some(p => a.cats.includes(p.category)) || isEditor());
+  return `${must.length ? `<section class="kb-must ${todo.length ? '' : 'all'}">
+      <div class="kb-must-h"><span class="kb-must-ico">${todo.length ? navIcon('wiki') : OB_TICK}</span><div class="grow"><b>${todo.length ? t('Required reading') : t('All required reading done – thank you!')}</b>
+        <div class="lx-prog"><div class="obx-bar"><i style="width:${pct(must.length - todo.length, must.length)}%"></i></div><span>${t('{0} of {1} read', must.length - todo.length, must.length)}</span></div></div>
+        ${todo.length ? `<a class="btn primary" href="#/wiki/${todo[0].id}">${t('Read next')} →</a>` : ''}</div>
+      ${todo.length ? `<div class="kb-rows">${todo.slice(0, 3).map(p => kbRow(p, { showCat: true })).join('')}</div>${todo.length > 3 ? `<p class="muted small" style="margin:8px 0 0">${t('+ {0} more', todo.length - 3)}</p>` : ''}` : ''}
+    </section>` : ''}
+    <h2 class="obx-h">${t('Topics')}</h2>
+    <div class="kb-areas">${shown.map((a, i) => {
       const count = pages.filter(p => a.cats.includes(p.category)).length;
-      if (!count && !isEditor()) return '';
-      return `<div class="card area-card"><div class="row between"><h3 style="margin:0">${esc(a.name)}</h3><span class="muted small">${t(count === 1 ? '{0} page' : '{0} pages', count)}</span></div>
-        ${a.desc ? `<p class="muted small" style="margin:6px 0 0">${esc(L(a.desc))}</p>` : ''}
-        <div class="area-cats">${a.cats.map(c => `<a href="javascript:void 0" data-c="${esc(c)}">${esc(c)} <span class="muted">${pages.filter(p => p.category === c).length}</span></a>`).join('')}</div></div>`;
+      const key = areas.length > 1 ? 'area:' + a.name : '*';
+      return `<div class="kb-area">
+        <a class="kb-area-top" href="javascript:void 0" data-c="${esc(key)}"><div class="obx-art">${obxArt(a.name || 'all', KB_TYPES[i % 4])}</div><span class="obx-badge ob-wiki">${navIcon(kbIcon(a.name || a.cats[0]))}</span></a>
+        <div class="kb-area-b"><a href="javascript:void 0" data-c="${esc(key)}"><h3>${esc(a.name || t('All pages'))}</h3></a>
+          ${L(a.desc) ? `<p>${esc(L(a.desc))}</p>` : ''}
+          <div class="kb-area-cats">${a.cats.filter(c => pages.some(p => p.category === c)).slice(0, 4).map(c => `<a href="javascript:void 0" data-c="${esc(c)}">${esc(c)}</a>`).join('')}${a.cats.length > 4 ? `<span class="muted small">+${a.cats.length - 4}</span>` : ''}</div></div>
+        <a class="kb-area-f" href="javascript:void 0" data-c="${esc(key)}"><span>${t(count === 1 ? '{0} page' : '{0} pages', count)}</span><span>${t('Browse')} →</span></a></div>`;
     }).join('')}</div>
-    <h3 style="margin:22px 0 8px">${t('Recently updated')}</h3>
-    <div class="list">${recent.map(p => `<a class="li" href="#/wiki/${p.id}"><div class="grow"><div class="t">${esc(L(p.title))}</div></div><span class="muted small">${ago(p.updatedAt)}</span></a>`).join('')}</div>`;
+    <div class="kb-two">
+      ${popular.length ? `<section><h2 class="obx-h">${t('Most read')}</h2><div class="kb-rows">${popular.map(p => kbRow(p, { showCat: true })).join('')}</div></section>` : ''}
+      <section><h2 class="obx-h">${t('Recently updated')}</h2><div class="kb-rows">${recent.map(p => kbRow(p, { showCat: true })).join('')}</div></section>
+    </div>`;
 }
 
 /** Search results: every hit shows the passages that matched (section heading + text), each linking to that spot. */
@@ -340,23 +395,107 @@ function searchResults(list, q, words) {
     </div>`).join('')}</div>`;
 }
 
+/** One wiki article as a guide: header, table of contents, the text, "read – next" and "was this helpful?". */
 async function wikiView(page, pid) {
-  const p = await GET('/api/wiki/' + pid);
-  page.innerHTML = `<div class="page narrow">
-    <div class="crumbs"><a href="#/wiki">Wiki</a>${p.category ? ' / ' + esc(p.category) : ''}</div>
+  const [p, all] = await Promise.all([GET('/api/wiki/' + pid), GET('/api/wiki').catch(() => [])]);
+  const cats = [...new Set([...S.settings.wikiCategories, ...all.map(x => x.category).filter(Boolean)])];
+  const area = wikiAreas(cats).find(a => a.name && a.cats.includes(p.category));
+  const sib = all.filter(x => x.category === p.category).sort(kbSort);
+  const i = sib.findIndex(x => x.id === p.id), prev = sib[i - 1], next = sib[i + 1];
+  const nextMust = all.filter(x => x.requireRead && !x.read && x.id !== p.id).sort(kbSort)[0];
+  const me = all.find(x => x.id === p.id) || {};
+  const body = lxBody(L(p.body), L(p.title)), img = lxImg(body);
+  const goCat = c => `href="#/wiki" data-gocat="${esc(c)}"`;
+  const nextHref = next ? `#/wiki/${next.id}` : p.requireRead && nextMust ? `#/wiki/${nextMust.id}` : '#/wiki';
+  const nextLabel = next ? t('Next article') : p.requireRead && nextMust ? t('Next required page') : t('Back to the wiki');
+  page.innerHTML = `<div class="page kb kb-article">
+    <div class="crumbs"><a href="#/wiki" data-gocat="">${t('Wiki')}</a>${area ? ` / <a ${goCat('area:' + area.name)}>${esc(area.name)}</a>` : ''}${p.category ? ` / <a ${goCat(p.category)}>${esc(p.category)}</a>` : ''}</div>
     ${isFallback(p.body) ? `<div class="help" style="margin-bottom:14px">${t('This page is not translated yet – showing the other language.')}</div>` : ''}
-    <div class="row between" style="margin-bottom:18px"><div class="row">${p.departments.map(d => `<span class="pill accent">${esc(d)}</span>`).join('')}<span class="muted small">${t('Updated {0} by {1}', ago(p.updatedAt), esc(p.updatedByName))}</span>${p.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}</div>
-      ${isEditor() && p.mayEdit !== false ? `<div class="row"><a class="btn sm" href="#/wiki/${p.id}/edit">Edit</a><button class="btn sm danger" id="wdel">Delete</button></div>` : ''}</div>
-    <article class="md">${md(L(p.body))}</article>
-    <div class="card row between" style="margin-top:28px">
-      ${p.read ? '<span>You confirmed you have read this page.</span>' : `<span>${p.requireRead ? 'This page is required reading.' : 'Finished reading?'}</span><button class="btn primary" id="wread">I have read this</button>`}
+    <header class="kb-head">
+      <div class="kb-head-art">${img ? `<div class="obx-photo" style="background-image:url('${esc(img)}')"></div>` : obxArt(p.id, KB_TYPES[obxHash(p.category || '') % 4])}<span class="obx-badge ob-wiki">${navIcon(kbIcon(p.category))}</span></div>
+      <div class="kb-head-txt">
+        ${p.category ? `<span class="kb-cat-pill">${esc(p.category)}</span>` : ''}
+        <h1>${esc(L(p.title))}</h1>
+        <div class="kb-head-meta"><span>${OBX_I.clock}${t('~{0} min read', me.mins || 1)}</span><span>${OBX_I.cal}${t('Updated {0} by {1}', ago(p.updatedAt), esc(p.updatedByName))}</span>
+          ${p.departments.map(d => `<span class="pill accent">${esc(d)}</span>`).join('')}${p.managersOnly ? `<span class="pill accent">${t('Trainers only')}</span>` : ''}
+          ${p.requireRead ? (p.read ? `<span class="pill ok">${t('Read')}</span>` : `<span class="pill warn">${t('Required reading')}</span>`) : p.read ? `<span class="pill ok">${t('Read')}</span>` : ''}</div>
+        ${isEditor() && p.mayEdit !== false ? `<div class="row kb-edit"><a class="btn sm" href="#/wiki/${p.id}/edit">${t('Edit')}</a><button class="btn sm danger" id="wdel">${t('Delete')}</button></div>` : ''}
+      </div>
+    </header>
+    <div class="kb-body">
+      <div class="kb-text">
+        <details class="kb-toc-m" hidden><summary>${t('On this page')}</summary><nav class="kb-toc-list"></nav></details>
+        <article class="md kb-md">${md(body)}</article>
+        <div class="lx-end ${p.read ? 'is-done' : ''}" id="kb-end">
+          <span class="lx-end-ico">${OB_TICK}</span>
+          <div class="grow"><b>${p.read ? t('You have read this page.') : p.requireRead ? t('This page is required reading.') : t('Finished reading?')}</b>
+            <span class="muted small">${next ? t('Next: {0}', esc(L(next.title))) : p.requireRead && nextMust ? t('Next: {0}', esc(L(nextMust.title))) : t('That was the last page in this category.')}</span></div>
+        </div>
+        <section class="kb-help" id="kb-help">${kbHelpBox(p)}</section>
+        ${p.helpful ? `<details class="kb-fb"><summary class="muted small">${t('Feedback from readers: {0} helpful · {1} not helpful', p.helpful.up, p.helpful.down)}</summary>
+          <div class="kb-fb-list">${p.helpful.comments.map(c => `<div class="kb-fb-c"><span>${c.up ? '👍' : '👎'}</span><span class="grow">${esc(c.text)}</span><span class="muted small">${fmtDate(c.at.slice(0, 10))}</span></div>`).join('') || `<p class="muted small">${t('No comments yet.')}</p>`}</div></details>` : ''}
+        ${p.readers ? `<details class="kb-fb"><summary class="muted small">${t('Read by {0}', p.readCount)}</summary>
+          <div class="list" style="margin-top:8px">${p.readers.map(r => `<div class="li"><div class="grow">${esc(r.name)}</div><span class="muted small">${fmtTime(r.at)}</span></div>`).join('') || `<div class="li muted">${t('Nobody yet')}</div>`}</div></details>` : ''}
+        ${sib.length > 1 ? `<section class="kb-more-sec"><h2 class="obx-h">${t('More in {0}', esc(p.category || t('this category')))}</h2><div class="kb-rows">${sib.filter(x => x.id !== p.id).slice(Math.max(0, i - 1), Math.max(0, i - 1) + 4).map(x => kbRow(x)).join('')}</div></section>` : ''}
+      </div>
+      <aside class="kb-aside"><div class="kb-toc" hidden><b>${t('On this page')}</b><nav class="kb-toc-list"></nav></div>
+        ${sib.length > 1 ? `<div class="kb-toc kb-sib"><b>${esc(p.category)}</b><nav>${sib.slice(Math.max(0, i - 3), Math.max(0, i - 3) + 8).map(x => `<a href="#/wiki/${x.id}" class="${x.id === p.id ? 'on' : ''}">${x.read ? '<span class="kb-dot ok"></span>' : '<span class="kb-dot"></span>'}${esc(L(x.title))}</a>`).join('')}</nav></div>` : ''}</aside>
     </div>
-    ${p.readers ? `<details style="margin-top:14px"><summary class="muted small" style="cursor:pointer">${t('Read by {0}', p.readCount)}</summary>
-      <div class="list" style="margin-top:8px">${p.readers.map(r => `<div class="li"><div class="grow">${esc(r.name)}</div><span class="muted small">${fmtTime(r.at)}</span></div>`).join('') || '<div class="li muted">Nobody yet</div>'}</div></details>` : ''}
+    <div class="lx-bar kb-bar">
+      ${prev ? `<a class="btn" href="#/wiki/${prev.id}">← ${t('Back')}</a>` : `<a class="btn" ${goCat(p.category || '')}>← ${t('Overview')}</a>`}
+      <button class="btn primary" id="kb-next">${p.read ? '' : OB_TICK}<span>${p.read ? esc(nextLabel) : esc(t('Read – continue'))}</span> →</button>
+    </div>
   </div>`;
-  jumpToHit($('article.md', page));
-  $('#wread') && ($('#wread').onclick = act(async () => { await POST(`/api/wiki/${pid}/read`); toast('Thanks! Marked as read'); router(); }));
+  // table of contents from the headings
+  const art = $('article.md', page);
+  const heads = $$('h2, h3', art).filter(h => h.textContent.trim());
+  if (heads.length >= 2) {
+    heads.forEach((h, k) => { h.id = 'kb-s' + k; });
+    const toc = heads.map((h, k) => `<a href="javascript:void 0" data-sec="${k}" class="${h.tagName === 'H3' ? 'sub' : ''}">${esc(h.textContent.trim())}</a>`).join('');
+    $$('.kb-toc-list', page).forEach(n => { n.innerHTML = toc; });
+    $$('.kb-toc[hidden], .kb-toc-m[hidden]', page).forEach(n => n.hidden = false);
+    $$('[data-sec]', page).forEach(a => a.onclick = () => { heads[+a.dataset.sec].scrollIntoView({ behavior: 'smooth', block: 'start' }); const m = $('.kb-toc-m', page); if (m) m.open = false; });
+    // highlight the section you are reading
+    const links = $$('.kb-aside [data-sec]', page);
+    if (links.length && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(l => l.classList.toggle('on', l.dataset.sec === e.target.id.slice(4))); }), { rootMargin: '0px 0px -70% 0px' });
+      heads.forEach(h => io.observe(h));
+    }
+  }
+  $$('[data-gocat]', page).forEach(a => a.onclick = () => sessionStorage.setItem('hh-wiki-cat', a.dataset.gocat));
+  jumpToHit(art);
+  kbHelpWire(page, p);
+  $('#kb-next').onclick = act(async () => {
+    if (!p.read) {
+      await POST(`/api/wiki/${pid}/read`);
+      const end = $('#kb-end', page); end.classList.add('is-done', 'pop'); $('b', end).textContent = t('You have read this page.');
+      toast(next || nextMust ? t('Thanks! On to the next one.') : t('Thanks! Marked as read'));
+      await new Promise(r => setTimeout(r, 650));
+    }
+    if (nextHref === '#/wiki') sessionStorage.setItem('hh-wiki-cat', p.category || '');
+    location.hash = nextHref;
+  });
   $('#wdel') && ($('#wdel').onclick = act(async () => { if (await confirmBox(t('Delete page?'), t('“{0}” will be removed for everyone.', L(p.title)))) { await DEL('/api/wiki/' + pid); location.hash = '#/wiki'; } }));
+}
+function kbHelpBox(p) {
+  if (p.myVote) return `<div class="kb-help-done"><b>${t('Thank you for your feedback!')}</b><span class="muted small">${p.myVote === 'up' ? t('Glad it helped.') : t('The authors will use it to improve this page.')}</span><button type="button" class="btn ghost sm" data-revote>${t('Change')}</button></div>`;
+  return `<b>${t('Was this page helpful?')}</b><div class="row"><button type="button" class="btn kb-vote" data-vote="up">👍 ${t('Yes')}</button><button type="button" class="btn kb-vote" data-vote="down">👎 ${t('No')}</button></div>`;
+}
+function kbHelpWire(page, p) {
+  const box = $('#kb-help', page); if (!box) return;
+  const redraw = () => { box.innerHTML = kbHelpBox(p); kbHelpWire(page, p); };
+  $$('[data-vote]', box).forEach(b => b.onclick = act(async () => {
+    const up = b.dataset.vote === 'up';
+    await POST(`/api/wiki/${p.id}/helpful`, { up });
+    p.myVote = up ? 'up' : 'down';
+    if (up) return redraw();
+    box.innerHTML = `<b>${t('What was missing or unclear?')}</b><textarea id="kb-why" rows="3" maxlength="1000" placeholder="${esc(t('e.g. a step is missing, a screenshot is outdated …'))}"></textarea>
+      <div class="row"><button type="button" class="btn primary sm" id="kb-send">${t('Send')}</button><button type="button" class="btn ghost sm" id="kb-skip">${t('Skip')}</button></div>`;
+    $('#kb-why', box).focus();
+    $('#kb-send', box).onclick = act(async () => { await POST(`/api/wiki/${p.id}/helpful`, { up: false, text: $('#kb-why', box).value }); toast(t('Thanks – sent to the authors.')); redraw(); });
+    $('#kb-skip', box).onclick = redraw;
+  }));
+  $('[data-revote]', box) && ($('[data-revote]', box).onclick = () => { p.myVote = ''; redraw(); });
 }
 
 async function wikiEdit(page, pid) {

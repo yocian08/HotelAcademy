@@ -160,6 +160,14 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - **After passing** there is confetti and a button to what comes next: the next open step of your onboarding plan, otherwise the next course you still need.
 - Reading times come from the lesson ("⏱ ca. 3 Minuten") or are estimated from its length. The server only accepts lessons that really belong to the course.
 
+## Wiki as a knowledge base
+
+- The wiki opens with **"How can we help?"**: a big search box (it always searches the whole wiki) and quick buttons for the most used categories.
+- Below it: your **required reading** with a progress bar and *Read next*, the **topic areas** as picture cards (description, categories, number of pages), **most read** and **recently updated** pages. Pick an area to see its categories with five pages each; a category shows "x of y read".
+- Every page reads like a **guide**: a header with category, reading time and last update, an **"On this page"** contents list built from the headings (on the side on a computer, fold-out on a phone, the section you are reading is highlighted), numbered steps as yellow circles, tips (quotes) as 💡 boxes, and other pages of the same category.
+- At the bottom a floating bar has *Back* and **Read – continue**: the page is marked as read and the next page of the category opens (for required reading: the next unread required page).
+- **"Was this page helpful?"** Everyone can answer yes or no once per page (and change it later). On *no* they can say what was missing. Editors see the totals and the comments on the page, without names. Your answers are part of *My data → Export*.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.
