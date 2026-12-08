@@ -2036,11 +2036,6 @@ tr.sim-pulse td { background: #fff6d6; }
 .sv-rule h3 { margin: 0 0 6px; font-size: 16.5px; line-height: 1.35; }
 .sv-rule p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
 .sv-n { flex: none; width: 34px; height: 34px; border-radius: 11px; background: var(--accent); color: #2b2b2b; display: grid; place-items: center; font-weight: 800; }
-.sv-calls { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
-.sv-call { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.sv-call:last-child { border-bottom: 0; }
-.sv-call .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.sv-call .grow span { color: var(--muted); font-size: 14px; }
 .sv-tel { flex: none; white-space: nowrap; }
 .sv-qs { display: flex; flex-direction: column; gap: 8px; }
 .sv-q { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; }
@@ -2065,8 +2060,7 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
 .today-sv-rules { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; color: rgba(255,255,255,.78); }
 .today-sv-go { flex: none; font-weight: 700; white-space: nowrap; }
 @media (max-width: 700px) {
-  .sv-call { flex-wrap: wrap; }
-  .sv-tel { width: 100%; justify-content: center; }
+    .sv-tel { width: 100%; justify-content: center; }
   .today-sv-go { display: none; }
   .sv-ed-b { flex-direction: row; padding-top: 0; }
   .sv-ed-row { flex-direction: column; align-items: stretch; }
