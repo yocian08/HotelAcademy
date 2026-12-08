@@ -492,7 +492,7 @@ async function scEdit(page, sid) {
 /* ---------------- first-shift cheat sheet ---------------- */
 /** text with [gaps] the hotel still has to fill in shown as marked boxes */
 const svText = v => esc(L(v)).replace(/\[([^\]\n]{1,60})\]/g, '<mark class="sv-gap" title="' + esc(t('Your hotel still has to fill this in')) + '">$1</mark>');
-const svGaps = s => [...s.rules.flatMap(r => [r.title, r.text]), ...s.calls.flatMap(c => [c.problem, c.who, c.phone]), ...s.questions.flatMap(q => [q.q, q.a])]
+const svGaps = s => [...s.rules.flatMap(r => [r.title, r.text]), ...s.questions.flatMap(q => [q.q, q.a])]
   .reduce((n, v) => n + ((typeof v === 'string' ? v : L(v)).match(/\[[^\]\n]{1,60}\]/g) || []).length, 0);
 
 route('survival', async (page, sub) => {
@@ -506,18 +506,14 @@ route('survival', async (page, sub) => {
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · keep it open on your first shifts')}</p>
           ${s.mayEdit ? `<a class="btn sm primary" href="#/survival/edit">${t('Edit')}</a>` : ''}</div>
         <h1>${t('First shift')}</h1>
-        <p>${t('What to do when you are unsure, who to call for what, and quick answers to what guests ask most.')}</p>
-        <label class="kb-search">${OBX_I.search}<input type="search" id="sv-q" placeholder="${esc(t('Search, e.g. Wi-Fi, breakfast, broken …'))}" autocomplete="off"></label>
-        <div class="kb-chips"><button type="button" data-jump="sv-rules">${t('If you are unsure')}</button><button type="button" data-jump="sv-calls">${t('Who do I call?')}</button><button type="button" data-jump="sv-qs">${t('Guests often ask')}</button></div>
+        <p>${t('What to do when you are unsure, and quick answers to what guests ask most.')}</p>
+        <label class="kb-search">${OBX_I.search}<input type="search" id="sv-q" placeholder="${esc(t('Search, e.g. Wi-Fi, breakfast, parking …'))}" autocomplete="off"></label>
+        <div class="kb-chips"><button type="button" data-jump="sv-rules">${t('If you are unsure')}</button><button type="button" data-jump="sv-qs">${t('Guests often ask')}</button></div>
       </div>
     </section>
     ${s.mayEdit && gaps ? `<div class="help sv-help">⚠ ${t('{0} gaps are still open (marked yellow). Fill them in for your hotel.', gaps)} <a href="#/survival/edit">${t('Fill in now')} →</a></div>` : ''}
     <section class="sv-sec" id="sv-rules"><h2>${t('If you are unsure')}</h2>
       <div class="sv-rules">${s.rules.map((r, i) => `<article class="sv-rule" data-f="${esc(L(r.title) + ' ' + L(r.text))}"><span class="sv-n">${i + 1}</span><div><h3>${svText(r.title)}</h3>${L(r.text) ? `<p>${svText(r.text)}</p>` : ''}</div></article>`).join('')}</div></section>
-    <section class="sv-sec" id="sv-calls"><h2>${t('Who do I call?')}</h2>
-      <div class="sv-calls">${s.calls.map(c => { const real = c.phone && !/\[/.test(c.phone);
-        return `<div class="sv-call" data-f="${esc(L(c.problem) + ' ' + L(c.who) + ' ' + c.phone)}"><div class="grow"><b>${svText(c.problem)}</b><span>→ ${svText(c.who)}</span></div>
-          ${real ? `<a class="btn sm primary sv-tel" href="${telHref(c.phone)}">📞 ${esc(c.phone)}</a>` : c.phone ? `<span class="sv-tel">${svText(c.phone)}</span>` : ''}</div>`; }).join('')}</div></section>
     <section class="sv-sec" id="sv-qs"><h2>${t('Guests often ask')}</h2>
       <div class="sv-qs">${s.questions.map(q => `<details class="sv-q" data-f="${esc(L(q.q) + ' ' + L(q.a))}"><summary>${svText(q.q)}</summary><p>${svText(q.a)}</p></details>`).join('')}</div></section>
     <p class="muted sv-none" hidden>${t('Nothing found. Ask a colleague – and tell your trainer, so it gets added.')} <a href="#/ask" id="sv-ask">${t('Ask a question')} →</a></p>
@@ -539,10 +535,9 @@ route('survival', async (page, sub) => {
 async function svEdit(page) {
   const s = await GET('/api/survival');
   if (!s.mayEdit) return (location.hash = '#/survival');
-  const x = { rules: s.rules, calls: s.calls, questions: s.questions };
+  const x = { rules: s.rules, questions: s.questions };
   const LISTS = {
     rules: { label: t('If you are unsure'), blank: { title: '', text: '' }, fields: [['title', t('Rule'), 'input'], ['text', t('Explanation'), 'textarea']] },
-    calls: { label: t('Who do I call?'), blank: { problem: '', who: '', phone: '' }, fields: [['problem', t('Problem'), 'input'], ['who', t('Who / what to do'), 'input'], ['phone', t('Phone or extension'), 'plain']] },
     questions: { label: t('Guests often ask'), blank: { q: '', a: '' }, fields: [['q', t('Question'), 'input'], ['a', t('Answer'), 'textarea']] },
   };
   const read = () => {
