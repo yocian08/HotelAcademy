@@ -763,6 +763,8 @@ app.delete('/api/courses/:id', auth('content.central'), (req, res) => {
   db().courses = db().courses.filter(x => x.id !== req.params.id); save(); res.json({ ok: true });
 });
 app.post('/api/courses/:id/lessons/:lid', auth('training.view'), (req, res) => {
+  const c = db().courses.find(x => x.id === req.params.id);
+  if (!c || (!c.published && !canEdit(req.user)) || !c.lessons.some(l => l.id === req.params.lid)) return bad(res, 'Lesson not found', 404);
   const p = progressFor(req.user.id, req.params.id);
   if (!p.lessonsDone.includes(req.params.lid)) p.lessonsDone.push(req.params.lid);
   save(); res.json({ ok: true });
