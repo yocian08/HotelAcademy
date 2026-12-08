@@ -335,3 +335,156 @@ function phForm(p, cats, done) {
   $$('[data-add]', b).forEach(btn => btn.onclick = () => { $('#pf-' + btn.dataset.add, b).insertAdjacentHTML('beforeend', rows([{ de: '', en: '' }], btn.dataset.add)); wireRm(); });
   wireRm();
 }
+
+/* ================= Situation training (choose-your-path stories) ================= */
+const SC_Q = { 2: ['ok', 'Very good'], 1: ['mid', 'Okay'], 0: ['no', 'Better not'] };
+const scStars = s => s == null ? '' : `<span class="sc-stars" title="${s} %">${[1, 2, 3].map(i => `<i class="${(s >= 85 ? 3 : s >= 60 ? 2 : 1) >= i ? 'on' : ''}">★</i>`).join('')}</span>`;
+const scLevel = l => `<span class="sc-lvl" title="${esc(t(['', 'Easy', 'Medium', 'Hard'][l] || 'Easy'))}">${[1, 2, 3].map(i => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}<span>${t(['', 'Easy', 'Medium', 'Hard'][l] || 'Easy')}</span></span>`;
+
+route('scenarios', async (page, sid, sub) => {
+  if (sid === 'new' || sub === 'edit') return scEdit(page, sid === 'new' ? null : sid);
+  if (sid && sub === 'results') return scResults(page, sid);
+  if (sid) return scPlay(page, sid);
+  const data = await GET('/api/scenarios');
+  const mayEdit = can('content.edit', 'content.central'), trainer = can('people.view');
+  const done = data.list.filter(s => s.best != null).length;
+  page.innerHTML = `<div class="page kb sc">
+    <section class="kb-hero">
+      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-txt">
+        <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · {0} stories', data.list.length)}</p>
+          ${mayEdit ? `<span class="row" style="gap:6px"><button class="btn sm" id="sc-starter">${t('Add starter stories')}</button><a class="btn sm primary" href="#/scenarios/new">+ ${t('New story')}</a></span>` : ''}</div>
+        <h1>${t('Situation training')}</h1>
+        <p>${t('Real moments from the front desk. You decide what to do – and see right away what works and why. No risk, try as often as you like.')}</p>
+        <div class="lx-prog sc-prog"><div class="obx-bar"><i style="width:${pct(done, data.list.length)}%"></i></div><span>${t('{0} of {1} stories done', done, data.list.length)}</span></div>
+      </div>
+    </section>
+    ${data.list.length ? `<div class="sc-grid">${data.list.map((s, i) => `
+      <a class="sc-card" href="#/scenarios/${s.id}">
+        <div class="sc-art obx-art">${obxArt(s.id, KB_TYPES[(i + 1) % 4])}${s.best != null ? `<span class="sc-best">${scStars(s.best)}<b>${s.best} %</b></span>` : ''}</div>
+        <div class="sc-b"><span class="obx-kicker">${esc(L(data.cats.find(c => c.key === s.category)?.label))}</span><h3>${esc(L(s.title))}</h3><p>${esc(mdPlain(L(s.intro), 120))}</p>
+          <div class="sc-meta">${scLevel(s.level)}<span>${OBX_I.clock}${t('~{0} min', s.mins)}</span>${s.team ? `<span class="sc-team" data-res="${s.id}">${t('Team: {0} people · avg {1}', s.team.people, s.team.avg == null ? '–' : s.team.avg + ' %')}</span>` : ''}</div></div>
+        <span class="sc-go">${s.best != null ? t('Try again') : t('Start')} →</span></a>`).join('')}</div>` : emptyState(t('No stories yet'), mayEdit ? t('Add the starter stories or write your own.') : '')}
+  </div>`;
+  if (trainer) $$('[data-res]', page).forEach(x => x.onclick = e => { e.preventDefault(); location.hash = '#/scenarios/' + x.dataset.res + '/results'; });
+  if (mayEdit) $('#sc-starter').onclick = act(async () => { const r = await POST('/api/scenarios/starter'); toast(r.added ? t('{0} starter stories added', r.added) : t('All starter stories are already there')); if (r.added) router(); });
+});
+
+async function scPlay(page, sid) {
+  const sc = await GET('/api/scenarios/' + sid);
+  const path = [], log = [];
+  let node = sc.start;
+  const head = () => `<div class="row between sc-top"><a class="muted small" href="#/scenarios">← ${t('Situation training')}</a>
+    <span class="row" style="gap:8px">${sc.mayEdit ? `<a class="btn ghost sm" href="#/scenarios/${sc.id}/edit">${t('Edit')}</a>` : ''}${sc.team ? `<a class="btn ghost sm" href="#/scenarios/${sc.id}/results">${t('Team results')}</a>` : ''}</span></div>`;
+  const intro = () => {
+    page.innerHTML = `<div class="page sc-play">${head()}
+      <div class="sc-stage"><div class="sc-stage-art obx-art">${obxArt(sc.id, 'course')}</div>
+        <div class="sc-stage-b"><span class="obx-kicker">${scLevel(sc.level)} · ${t('~{0} min', sc.mins)}</span><h1>${esc(L(sc.title))}</h1>
+          <div class="sc-scene"><b>${t('The situation')}</b><p>${esc(L(sc.intro))}</p></div>
+          ${sc.best != null ? `<p class="muted small">${t('Your best so far: {0} %', sc.best)} ${scStars(sc.best)}</p>` : ''}
+          <button class="btn primary lg" id="sc-go">${t("Let's go")} →</button></div></div></div>`;
+    $('#sc-go').onclick = step;
+  };
+  const step = () => {
+    const n = sc.nodes[node];
+    page.innerHTML = `<div class="page sc-play">${head()}
+      <div class="obx-bar sc-bar"><i style="width:${Math.min(95, path.length * 30 + 5)}%"></i></div>
+      <div class="sc-step">
+        <p class="obx-kicker">${t('Step {0}', path.length + 1)}</p>
+        <div class="sc-bubble">${esc(L(n.text))}</div>
+        <p class="sc-ask">${t('What do you do?')}</p>
+        <div class="sc-choices">${n.choices.map((c, i) => `<button type="button" class="sc-ch" data-i="${i}"><span class="sc-ch-n">${'ABCDE'[i]}</span><span class="grow">${esc(L(c.text))}</span></button>`).join('')}</div>
+        <div id="sc-fb"></div></div></div>`;
+    $$('.sc-ch', page).forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, c = n.choices[i], [cls, label] = SC_Q[c.q];
+      path.push(i); log.push({ n, c, i });
+      $$('.sc-ch', page).forEach(x => { x.disabled = true; x.classList.add(+x.dataset.i === i ? 'picked' : 'dim'); });
+      b.classList.add(cls);
+      $('#sc-fb').innerHTML = `<div class="sc-fb ${cls}"><b>${cls === 'ok' ? '✓' : cls === 'mid' ? '~' : '✕'} ${t(label)}</b><p>${esc(L(c.feedback))}</p>
+        <button class="btn primary" id="sc-next">${c.next ? t('Continue') : t('See my result')} →</button></div>`;
+      $('#sc-fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      $('#sc-next').onclick = act(async () => { if (c.next) { node = c.next; step(); } else await finish(); });
+      $('#sc-next').focus({ preventScroll: true });
+    });
+  };
+  const finish = async () => {
+    const r = await POST(`/api/scenarios/${sc.id}/run`, { path });
+    if (r.stars === 3) obConfetti();
+    page.innerHTML = `<div class="page sc-play">${head()}
+      <div class="sc-result"><div class="sc-score ${r.stars === 3 ? 'top' : ''}"><span>${r.score} %</span>${scStars(r.score)}</div>
+        <h1>${r.stars === 3 ? t('Excellent – that is top service!') : r.stars === 2 ? t('Good job – a few things to polish.') : t('Good that you practised – try it once more.')}</h1>
+        ${r.best > r.score ? `<p class="muted">${t('Your best so far: {0} %', r.best)}</p>` : ''}
+        <div class="row sc-res-act"><button class="btn" id="sc-again">↻ ${t('Try again')}</button>${sc.sop ? `<a class="btn" href="#/wiki?q=${encodeURIComponent(sc.sop)}">${t('Read the SOP')} →</a>` : ''}<a class="btn primary" href="#/scenarios">${t('Next story')} →</a></div></div>
+      <h2 class="obx-h">${t('Your decisions')}</h2>
+      <div class="sc-recap">${log.map((x, k) => { const [cls, label] = SC_Q[x.c.q]; const best = x.n.choices.find(c => c.q === 2);
+        return `<div class="sc-rc ${cls}"><span class="sc-rc-n">${k + 1}</span><div class="grow"><p class="muted small">${esc(L(x.n.text))}</p>
+          <p><b>${t('You:')}</b> ${esc(L(x.c.text))}</p><p class="sc-rc-fb"><b>${t(label)}:</b> ${esc(L(x.c.feedback))}</p>
+          ${x.c.q < 2 && best ? `<p class="sc-rc-best"><b>${t('Better:')}</b> ${esc(L(best.text))}</p>` : ''}</div></div>`; }).join('')}</div></div>`;
+    $('#sc-again').onclick = () => router();
+  };
+  intro();
+}
+
+async function scResults(page, sid) {
+  const [sc, r] = await Promise.all([GET('/api/scenarios/' + sid), GET(`/api/scenarios/${sid}/results`)]);
+  const steps = Object.entries(sc.nodes);
+  page.innerHTML = `<div class="page sc-play">
+    <a class="muted small" href="#/scenarios/${sid}">← ${esc(L(sc.title))}</a>
+    <div class="page-head"><div><h1>${t('Team results')}</h1><p>${t('Best try per person – lowest first, so you see who could use some coaching.')}</p></div></div>
+    ${r.rows.length ? `<div class="list card">${r.rows.map(x => `<div class="li"><div class="grow"><b>${esc(x.name)}</b><span class="muted small"> ${esc(x.department)} · ${t('{0} tries', x.tries)} · ${fmtDate(x.last.slice(0, 10))}</span></div>${scStars(x.best)}<b class="sc-pct">${x.best} %</b></div>`).join('')}</div>` : emptyState(t('Nobody has tried this story yet'), '')}
+    ${r.rows.length ? `<h2 class="obx-h">${t('What people choose')}</h2>${steps.filter(([k]) => r.picks[k]).map(([k, n]) => { const tot = Object.values(r.picks[k]).reduce((a, b) => a + b, 0);
+      return `<div class="card sc-pick"><p><b>${esc(L(n.text))}</b></p>${n.choices.map((c, i) => { const v = r.picks[k][i] || 0, [cls] = SC_Q[c.q];
+        return `<div class="sc-pick-r"><span class="sc-dot ${cls}"></span><span class="grow">${esc(L(c.text))}</span><span class="sc-pick-bar"><i class="${cls}" style="width:${pct(v, tot)}%"></i></span><b>${pct(v, tot)} %</b></div>`; }).join('')}</div>`; }).join('')}` : ''}
+  </div>`;
+}
+
+/** Story editor: steps with choices; each choice is rated and leads to another step or ends the story. */
+async function scEdit(page, sid) {
+  const [cats, sc] = await Promise.all([GET('/api/scenarios').then(d => d.cats), sid ? GET('/api/scenarios/' + sid) : null]);
+  const x = sc ? JSON.parse(JSON.stringify(sc)) : { title: '', intro: '', sop: '', category: cats[0].key, level: 1, mins: 3, start: 'a',
+    nodes: { a: { text: '', choices: [{ text: '', q: 2, feedback: '', next: '' }, { text: '', q: 0, feedback: '', next: '' }] } } };
+  const keys = () => Object.keys(x.nodes);
+  const stepName = k => t('Step {0}', keys().indexOf(k) + 1);
+  const read = () => {
+    x.title = setL(x.title, $('#se-title').value.trim()); x.intro = setL(x.intro, $('#se-intro').value.trim()); x.sop = $('#se-sop').value.trim();
+    x.category = $('#se-cat').value; x.level = +$('#se-lvl').value; x.mins = +$('#se-min').value || 3;
+    for (const k of keys()) {
+      const box = $(`[data-node="${k}"]`); if (!box) continue;
+      const n = x.nodes[k]; n.text = setL(n.text, $('[data-f=text]', box).value.trim());
+      $$('.se-ch', box).forEach((row, i) => { const c = n.choices[i];
+        c.text = setL(c.text, $('[data-f=ctext]', row).value.trim()); c.feedback = setL(c.feedback, $('[data-f=fb]', row).value.trim());
+        c.q = +$('[data-f=q]', row).value; c.next = $('[data-f=next]', row).value; });
+    }
+  };
+  const draw = () => {
+    page.innerHTML = `<div class="page sc-edit"><a class="muted small" href="#/scenarios${sid ? '/' + sid : ''}">← ${t('Back')}</a>
+      <div class="page-head"><div><h1>${sc ? t('Edit story') : t('New story')}</h1><p>${t('Write a real moment from the desk. Every step has 2–5 choices; mark at least one as best. A choice leads to another step or ends the story.')}</p></div></div>
+      <div class="card stack">
+        <div class="form-grid"><label class="f"><span>${t('Title')}</span><input type="text" id="se-title" value="${esc(Lonly(x.title))}"></label>
+          <label class="f"><span>${t('Topic')}</span><select id="se-cat">${cats.map(c => `<option value="${c.key}" ${c.key === x.category ? 'selected' : ''}>${esc(L(c.label))}</option>`).join('')}</select></label></div>
+        <label class="f"><span>${t('The situation (what happens at the start)')}</span><textarea id="se-intro" rows="3">${esc(Lonly(x.intro))}</textarea></label>
+        <div class="form-grid"><label class="f"><span>${t('Level')}</span><select id="se-lvl">${[1, 2, 3].map(l => `<option value="${l}" ${l === x.level ? 'selected' : ''}>${t(['', 'Easy', 'Medium', 'Hard'][l])}</option>`).join('')}</select></label>
+          <label class="f"><span>${t('Minutes')}</span><input type="number" id="se-min" min="1" max="30" value="${x.mins}"></label>
+          <label class="f"><span>${t('Matching wiki page (search word)')}</span><input type="text" id="se-sop" value="${esc(x.sop)}" placeholder="${esc(t('e.g. complaint'))}"></label></div>
+      </div>
+      ${keys().map(k => { const n = x.nodes[k]; return `<div class="card stack se-node" data-node="${k}">
+        <div class="row between"><h3>${stepName(k)}${k === x.start ? ` <span class="pill accent">${t('Start')}</span>` : ''}</h3>${k !== x.start ? `<button class="btn ghost sm danger" data-rmnode="${k}">${t('Remove step')}</button>` : ''}</div>
+        <label class="f"><span>${t('What happens / what the guest says')}</span><textarea data-f="text" rows="2">${esc(Lonly(n.text))}</textarea></label>
+        ${n.choices.map((c, i) => `<div class="se-ch">
+          <div class="se-ch-h"><b>${'ABCDE'[i]}</b><select data-f="q"><option value="2" ${c.q === 2 ? 'selected' : ''}>✓ ${t('Very good')}</option><option value="1" ${c.q === 1 ? 'selected' : ''}>~ ${t('Okay')}</option><option value="0" ${c.q === 0 ? 'selected' : ''}>✕ ${t('Better not')}</option></select>
+            <select data-f="next"><option value="">🏁 ${t('End of story')}</option>${keys().filter(o => o !== k).map(o => `<option value="${o}" ${c.next === o ? 'selected' : ''}>→ ${stepName(o)}</option>`).join('')}</select>
+            ${n.choices.length > 2 ? `<button class="btn ghost sm" data-rmch="${k}:${i}" title="${esc(t('Remove'))}">✕</button>` : ''}</div>
+          <input type="text" data-f="ctext" value="${esc(Lonly(c.text))}" placeholder="${esc(t('What you do or say'))}">
+          <textarea data-f="fb" rows="2" placeholder="${esc(t('Feedback: why this is good or not'))}">${esc(Lonly(c.feedback))}</textarea></div>`).join('')}
+        ${n.choices.length < 5 ? `<button class="btn sm" data-addch="${k}">+ ${t('Choice')}</button>` : ''}</div>`; }).join('')}
+      ${keys().length < 20 ? `<button class="btn" id="se-addnode">+ ${t('Step')}</button>` : ''}
+      <div class="sticky-save row">${sc ? `<button class="btn danger" id="se-del">${t('Delete')}</button>` : ''}<span class="grow"></span><button class="btn primary" id="se-save">${t('Save')}</button></div></div>`;
+    $$('[data-addch]', page).forEach(b => b.onclick = () => { read(); x.nodes[b.dataset.addch].choices.push({ text: '', q: 0, feedback: '', next: '' }); draw(); });
+    $$('[data-rmch]', page).forEach(b => b.onclick = () => { read(); const [k, i] = b.dataset.rmch.split(':'); x.nodes[k].choices.splice(+i, 1); draw(); });
+    $$('[data-rmnode]', page).forEach(b => b.onclick = () => { read(); const k = b.dataset.rmnode; delete x.nodes[k]; for (const n of Object.values(x.nodes)) n.choices.forEach(c => { if (c.next === k) c.next = ''; }); draw(); });
+    $('#se-addnode').onclick = () => { read(); let k = 's' + (keys().length + 1); while (x.nodes[k]) k += 'x'; x.nodes[k] = { text: '', choices: [{ text: '', q: 2, feedback: '', next: '' }, { text: '', q: 0, feedback: '', next: '' }] }; draw(); $(`[data-node="${k}"]`)?.scrollIntoView({ block: 'center' }); };
+    $('#se-save').onclick = act(async () => { read(); const r = sc ? await PUT('/api/scenarios/' + sc.id, x) : await POST('/api/scenarios', x); toast(t('Saved')); location.hash = '#/scenarios/' + r.id; });
+    $('#se-del') && ($('#se-del').onclick = act(async () => { if (await confirmBox(t('Delete this story?'), t('“{0}” and everyone\'s results will be removed.', L(x.title)))) { await DEL('/api/scenarios/' + sc.id); location.hash = '#/scenarios'; } }));
+  };
+  draw();
+}

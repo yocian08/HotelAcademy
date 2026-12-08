@@ -1169,3 +1169,25 @@ Object.assign(DE, {
   'Edit situation': 'Situation bearbeiten', 'Situation': 'Situation', 'e.g. A guest asks for a late check-out': 'z. B. Ein Gast fragt nach Late Check-out', 'When does it happen?': 'Wann passiert das?',
   'Say it like this (German and English)': 'So klingt es gut (Deutsch und Englisch)', 'Sentence': 'Satz', 'Delete this situation?': 'Situation löschen?',
 });
+/* Starter kit: Situation training */
+Object.assign(DE, {
+  'Situation training': 'Situationstraining', 'Very good': 'Sehr gut', 'Okay': 'Okay', 'Easy': 'Leicht', 'Hard': 'Schwer',
+  'Please give the story a title': 'Bitte gib der Geschichte einen Titel', 'The story needs a first step': 'Die Geschichte braucht einen ersten Schritt', 'Every step needs a text': 'Jeder Schritt braucht einen Text',
+  'Every step needs at least two choices': 'Jeder Schritt braucht mindestens zwei Antworten', 'Every choice needs a text': 'Jede Antwort braucht einen Text', 'A choice leads to a step that does not exist': 'Eine Antwort führt zu einem Schritt, den es nicht gibt',
+  'A choice cannot lead back to its own step': 'Eine Antwort kann nicht zum eigenen Schritt zurückführen', 'Every step needs at least one best answer': 'Jeder Schritt braucht mindestens eine beste Antwort',
+  'The story goes round in a circle – every path must end': 'Die Geschichte dreht sich im Kreis – jeder Weg muss enden', 'This path does not fit the story': 'Dieser Weg passt nicht zur Geschichte',
+  'Starter kit · {0} stories': 'Starthilfe · {0} Geschichten', 'Add starter stories': 'Startgeschichten ergänzen', 'New story': 'Neue Geschichte',
+  'Real moments from the front desk. You decide what to do – and see right away what works and why. No risk, try as often as you like.': 'Echte Momente an der Rezeption. Du entscheidest, was du tust – und siehst sofort, was funktioniert und warum. Ohne Risiko, so oft du willst.',
+  '{0} of {1} stories done': '{0} von {1} Geschichten geschafft', 'Team: {0} people · avg {1}': 'Team: {0} Personen · Ø {1}', 'No stories yet': 'Noch keine Geschichten',
+  'Add the starter stories or write your own.': 'Ergänze die Startgeschichten oder schreib eigene.', '{0} starter stories added': '{0} Startgeschichten ergänzt', 'All starter stories are already there': 'Alle Startgeschichten sind schon da',
+  'Team results': 'Team-Ergebnisse', 'The situation': 'Die Situation', 'Your best so far: {0} %': 'Dein bestes Ergebnis bisher: {0} %', "Let's go": 'Los geht’s', 'What do you do?': 'Was tust du?',
+  'See my result': 'Mein Ergebnis', 'Excellent – that is top service!': 'Ausgezeichnet – das ist Top-Service!', 'Good job – a few things to polish.': 'Gut gemacht – ein paar Dinge kannst du noch verbessern.',
+  'Good that you practised – try it once more.': 'Gut, dass du geübt hast – probier es gleich noch einmal.', 'Read the SOP': 'SOP nachlesen', 'Next story': 'Nächste Geschichte', 'Your decisions': 'Deine Entscheidungen',
+  'You:': 'Du:', 'Better:': 'Besser:', 'Best try per person – lowest first, so you see who could use some coaching.': 'Bester Versuch pro Person – die niedrigsten zuerst, damit du siehst, wer Unterstützung brauchen könnte.',
+  '{0} tries': '{0} Versuche', 'Nobody has tried this story yet': 'Noch niemand hat diese Geschichte gespielt', 'What people choose': 'Was gewählt wird', 'Edit story': 'Geschichte bearbeiten',
+  'Write a real moment from the desk. Every step has 2–5 choices; mark at least one as best. A choice leads to another step or ends the story.': 'Schreib einen echten Moment an der Rezeption. Jeder Schritt hat 2–5 Antworten; mindestens eine ist die beste. Eine Antwort führt zum nächsten Schritt oder beendet die Geschichte.',
+  'The situation (what happens at the start)': 'Die Situation (was am Anfang passiert)', 'Level': 'Schwierigkeit', 'Minutes': 'Minuten', 'Matching wiki page (search word)': 'Passende Wiki-Seite (Suchwort)',
+  'e.g. complaint': 'z. B. Beschwerde', 'Remove step': 'Schritt entfernen', 'What happens / what the guest says': 'Was passiert / was der Gast sagt', 'End of story': 'Ende der Geschichte',
+  'What you do or say': 'Was du tust oder sagst', 'Feedback: why this is good or not': 'Rückmeldung: warum das gut ist oder nicht', 'Choice': 'Antwort', 'Step': 'Schritt', 'Delete this story?': 'Geschichte löschen?',
+  "“{0}” and everyone's results will be removed.": '„{0}“ und alle Ergebnisse werden gelöscht.',
+});

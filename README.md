@@ -185,6 +185,14 @@ A menu group **Starter kit** (*Starthilfe*) with help for people who have never 
 - **Practise now:** 8 cards in a row. You see the situation, think or say your answer out loud, then show the wording and choose *I can say this* or *Practise again later*. Cards you can't say yet come first. Progress shows as "x of 18 practised".
 - Editors add, change and delete situations; *Add starter cards* puts back deleted ones.
 
+### Situation training (choose-your-path stories)
+- 5 starter stories from the front desk: room not ready, noise complaint at night, a caller asking about a guest, card declined at check-out, a guest wanting a discount. Each has an easy/medium/hard level and takes 2–4 minutes.
+- Each step shows what happens. You choose what to do and see at once whether it was **very good**, **okay** or **better not**, and why. A weak choice can lead to a harder follow-up (the guest gets louder, hangs up …).
+- At the end: a score with 1–3 stars, every decision with the better answer, and a link to the matching SOP. Try as often as you like; your best try counts.
+- The server works out the score from the path you took, so it cannot be faked.
+- Trainers (people.view) see per story who has tried it, each person's best score (lowest first) and which answers people pick at each step, to see what to coach.
+- Editors write their own stories: steps, 2–5 choices each, rated and with feedback, and each choice leads to another step or ends the story. Stories that loop, have no best answer or point to a missing step are refused.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.
