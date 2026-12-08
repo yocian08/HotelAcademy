@@ -520,7 +520,7 @@ route('survival', async (page, sub) => {
           ${real ? `<a class="btn sm primary sv-tel" href="${telHref(c.phone)}">📞 ${esc(c.phone)}</a>` : c.phone ? `<span class="sv-tel">${svText(c.phone)}</span>` : ''}</div>`; }).join('')}</div></section>
     <section class="sv-sec" id="sv-qs"><h2>${t('Guests often ask')}</h2>
       <div class="sv-qs">${s.questions.map(q => `<details class="sv-q" data-f="${esc(L(q.q) + ' ' + L(q.a))}"><summary>${svText(q.q)}</summary><p>${svText(q.a)}</p></details>`).join('')}</div></section>
-    <p class="muted sv-none" hidden>${t('Nothing found. Ask a colleague – and tell your trainer, so it gets added.')}</p>
+    <p class="muted sv-none" hidden>${t('Nothing found. Ask a colleague – and tell your trainer, so it gets added.')} <a href="#/ask" id="sv-ask">${t('Ask a question')} →</a></p>
     <div class="sv-foot">${s.read ? `<span class="pill ok">✓ ${t('You have read it')}</span>` : `<button class="btn primary" id="sv-read">✓ ${t('I have read it')}</button>`}
       ${S.me.newHire ? `<a class="btn" href="#/first-week">${t('Where is what')} →</a>` : ''}<a class="btn" href="#/phrases">${t('What do I say?')} →</a></div>
     ${s.updatedAt ? `<p class="muted small">${t('Last changed by {0}, {1}', esc(s.updatedByName), fmtDate(s.updatedAt))}</p>` : ''}
@@ -531,6 +531,7 @@ route('survival', async (page, sub) => {
     $$('[data-f]', page).forEach(el => { const hit = !q || glossKey(el.dataset.f).includes(q); el.hidden = !hit; if (hit) shown++; if (el.tagName === 'DETAILS') el.open = !!q && hit; });
     $$('.sv-sec', page).forEach(sec => sec.hidden = !!q && !$$('[data-f]', sec).some(el => !el.hidden));
     $('.sv-none', page).hidden = shown > 0;
+    $('#sv-ask').href = '#/ask?q=' + encodeURIComponent(e.target.value.trim());
   };
   $('#sv-read') && ($('#sv-read').onclick = act(async () => { await POST('/api/survival/read', {}); toast(t('Great – it stays here whenever you need it.')); router(); }));
 });
@@ -565,3 +566,62 @@ async function svEdit(page) {
   };
   draw();
 }
+
+/* ---------------- ask a question (buddy / trainers) ---------------- */
+const askAgo = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? t('just now') : m < 60 ? t('{0} min ago', m) : m < 1440 ? t('{0} h ago', Math.round(m / 60)) : fmtDate(iso); };
+
+route('ask', async page => {
+  const d = await GET('/api/asks');
+  const pre = new URLSearchParams(location.hash.split('?')[1] || '').get('q') || '';
+  let to = d.buddy ? 'buddy' : 'trainers';
+  const thread = (a, answerer) => `<article class="ask-card ${a.solved ? 'solved' : a.waiting ? 'waiting' : 'answered'}" id="ask-${a.id}">
+    <div class="ask-top">
+      ${a.mine ? `<span class="pill ${a.solved ? 'ok' : a.waiting ? '' : 'accent'}">${a.solved ? '✓ ' + t('Solved') : a.waiting ? t('Waiting for an answer') : t('Answered')}</span>` : `<b>${esc(a.askerName)}</b>${a.askerDept ? `<span class="muted small">${esc(a.askerDept)}</span>` : ''}${a.waiting ? `<span class="pill warn">${t('Waiting')}</span>` : a.solved ? `<span class="pill ok">✓ ${t('Solved')}</span>` : ''}`}
+      <span class="grow"></span><span class="muted small">${a.to === 'buddy' ? (a.mine ? t('to {0}', esc(a.toName)) : t('to you as buddy')) : t('to the trainers')}</span></div>
+    <div class="ask-msgs">${a.msgs.map(m => `<div class="ask-msg ${m.fromAsker ? 'ask-q' : 'ask-a'}"><div class="ask-bub">${nl2br(m.text)}</div><span class="muted small">${m.me ? t('You') : esc(m.name)} · ${askAgo(m.at)}</span></div>`).join('')}</div>
+    ${a.solved ? '' : `<form class="ask-reply" data-reply="${a.id}"><textarea rows="1" placeholder="${esc(a.mine ? t('Ask a follow-up question …') : t('Your answer …'))}" maxlength="1500"></textarea><button class="btn ${a.mine ? '' : 'primary'} sm" type="submit">${a.mine ? t('Send') : t('Answer')}</button></form>`}
+    <div class="ask-foot">${a.mine && !a.waiting && !a.solved ? `<button class="btn sm primary" data-solved="${a.id}">✓ ${t('Solved – thank you!')}</button>` : ''}
+      ${answerer && d.mayAddToSheet && !a.waiting && !a.inSheet ? `<button class="btn sm" data-sheet="${a.id}">+ ${t('Add to the cheat sheet')}</button>` : ''}
+      ${a.inSheet ? `<span class="pill ok">${t('In the cheat sheet')}</span>` : ''}
+      ${a.mine || d.trainer ? `<button class="btn ghost sm" data-del="${a.id}">${t('Delete')}</button>` : ''}</div>
+  </article>`;
+  const open = d.forMe.filter(a => a.waiting).length;
+  page.innerHTML = `<div class="page ask">
+    <section class="kb-hero ask-hero">
+      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-txt">
+        <p class="obx-kicker">${t('Starter kit · no question is too small')}</p>
+        <h1>${t('Ask a question')}</h1>
+        <p>${d.buddy ? t('Ask your buddy or the trainers – in your own words. You get a note in the bell when someone answers.') : t('Ask the trainers – in your own words. You get a note in the bell when someone answers.')}</p>
+      </div>
+    </section>
+    <form class="card ask-new" id="ask-form">
+      <div class="seg" id="ask-to">${d.buddy ? `<button type="button" data-to="buddy">👋 ${t('My buddy: {0}', esc(d.buddy.name))}</button>` : ''}<button type="button" data-to="trainers">🎓 ${t('Trainers')}</button></div>
+      ${d.buddy ? '' : `<p class="muted small" style="margin:0">${t('You have no buddy yet. Your manager can choose one under People → First day.')}</p>`}
+      <textarea id="ask-text" rows="3" maxlength="1000" placeholder="${esc(t('e.g. What do I do if a guest wants to pay in two currencies?'))}">${esc(pre)}</textarea>
+      <div class="row between"><span class="muted small">${t('Tip: first look in the')} <a href="#/survival">${t('First shift')}</a> · <a href="#/glossary">${t('Hotel ABC')}</a></span>
+        ${d.buddy?.phone ? `<a class="btn sm" href="${telHref(d.buddy.phone)}">📞 ${t('Call')}</a>` : ''}<button class="btn primary" type="submit">${t('Send question')}</button></div>
+    </form>
+    ${d.buddyFor.length ? `<div class="help ask-buddyfor">👋 ${t('You are the buddy of {0}. Their questions to you show up below.', d.buddyFor.map(x => `<b>${esc(x.name)}</b>`).join(', '))}</div>` : ''}
+    ${d.forMe.length ? `<section class="ask-sec"><h2>${d.trainer ? t('Questions from the team') : t('Questions for you')} ${open ? `<span class="pill warn">${t('{0} waiting', open)}</span>` : ''}</h2><div class="ask-list">${d.forMe.map(a => thread(a, true)).join('')}</div></section>` : ''}
+    <section class="ask-sec"><h2>${t('My questions')}</h2>
+      ${d.mine.length ? `<div class="ask-list">${d.mine.map(a => thread(a, false)).join('')}</div>` : `<p class="muted">${t('You have not asked anything yet. Go ahead – everyone was new once.')}</p>`}</section>
+  </div>`;
+  const seg = () => $$('#ask-to [data-to]', page).forEach(b => b.classList.toggle('on', b.dataset.to === to));
+  seg(); $$('#ask-to [data-to]', page).forEach(b => b.onclick = () => { to = b.dataset.to; seg(); });
+  $('#ask-form').onsubmit = act(async e => { e.preventDefault(); await POST('/api/asks', { text: $('#ask-text').value, to }); toast(t('Sent – you will get a note when someone answers.')); history.replaceState(null, '', '#/ask'); router(); });
+  $$('[data-reply]', page).forEach(f => {
+    const ta = $('textarea', f); ta.oninput = () => { ta.style.height = 'auto'; ta.style.height = Math.min(200, ta.scrollHeight) + 'px'; };
+    f.onsubmit = act(async e => { e.preventDefault(); await POST(`/api/asks/${f.dataset.reply}/reply`, { text: ta.value }); router(); });
+  });
+  $$('[data-solved]', page).forEach(b => b.onclick = act(async () => { await POST(`/api/asks/${b.dataset.solved}/solved`, {}); toast(t('Great!')); router(); }));
+  $$('[data-del]', page).forEach(b => b.onclick = act(async () => { if (await confirmBox(t('Delete this question?'), t('The question and all answers are removed.'))) { await DEL('/api/asks/' + b.dataset.del); router(); } }));
+  $$('[data-sheet]', page).forEach(b => b.onclick = () => {
+    const a = d.forMe.find(x => x.id === b.dataset.sheet), ans = [...a.msgs].reverse().find(m => !m.fromAsker);
+    modal(t('Add to the cheat sheet'), `<p class="muted">${t('So the next new starter finds the answer under "Guests often ask" without asking.')}</p>
+      <label class="f"><span>${t('Question')}</span><input type="text" id="as-q" maxlength="300" value="${esc(a.msgs[0].text.slice(0, 300))}"></label>
+      <label class="f"><span>${t('Answer')}</span><textarea id="as-a" rows="4" maxlength="1500">${esc(ans?.text || '')}</textarea></label>`,
+      { actions: [{ label: t('Cancel') }, { label: t('Add'), primary: true, onClick: async box => { await POST(`/api/asks/${a.id}/to-sheet`, { q: $('#as-q', box).value, a: $('#as-a', box).value }); toast(t('Added to the cheat sheet')); router(); } }] });
+  });
+  if (d.mine.some(a => a.unseen > 0)) POST('/api/asks/seen', {}).then(() => refreshBell()).catch(() => {});
+});

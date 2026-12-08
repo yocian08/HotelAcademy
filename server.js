@@ -1096,7 +1096,8 @@ app.get('/api/home', auth(), (req, res) => {
 });
 
 require('./lib/academy')(app, { db, save, id, now, auth, bad, str, tx, pick, hasText, langOf, canEdit, can, publicUser, passed, bestScore, onboardingFor, uploadDir, isDemo, userHere });
-require('./lib/hub')(app, { db, save, id, now, auth, bad, str, pick, langOf, can, canSeePage, onboardingFor, passed, hotelName, homeOf, recordHere, userHere, main });
+const extraNotes = []; // reminders other modules add to the bell
+require('./lib/hub')(app, { extraNotes, db, save, id, now, auth, bad, str, pick, langOf, can, canSeePage, onboardingFor, passed, hotelName, homeOf, recordHere, userHere, main });
 require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
 require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
 require('./lib/today')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere });
@@ -1110,7 +1111,8 @@ require('./lib/assistant')(app, { db, save, id, now, auth, bad, str, can, pick, 
 require('./lib/glossary')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/phrases')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/scenarios')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
-require('./lib/survival')(app, { db, save, now, auth, bad, str, tx, hasText, can });
+const survivalSheet = require('./lib/survival')(app, { db, save, now, auth, bad, str, tx, hasText, can });
+require('./lib/asks')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere, extraNotes, sheet: survivalSheet });
 require('./lib/drills')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 

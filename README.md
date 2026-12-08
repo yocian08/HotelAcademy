@@ -206,6 +206,13 @@ A menu group **Starter kit** (*Starthilfe*) with help for people who have never 
 - Editors (info.manage / content.edit) change, add, remove and reorder entries, or go back to the starter sheet. With several hotels each hotel has its own sheet; the shared sheet is the fallback.
 - New starters (first 2 weeks) see a card on **Today** with the first three rules until they tap "I have read it".
 
+### Ask a question (buddy + trainers)
+- New starters ask in their own words, either their **buddy** (the contact person set under People → First day) or the **trainers**. A quick question box sits on **Today** for the first 2 weeks, and the page is in the menu for everyone.
+- Questions to a buddy are seen only by the two of them. Questions to the trainers are seen by everyone with people.view in that hotel. A colleague sees neither.
+- Replies, follow-up questions and "Solved – thank you!". The bell shows new answers to the asker, questions waiting for the buddy, and open questions for the trainers.
+- The buddy sees whose buddy they are. Editors can copy a good answer into the first-shift cheat sheet with one tap, so the next new starter finds it there.
+- If a search on the cheat sheet finds nothing, it offers "Ask a question" with the search text filled in.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.

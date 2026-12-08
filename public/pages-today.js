@@ -16,7 +16,8 @@ route('today', async (page, sub) => {
   const load = async () => { r = await GET('/api/today' + (team ? '?team=' + encodeURIComponent(team) : '')); team = r.team; };
   // new starters (first 2 weeks): the first-shift cheat sheet, until they say they have read it
   let sv = null;
-  if (S.me.newHire) { try { sv = await GET('/api/survival'); } catch { sv = null; } }
+  let ak = null;
+  if (S.me.newHire) [sv, ak] = await Promise.all([GET('/api/survival').catch(() => null), GET('/api/asks').catch(() => null)]);
   await load();
   let firstVisit = !myTeam() && !S.me.department && r.teams.length > 1, picking = firstVisit;
   const dayName = new Date().toLocaleDateString(LANG() === 'de' ? 'de-AT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -50,6 +51,9 @@ route('today', async (page, sub) => {
       ${sv ? `<a class="today-sv ${sv.read ? 'read' : ''}" href="#/survival"><span class="today-sv-ico">${navIcon('survival')}</span>
         <span class="grow"><span class="obx-kicker">${t('Your first weeks')}</span><b>${t('First shift: what to do when you are unsure')}</b>
         ${sv.read ? '' : `<span class="today-sv-rules">${sv.rules.slice(0, 3).map(x => `<span>• ${esc(L(x.title))}</span>`).join('')}</span>`}</span><span class="today-sv-go">${sv.read ? t('Open') : t('Read it')} →</span></a>` : ''}
+      ${ak ? `<form class="today-ask" id="td-ask"><label for="td-ask-t"><b>${t('Quick question')}</b> <span class="muted small">${ak.buddy ? t('to your buddy {0}', esc(ak.buddy.name)) : t('to the trainers')}</span></label>
+        <div class="row"><input type="text" id="td-ask-t" maxlength="1000" placeholder="${esc(t('Ask anything – no question is too small'))}"><button class="btn primary" type="submit">${t('Ask')}</button></div>
+        ${ak.mine.some(a => a.unseen > 0) ? `<a class="small" href="#/ask">💬 ${t('You have a new answer')} →</a>` : ak.mine.length ? `<a class="small muted" href="#/ask">${t('My questions')} (${ak.mine.length}) →</a>` : ''}</form>` : ''}
       ${r.updates.length ? `<section class="today-sec"><h2>${t('Updates')} ${r.updates.filter(n => !n.readByMe).length ? `<span class="pill bad">${r.updates.filter(n => !n.readByMe).length}</span>` : ''}</h2>
         <div class="stack">${r.updates.map(updateCard).join('')}</div></section>` : ''}
 
@@ -78,6 +82,8 @@ route('today', async (page, sub) => {
   };
   const reload = async () => { await load(); draw(); };
   const wire = () => {
+    $('#td-ask') && ($('#td-ask').onsubmit = act(async e => { e.preventDefault(); const v = $('#td-ask-t').value;
+      await POST('/api/asks', { text: v, to: ak.buddy ? 'buddy' : 'trainers' }); toast(t('Sent – you will get a note when someone answers.')); $('#td-ask-t').value = ''; ak = await GET('/api/asks'); draw(); }));
     $$('[data-team]').forEach(b => b.onclick = act(async () => { team = b.dataset.team; setMyTeam(team); firstVisit = picking = false; await reload(); }));
     $('#td-switch') && ($('#td-switch').onclick = () => { picking = true; draw(); });
     $$('#td-shift [data-s]').forEach(b => b.onclick = () => { shift = b.dataset.s; sessionStorage.setItem('hh-shift', shift); draw(); });

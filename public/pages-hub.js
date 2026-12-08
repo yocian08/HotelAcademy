@@ -71,7 +71,7 @@ async function refreshBell() {
   if ($('#bell-panel')) drawBell();
   clearTimeout(bellTimer); bellTimer = setTimeout(refreshBell, 3 * 60 * 1000);
 }
-const BELL_ICON = { handover: 'handover', course: 'learning', wiki: 'wiki', onboarding: 'onboarding', team: 'people' };
+const BELL_ICON = { ask: 'ask', handover: 'handover', course: 'learning', wiki: 'wiki', onboarding: 'onboarding', team: 'people' };
 function drawBell() {
   $('#bell-panel').innerHTML = `<div class="bp-head"><b>${t('Reminders')}</b><span class="muted small">${bellData.count ? t('{0} open', bellData.count) : ''}</span></div>
     ${bellData.items.length ? `<div class="bp-list">${bellData.items.map(i => `<a class="bp-item ${i.level}" href="${esc(i.link)}"><span class="bp-ico">${navIcon(BELL_ICON[i.kind] || 'bell')}</span><span>${esc(i.text)}</span></a>`).join('')}</div>`
