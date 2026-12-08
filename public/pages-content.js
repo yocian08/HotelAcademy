@@ -301,7 +301,7 @@ route('wiki', async (page, pid, sub) => {
       sessionStorage.setItem('hh-wiki-open', JSON.stringify([...openAreas]));
     });
     const words = q.trim().split(/\s+/).filter(w => w.length >= 2);
-    if (hits) { $('#wl').innerHTML = searchResults(hits, q.trim(), words); return; } // search always covers the whole knowledge base
+    if (hits) { $('#wl').innerHTML = glossSearchHtml(q) + searchResults(hits, q.trim(), words); return; } // search always covers the whole knowledge base
     if (cat === '') { $('#wl').innerHTML = wikiOverview(pages, areas); $$('#wl [data-c]').forEach(x => x.onclick = e => { e.preventDefault(); setCat(x.dataset.c); }); return; }
     const head = (title, sub, ic, crumbs = '') => `<div class="kb-cat-h"><span class="kb-cat-ico">${navIcon(ic)}</span><div class="grow">${crumbs}<h2>${esc(title)}</h2>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}</div></div>`;
     if (cat.startsWith('area:')) {
@@ -325,7 +325,7 @@ route('wiki', async (page, pid, sub) => {
   const search = async () => {
     const my = ++seq;
     if (q.trim().length < 2) { hits = null; draw(); return; }
-    const r = await GET('/api/wiki/search?q=' + encodeURIComponent(q.trim()));
+    const [r] = await Promise.all([GET('/api/wiki/search?q=' + encodeURIComponent(q.trim())), glossLoad()]);
     if (my === seq) { hits = r; draw(); }
   };
   let timer;
@@ -464,6 +464,7 @@ async function wikiView(page, pid) {
   }
   $$('[data-gocat]', page).forEach(a => a.onclick = () => sessionStorage.setItem('hh-wiki-cat', a.dataset.gocat));
   jumpToHit(art);
+  glossLink(art);
   kbHelpWire(page, p);
   $('#kb-next').onclick = act(async () => {
     if (!p.read) {
@@ -707,6 +708,7 @@ async function courseView(page, cid, lid) {
     </div>
   </div>`;
   jumpToHit($('article.md', page));
+  glossLink($('article.md', page));
   $('#lx-next').onclick = act(async () => {
     if (!isDone) {
       await POST(`/api/courses/${cid}/lessons/${lesson.id}`);

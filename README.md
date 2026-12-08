@@ -168,6 +168,17 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - At the bottom a floating bar has *Back* and **Read – continue**: the page is marked as read and the next page of the category opens (for required reading: the next unread required page).
 - **"Was this page helpful?"** Everyone can answer yes or no once per page (and change it later). On *no* they can say what was missing. Editors see the totals and the comments on the page, without names. Your answers are part of *My data → Export*.
 
+## Starter kit for complete beginners
+
+A menu group **Starter kit** (*Starthilfe*) with help for people who have never worked in a hotel.
+
+### Hotel ABC (word list)
+- About 70 words new staff hear in their first weeks, in German and English: front desk, reservations and rates, rooms and housekeeping, billing and cash, Shiji/Daylight, law and safety, food and board, key figures. Each word has a plain explanation, an example from daily work and its other names (e.g. *OOO*, *Out of order*).
+- Search (also finds abbreviations), A–Z bar, topics, and **My words**: tap ☆ to keep the words you are learning.
+- **Tap to explain:** in wiki pages and lessons, up to 8 jargon words per page get a dotted underline. Tap one to see what it means without leaving the page. Everyday words (arrival, group …) are not underlined; editors choose this per word.
+- The wiki search shows a matching word-list entry above the results.
+- Editors (content.edit) add, change and delete words. *Add starter words* puts back starter words that were deleted, without touching edited ones. Kept words are part of *My data → Export*.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.
