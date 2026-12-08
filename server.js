@@ -1110,6 +1110,7 @@ require('./lib/assistant')(app, { db, save, id, now, auth, bad, str, can, pick, 
 require('./lib/glossary')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/phrases')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/scenarios')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
+require('./lib/survival')(app, { db, save, now, auth, bad, str, tx, hasText, can });
 require('./lib/drills')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 

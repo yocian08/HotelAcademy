@@ -200,6 +200,12 @@ A menu group **Starter kit** (*Starthilfe*) with help for people who have never 
 - Trainers (people.view): "Team overview" shows best stars per person for every task and exercise, fewest done first.
 - Editors (content.edit) adjust the exercises to the hotel's Shiji set-up: steps, hints, the check question and the right answer. Missing starter exercises can be put back.
 
+### First shift (cheat sheet)
+- One page to keep open on the first shifts: **If you are unsure** (6 golden rules), **Who do I call?** (problem → who, with tap-to-call numbers; 144/122/133 for emergencies) and **Guests often ask** (12 quick answers: Wi-Fi, breakfast, check-out, parking …). There is a search box across all three.
+- Starter text in [square brackets] marks a gap the hotel still has to fill in (Wi-Fi password, times, extensions). Gaps show in yellow, and editors see how many are still open.
+- Editors (info.manage / content.edit) change, add, remove and reorder entries, or go back to the starter sheet. With several hotels each hotel has its own sheet; the shared sheet is the fallback.
+- New starters (first 2 weeks) see a card on **Today** with the first three rules until they tap "I have read it".
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.
