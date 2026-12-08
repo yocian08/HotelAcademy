@@ -152,6 +152,14 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - **"Who we are" welcome module:** a short course (values, story, promise to guests, first days, 5 questions) and a wiki page. Replace the text in [square brackets] with your own story. It is placed as a **"before day 1"** step in every onboarding plan, together with the data protection course. New JUFA installations have it already; other hotels add it with one click on *First day & invites*.
 - Onboarding plans accept **day 0 = before day 1** (shown as "optional").
 
+## Learning flow: one lesson after the other
+
+- **Training** starts with a **"Continue learning"** card: the course you are in the middle of (or your next one), its progress and one button.
+- Every course has a **start page**: a welcome ("Hello and welcome, Sara!"), what it is about, number of lessons, time needed, the pass mark and a big *Start course / Continue course / Take the exam* button. Below it, **Contents** lists every lesson with a picture, its number, the time it takes and a short preview. Done lessons are ticked, the next one is highlighted.
+- **Lessons** show a progress strip ("Lesson 2 of 6"), a picture header and the text. At the bottom a floating bar has *Back* and **Done – continue**: the lesson is ticked, a short message cheers you on and the next lesson opens by itself. After the last lesson it goes to the final exam.
+- **After passing** there is confetti and a button to what comes next: the next open step of your onboarding plan, otherwise the next course you still need.
+- Reading times come from the lesson ("⏱ ca. 3 Minuten") or are estimated from its length. The server only accepts lessons that really belong to the course.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.

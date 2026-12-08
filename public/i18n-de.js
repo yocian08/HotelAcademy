@@ -1073,3 +1073,34 @@ Object.assign(DE, {
   "Your handbook": "Dein Handbuch",
   "Tip: add a photo for this page under Settings → Page photos.": "Tipp: Unter Einstellungen → Seitenfotos kannst du ein Foto für diese Seite hinterlegen."
 });
+
+Object.assign(DE, {
+  "Next step in your onboarding": "Nächster Schritt deiner Einarbeitung",
+  "Next course": "Nächster Kurs",
+  "Review course": "Kurs ansehen",
+  "Continue course": "Kurs fortsetzen",
+  "Take the exam": "Zur Prüfung",
+  "Passed – well done!": "Bestanden – gut gemacht!",
+  "Welcome back, {0}!": "Willkommen zurück, {0}!",
+  "Hello and welcome, {0}!": "Hallo und herzlich willkommen, {0}!",
+  "~{0} min": "ca. {0} Min.",
+  "Final exam · {0}% to pass": "Abschlussprüfung · {0} % zum Bestehen",
+  "{0}% complete": "{0} % abgeschlossen",
+  "Contents": "Inhalt",
+  "Lesson {0}": "Lektion {0}",
+  "After the lessons": "Nach den Lektionen",
+  "To the final exam": "Zur Abschlussprüfung",
+  "Finish course": "Kurs abschließen",
+  "Lesson completed": "Lektion abgeschlossen",
+  "Next: the final exam": "Als Nächstes: die Abschlussprüfung",
+  "That was the last lesson.": "Das war die letzte Lektion.",
+  "Done – continue": "Fertig – weiter",
+  "Great! On to the next lesson.": "Großartig! Weiter geht’s mit der nächsten Lektion.",
+  "All lessons done – great work!": "Alle Lektionen geschafft – super!",
+  "Course passed!": "Kurs bestanden!",
+  "All lessons done!": "Alle Lektionen geschafft!",
+  "Continue learning": "Weiterlernen",
+  "Your next course": "Dein nächster Kurs",
+  "Lesson not found": "Lektion nicht gefunden",
+  "Next lesson": "Nächste Lektion"
+});

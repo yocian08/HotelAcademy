@@ -406,9 +406,15 @@ route('learning', async (page, cid, a, b) => {
   const ringP = me?.qualification ? me.qualification.pct : pct(passedN, visible.length);
   const todo = sorted.filter(c => c.published && !c.passed).sort((x, y) => (y.mandatory && mine(y)) - (x.mandatory && mine(x)) || (y.lessonsDone > 0) - (x.lessonsDone > 0));
   const ic = n => navIcon(n);
+  const cont = sorted.find(c => c.published && !c.passed && c.lessonsDone > 0 && !c.micro) || todo.find(c => !c.micro);
   page.innerHTML = `<div class="page wide">
     <div class="page-head"><div><h1>Training</h1><p>${t('Learn. Grow. Deliver the best guest experience.')}</p></div>
       ${can('content.central') ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
+    ${cont ? (() => { const cp = pct(cont.lessonsDone, cont.lessonCount + (cont.questionCount ? 1 : 0)); return `<a class="lx-cont" href="#/learning/${cont.id}">
+      <div class="lx-cont-art">${cont.cover ? `<div class="obx-photo" style="background-image:url('${esc(cont.cover)}')"></div>` : obxArt(cont.id, 'course')}<span class="obx-badge ob-course">${ic(coverIcon(cont))}</span></div>
+      <div class="lx-cont-txt"><p class="obx-kicker">${cont.lessonsDone ? t('Continue learning') : t('Your next course')}</p><h2>${esc(L(cont.title))}</h2>${L(cont.description) ? `<p>${esc(mdPlain(L(cont.description), 150))}</p>` : ''}
+        <div class="lx-prog"><div class="obx-bar"><i style="width:${cp}%"></i></div><span>${t('{0}% complete', cp)}</span></div>
+        <span class="btn primary">${cont.lessonsDone ? t('Continue course') : t('Start course')} →</span></div></a>`; })() : ''}
     ${sorted.length ? `<div class="tabs" id="tf">${FILTERS.map(([v, l]) => `<button data-f="${v}" class="${filter === v ? 'on' : ''}">${esc(t(l))}</button>`).join('')}</div>
     <div class="train-tools"><input type="search" id="tq" placeholder="${esc(t('Search for courses…'))}">
       ${deps.length ? `<select id="tdep"><option value="">${t('All departments')}</option>${deps.map(d => `<option>${esc(d)}</option>`).join('')}</select>` : ''}
@@ -433,7 +439,7 @@ route('learning', async (page, cid, a, b) => {
       const prog = c.passed ? 100 : pct(c.lessonsDone, c.lessonCount + (c.questionCount ? 1 : 0));
       const exp = c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : ''; })() : '';
       return `<a class="ccard" href="#/learning/${c.id}">
-        <div class="ccover ${c.cover ? 'photo' : ''}" ${c.cover ? `style="background-image:url('${esc(c.cover)}')"` : ''}>${c.cover ? '' : ic(coverIcon(c))}<div class="pills">${badge(c)}${exp}${!c.published ? '<span class="pill bad">Draft</span>' : ''}</div></div>
+        <div class="ccover ${c.cover ? 'photo' : ''}" ${c.cover ? `style="background-image:url('${esc(c.cover)}')"` : ''}>${c.cover ? '' : obxArt(c.id, 'course') + `<span class="obx-badge ob-course ccover-ico">${ic(coverIcon(c))}</span>`}<div class="pills">${badge(c)}${exp}${!c.published ? '<span class="pill bad">Draft</span>' : ''}</div></div>
         <div class="cbody"><h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
           <div class="cmeta"><span>${ic('learning')}${t('{0} lessons', c.lessonCount)}</span>${c.questionCount ? `<span>${ic('checklists')}${t('{0} questions', c.questionCount)}</span>` : ''}${c.departments.length ? `<span class="cdep">${esc(c.departments.slice(0, 2).join(', '))}${c.departments.length > 2 ? ' +' + (c.departments.length - 2) : ''}</span>` : ''}</div>
           <div class="cfoot">${prog && !c.passed ? `<div class="cprog">${progressBar(prog)}<span>${prog}%</span></div>` : '<span></span>'}<span class="btn primary sm">${t(c.passed ? 'Review' : prog ? 'Continue' : 'Start course')} →</span></div></div></a>`;
@@ -448,32 +454,143 @@ route('learning', async (page, cid, a, b) => {
   }
 });
 
+/* ---------- course flow: course start page → lesson by lesson → exam → what's next ---------- */
+const LX_TYPES = ['course', 'wiki', 'checklist', 'task'];
+/** Markdown → short plain text. */
+function mdPlain(s, n = 140) {
+  const x = String(s || '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').split('\n').filter(l => !/^\s*(#|>|\||---|```)/.test(l)).join(' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`~]+/g, '').replace(/(^|\s)[-•]\s+/g, ' ').replace(/\s+/g, ' ').trim();
+  return x.length > n ? x.slice(0, n).replace(/\s+\S*$/, '') + ' …' : x;
+}
+// the author's own estimate ("⏱ ca. 3 Minuten") wins over counting words
+const lxMins = s => { const m = String(s || '').match(/(?:ca\.?|~|about)\s*(\d{1,3})\s*(?:Min|min)/); return m ? +m[1] : Math.max(1, Math.round(String(s || '').split(/\s+/).filter(Boolean).length / 180)); };
+/** Lesson body without the time line and without a first heading that repeats the title. */
+function lxBody(body, title) {
+  const norm = x => String(x || '').toLowerCase().replace(/^[\d.\s]+/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const lines = String(body || '').split('\n'); let i = 0;
+  while (i < lines.length && !lines[i].trim()) i++;
+  const h = lines[i] && lines[i].match(/^#{1,3}\s+(.*)$/);
+  if (h && norm(title).includes(norm(h[1]))) lines.splice(i, 1);
+  return lines.filter(l => !/^\s*⏱/.test(l)).join('\n');
+}
+const lxImg = s => { const m = String(s || '').match(/!\[[^\]]*\]\((\/(?:brand|img)\/[\w./-]+\.(?:png|jpe?g|webp))\)/i); return m ? m[1] : ''; };
+const lxThumb = (img, seed, i) => img ? `<div class="obx-photo" style="background-image:url('${esc(img)}')"></div>` : obxArt(seed, LX_TYPES[i % 4]);
+/** What to do after a course: the next open onboarding step, else the next course. */
+async function lxNext(cid) {
+  const ob = await GET('/api/onboarding').catch(() => null);
+  const step = ob && ob.steps.filter(s => !s.done && !(s.type === 'course' && s.refId === cid)).sort((a, b) => a.day - b.day)[0];
+  if (step) return { href: step.link || '#/onboarding', title: L(step.title), label: t('Next step in your onboarding') };
+  const cs = await GET('/api/courses').catch(() => []);
+  const mine = c => !c.departments.length || c.departments.includes(S.me.department);
+  const c = cs.filter(c => c.published && !c.passed && c.id !== cid && !c.micro).sort((x, y) => (y.mandatory && mine(y)) - (x.mandatory && mine(x)) || (y.lessonsDone > 0) - (x.lessonsDone > 0) || mine(y) - mine(x))[0];
+  return c ? { href: '#/learning/' + c.id, title: L(c.title), label: t('Next course') } : null;
+}
+
 async function courseView(page, cid, lid) {
   const c = await GET('/api/courses/' + cid);
   const done = new Set(c.progress.lessonsDone);
-  const lesson = c.lessons.find(l => l.id === lid) || c.lessons.find(l => !done.has(l.id)) || c.lessons[0];
-  const idx = c.lessons.indexOf(lesson);
-  const best = c.progress.attempts.length ? Math.max(...c.progress.attempts.map(a => a.score)) : null;
   const passed = c.progress.attempts.some(a => a.passed);
-  page.innerHTML = `<div class="page">
-    <div class="crumbs"><a href="#/learning">Training</a> / ${esc(L(c.title))}</div>
-    <div class="page-head"><div><h1>${esc(L(c.title))}</h1><p>${esc(L(c.description))}</p></div>${can('content.central') ? `<a class="btn" href="#/learning/${cid}/edit">Edit course</a>` : ''}</div>
-    <div class="wiki-layout"><div><div class="lesson-nav">
-      ${c.lessons.map((l, i) => `<a href="#/learning/${cid}/${l.id}" class="${l === lesson ? 'on' : ''}"><span class="dot ${done.has(l.id) ? 'ok' : ''}">${done.has(l.id) ? '✓' : i + 1}</span>${esc(L(l.title))}</a>`).join('')}
-      ${c.exam.questions.length ? `<a href="#/learning/${cid}/exam" data-tour="course-exam"><span class="dot ${passed ? 'ok' : ''}">${passed ? '✓' : '?'}</span>Final exam</a>` : ''}
-      </div>
-      ${c.progress.attempts.length ? `<div class="card" style="margin-top:14px;padding:12px 14px"><div class="muted small">${t('Exam attempts: {0}', c.progress.attempts.length)}</div><b>${t('Best score {0}%', best)}</b>${passed ? ' <span class="pill ok">Passed</span>' : ''}${passed ? `<a class="btn sm" style="margin-top:10px;width:100%;justify-content:center" target="_blank" href="${fileUrl('/api/certificates/' + cid)}">🎓 ${t('Certificate (PDF)')}</a>` : ''}</div>` : ''}
+  const best = c.progress.attempts.length ? Math.max(...c.progress.attempts.map(a => a.score)) : null;
+  const hasExam = c.exam.questions.length > 0;
+  const total = c.lessons.length + (hasExam ? 1 : 0);
+  const doneN = c.lessons.filter(l => done.has(l.id)).length + (passed ? 1 : 0);
+  const p = passed ? 100 : pct(doneN, total);
+  const nextLesson = c.lessons.find(l => !done.has(l.id));
+  const edit = can('content.central') ? `<a class="btn ghost sm" href="#/learning/${cid}/edit">${t('Edit course')}</a>` : '';
+  if (lid === 'done') return courseDone(page, c, { passed, p });
+  const lesson = lid && c.lessons.find(l => l.id === lid);
+
+  /* ----- course start page ----- */
+  if (!lesson) {
+    const goHref = nextLesson ? `#/learning/${cid}/${nextLesson.id}` : hasExam && !passed ? `#/learning/${cid}/exam` : `#/learning/${cid}/${c.lessons[0]?.id || ''}`;
+    const goLabel = passed ? t('Review course') : doneN === 0 ? t('Start course') : nextLesson ? t('Continue course') : t('Take the exam');
+    page.innerHTML = `<div class="page lx">
+      <div class="crumbs"><a href="#/learning">${t('Training')}</a> / ${esc(L(c.title))}</div>
+      <section class="lx-hero">
+        <div class="lx-hero-art">${c.cover ? `<div class="obx-photo" style="background-image:url('${esc(c.cover)}')"></div>` : obxArt(c.id, 'course')}<span class="obx-badge ob-course">${navIcon('learning')}</span></div>
+        <div class="lx-hero-txt">
+          <p class="obx-kicker">${passed ? t('Passed – well done!') : doneN ? t('Welcome back, {0}!', (S.me.name || '').split(' ')[0]) : t('Hello and welcome, {0}!', (S.me.name || '').split(' ')[0])}</p>
+          <h1>${esc(L(c.title))}</h1>
+          ${L(c.description) ? `<p class="lx-desc">${esc(L(c.description))}</p>` : ''}
+          <ul class="obx-meta lx-meta"><li>${OBX_I.tag}${t('{0} lessons', c.lessons.length)}</li><li>${OBX_I.clock}${t('~{0} min', c.lessons.reduce((n, l) => n + lxMins(L(l.body)), 0))}</li>${hasExam ? `<li>${navIcon('checklists')}${t('Final exam · {0}% to pass', c.exam.passMark)}</li>` : ''}</ul>
+          <div class="lx-prog"><div class="obx-bar"><i style="width:${p}%"></i></div><span>${t('{0}% complete', p)}</span></div>
+          <div class="row lx-cta"><a class="btn primary lg" id="lx-go" href="${goHref}">${esc(goLabel)} →</a>${passed ? `<a class="btn" target="_blank" href="${fileUrl('/api/certificates/' + cid)}">${t('Certificate (PDF)')}</a>` : ''}${edit}</div>
+        </div>
+      </section>
+      <h2 class="obx-h">${t('Contents')}</h2>
+      <ol class="lx-mods">${c.lessons.map((l, i) => {
+        const st = done.has(l.id) ? 'done' : l === nextLesson ? 'next' : '';
+        return `<li><a class="lx-mod ${st}" href="#/learning/${cid}/${l.id}">
+          <span class="lx-thumb">${lxThumb(lxImg(L(l.body)), l.id, i)}<b>${i + 1}</b></span>
+          <span class="grow"><span class="lx-st">${st === 'done' ? `<span class="ok">${OB_TICK}${t('Done')}</span>` : st === 'next' ? `<span class="nx">${t('Up next')}</span>` : t('Lesson {0}', i + 1)} · ${t('~{0} min', lxMins(L(l.body)))}</span>
+            <b>${esc(L(l.title))}</b><small>${esc(mdPlain(lxBody(L(l.body), L(l.title)), 110))}</small><span class="lx-mini"><i style="width:${st === 'done' ? 100 : 0}%"></i></span></span>
+          <span class="lx-go" aria-hidden="true">→</span></a></li>`;
+      }).join('')}
+      ${hasExam ? `<li><a class="lx-mod exam ${passed ? 'done' : !nextLesson ? 'next' : ''}" href="#/learning/${cid}/exam" data-tour="course-exam">
+          <span class="lx-thumb">${obxArt(c.id + 'x', 'task')}<b>?</b></span>
+          <span class="grow"><span class="lx-st">${passed ? `<span class="ok">${OB_TICK}${t('Passed')} · ${best}%</span>` : !nextLesson ? `<span class="nx">${t('Up next')}</span>` : t('After the lessons')}</span>
+            <b>${t('Final exam')}</b><small>${t('{0} questions · you need {1}% to pass. You can retake it as often as you like.', c.exam.drawCount || c.exam.questions.length, c.exam.passMark)}</small></span><span class="lx-go" aria-hidden="true">→</span></a></li>` : ''}</ol>
+    </div>`;
+    return;
+  }
+
+  /* ----- one lesson ----- */
+  const idx = c.lessons.indexOf(lesson);
+  const prev = c.lessons[idx - 1], next = c.lessons[idx + 1];
+  const isDone = done.has(lesson.id);
+  const nextHref = next ? `#/learning/${cid}/${next.id}` : hasExam && !passed ? `#/learning/${cid}/exam` : `#/learning/${cid}/done`;
+  const nextLabel = next ? t('Next lesson') : hasExam && !passed ? t('To the final exam') : t('Finish course');
+  const steps = [...c.lessons.map(l => l === lesson ? 'now' : done.has(l.id) ? 'done' : ''), ...(hasExam ? [passed ? 'done' : 'exam'] : [])];
+  const body = L(lesson.body), img = lxImg(body);
+  page.innerHTML = `<div class="page lx lx-lesson">
+    <div class="lx-top">
+      <a class="btn ghost sm" href="#/learning/${cid}">← ${t('Overview')}</a>
+      <div class="lx-steps" aria-label="${esc(t('Lesson {0} of {1}', idx + 1, c.lessons.length))}">${steps.map(s => `<i class="${s}"></i>`).join('')}</div>
+      <span class="lx-count">${t('Lesson {0} of {1}', idx + 1, c.lessons.length)}</span>
     </div>
-    <div>${lesson ? `<article class="md">${md(L(lesson.body))}</article>
-      <div class="row between" style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px">
-        <span class="muted small">${t('Lesson {0} of {1}', idx + 1, c.lessons.length)}</span>
-        <button class="btn primary" id="next">${idx < c.lessons.length - 1 ? 'Mark done & next lesson →' : c.exam.questions.length ? 'Mark done & take the exam →' : 'Mark as done'}</button></div>`
-      : emptyState('No lessons', 'This course has no lessons yet.')}</div></div></div>`;
+    <div class="lx-layout">
+      <aside class="lx-side"><a class="lx-side-h" href="#/learning/${cid}">${esc(L(c.title))}</a><div class="lesson-nav">
+        ${c.lessons.map((l, i) => `<a href="#/learning/${cid}/${l.id}" class="${l === lesson ? 'on' : ''}"><span class="dot ${done.has(l.id) ? 'ok' : ''}">${done.has(l.id) ? '✓' : i + 1}</span>${esc(L(l.title))}</a>`).join('')}
+        ${hasExam ? `<a href="#/learning/${cid}/exam"><span class="dot ${passed ? 'ok' : ''}">${passed ? '✓' : '?'}</span>${t('Final exam')}</a>` : ''}</div>${edit}</aside>
+      <main class="lx-main">
+        <div class="lx-cover">${img ? '' : obxArt(lesson.id, LX_TYPES[idx % 4])}<span class="lx-tag">${t('Lesson {0}', idx + 1)} · ${t('~{0} min', lxMins(body))}</span>${isDone ? `<span class="obx-flag ok">${t('Done')}</span>` : ''}</div>
+        <h1 class="lx-title">${esc(L(lesson.title))}</h1>
+        <article class="md">${md(lxBody(body, L(lesson.title)))}</article>
+        <div class="lx-end ${isDone ? 'is-done' : ''}">
+          <span class="lx-end-ico">${OB_TICK}</span>
+          <div class="grow"><b>${isDone ? t('Lesson completed') : t('Finished reading?')}</b><span class="muted small">${next ? t('Next: {0}', esc(L(next.title))) : hasExam && !passed ? t('Next: the final exam') : t('That was the last lesson.')}</span></div>
+        </div>
+      </main>
+    </div>
+    <div class="lx-bar">
+      ${prev ? `<a class="btn" href="#/learning/${cid}/${prev.id}">← ${t('Back')}</a>` : `<a class="btn" href="#/learning/${cid}">← ${t('Overview')}</a>`}
+      <button class="btn primary" id="lx-next">${isDone ? '' : `${OB_TICK}`}<span>${isDone ? esc(nextLabel) : esc(t('Done – continue'))}</span> →</button>
+    </div>
+  </div>`;
   jumpToHit($('article.md', page));
-  $('#next') && ($('#next').onclick = act(async () => {
-    await POST(`/api/courses/${cid}/lessons/${lesson.id}`);
-    location.hash = idx < c.lessons.length - 1 ? `#/learning/${cid}/${c.lessons[idx + 1].id}` : c.exam.questions.length ? `#/learning/${cid}/exam` : `#/learning`;
-  }));
+  $('#lx-next').onclick = act(async () => {
+    if (!isDone) {
+      await POST(`/api/courses/${cid}/lessons/${lesson.id}`);
+      const end = $('.lx-end', page); end.classList.add('is-done', 'pop'); $('b', end).textContent = t('Lesson completed');
+      toast(next ? t('Great! On to the next lesson.') : t('All lessons done – great work!'));
+      if (!next) obConfetti();
+      await new Promise(r => setTimeout(r, 650));
+    }
+    location.hash = nextHref;
+  });
+}
+
+/** Course finished (all lessons, no exam needed or already passed): celebrate and point to what's next. */
+async function courseDone(page, c, { passed, p }) {
+  const nx = await lxNext(c.id);
+  page.innerHTML = `<div class="page narrow lx">
+    <div class="lx-finish card">
+      <div class="lx-finish-art">${obxArt(c.id + 'f', 'course')}<span class="ob-medal">${OB_TICK}</span></div>
+      <h1>${passed ? t('Course passed!') : t('All lessons done!')}</h1>
+      <p class="muted">${esc(L(c.title))} · ${t('{0}% complete', p)}</p>
+      <div class="row lx-cta">${nx ? `<a class="btn primary lg" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>` : ''}<a class="btn" href="#/learning">${t('Back to training')}</a>${passed ? `<a class="btn" target="_blank" href="${fileUrl('/api/certificates/' + c.id)}">${t('Certificate (PDF)')}</a>` : ''}</div>
+    </div></div>`;
+  obConfetti();
 }
 
 async function courseExam(page, cid) {
@@ -503,9 +620,10 @@ async function courseExam(page, cid) {
     $('#res').innerHTML = `<div class="card" style="margin-top:18px;text-align:center;padding:28px">
       <h2 style="margin:8px 0">${r.passed ? 'You passed!' : 'Not quite yet'}</h2>
       <p class="muted">${t('You scored {0}% (pass mark {1}%).', `<b>${r.score}</b>`, c.exam.passMark)} ${r.passed ? t('Great work.') : t('Correct answers are shown in green above — review them and try again.')}</p>
-      <div class="row" style="justify-content:center">${r.passed ? '<a class="btn primary" href="#/learning">Back to training</a>' : `<button class="btn primary" onclick="router()">Try again</button><a class="btn" href="#/learning/${cid}">Review lessons</a>`}</div></div>`;
+      <div class="row" style="justify-content:center">${r.passed ? '<span id="ex-next"></span><a class="btn" href="#/learning">Back to training</a>' : `<button class="btn primary" onclick="router()">Try again</button><a class="btn" href="#/learning/${cid}">Review lessons</a>`}</div></div>`;
     $('#sub').remove();
     $('#res').scrollIntoView({ behavior: 'smooth' });
+    if (r.passed) { obConfetti(); const nx = await lxNext(cid); if (nx && $('#ex-next')) $('#ex-next').outerHTML = `<a class="btn primary" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>`; }
   });
 }
 
