@@ -1054,3 +1054,22 @@ Object.assign(DE, {
   "Step not found": "Schritt nicht gefunden",
   "This step ticks itself off when it is done": "Dieser Schritt hakt sich von selbst ab, sobald er erledigt ist"
 });
+
+Object.assign(DE, {
+  "Ask anything about your work": "Frag alles rund um deine Arbeit",
+  "Current": "Aktuell",
+  "Overdue": "Überfällig",
+  "Completed": "Erledigt",
+  "~{0} min read": "ca. {0} Min. Lesezeit",
+  "{0} points": "{0} Punkte",
+  "Tap to undo": "Tippen zum Rückgängigmachen",
+  "Look again": "Nochmal ansehen",
+  "Before your first day": "Vor deinem ersten Tag",
+  "This week": "Diese Woche",
+  "These steps are from earlier days. No stress – just pick them up one by one.": "Diese Schritte sind von früheren Tagen. Kein Stress – erledige sie einfach nach und nach.",
+  "Nothing overdue – great!": "Nichts überfällig – super!",
+  "Nothing done yet – start with the next step.": "Noch nichts erledigt – fang mit dem nächsten Schritt an.",
+  "{0} of {1} steps": "{0} von {1} Schritten",
+  "Your handbook": "Dein Handbuch",
+  "Tip: add a photo for this page under Settings → Page photos.": "Tipp: Unter Einstellungen → Seitenfotos kannst du ein Foto für diese Seite hinterlegen."
+});

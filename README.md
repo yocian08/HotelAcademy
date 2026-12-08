@@ -141,13 +141,13 @@ Nobody can sign off their own competencies or approve their own task list or qua
 - **My first week** (new starters see it at the top of the menu and land on it after signing in, until the end of week 2):
   - before day 1: "Your first day is in N days", all first-day info, uniform and shoe size (the manager sees them), and the optional "before day 1" steps;
   - from day 1: "Day 3 of 40" with the days of the current week as a small strip, only today's steps, at most three left over from earlier days, the contact person with a call button, the welcome module, important numbers and where is what.
-- **My onboarding** shows the whole plan without the long list:
-  - at the top: a greeting, where you are ("Week 1 of 6 · day 3"), a progress ring, an encouraging line and a count per kind of step (reading, courses, checklists, tasks);
-  - **Next step**: the one thing to do now (the earliest open step that is due), with a note if steps from earlier days are still open;
-  - **week tabs**: one week at a time, each tab with its own progress bar; the current week opens by itself;
-  - every step is a card with a coloured icon per kind. Reading, course and checklist steps open with one tap and tick themselves off; tasks have a big tick button;
-  - finishing a day or the whole plan shows a short confetti burst and a message (no animation when the phone is set to reduce motion);
-  - at the bottom: the contact person with a call button, or a link to the assistant.
+- **My onboarding** looks like a small onboarding manual:
+  - a **cover** in the house colours (dark panel, yellow and white triangles) with a greeting, the plan, where you are ("Week 1 of 6 · day 4"), a progress bar and a count per kind of step. Add a photo under *Settings → Page photos → My onboarding* and it appears on the cover;
+  - **Your handbook**: a numbered list like a table of contents – your first day, the "Who we are" module, important numbers, where is what, your contact person, the assistant (only what exists);
+  - tabs **Current** (next step as a big card, then this week day by day), **Overdue** (with a red counter), **Completed** and **Whole plan** (week by week). The last tab is remembered;
+  - every step is a **card** with a cover (the course photo or a picture from the wiki page, otherwise artwork in the house colours), an icon, the day and date, reading time / number of lessons / checklist points, a short preview and *Start*. Tasks have a *Mark as done* button. On phones the cards are compact (picture strip on the left);
+  - finishing a day or the whole plan shows a short confetti burst and a message (no animation when the phone is set to reduce motion).
+- **My first week** shows today's steps as the same cards.
 - Only **task** steps of your own plan can be ticked by hand. The server refuses other steps.
 - **"Who we are" welcome module:** a short course (values, story, promise to guests, first days, 5 questions) and a wiki page. Replace the text in [square brackets] with your own story. It is placed as a **"before day 1"** step in every onboarding plan, together with the data protection course. New JUFA installations have it already; other hotels add it with one click on *First day & invites*.
 - Onboarding plans accept **day 0 = before day 1** (shown as "optional").
