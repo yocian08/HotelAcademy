@@ -221,6 +221,14 @@ A menu group **Starter kit** (*Starthilfe*) with help for people who have never 
 - The buddy sees whose buddy they are. Editors can copy a good answer into the first-shift cheat sheet with one tap, so the next new starter finds it there.
 - If a search on the cheat sheet finds nothing, it offers "Ask a question" with the search text filled in.
 
+### Was it 5-star? (quality self-check)
+- Right after a guest moment (check-in, phone call, complaint, check-out, guest request), staff tick honestly which house standards they met: 5–6 yes/no points per moment, each with a short "How?" tip.
+- The result is 1–5 stars (all met = 5, 80 % = 4, 60 % = 3, 40 % = 2), with the tip for every standard that was missed. An optional note "What would I do differently?" is only for the person.
+- Everyone sees their own last checks, an 8-week trend and "Work on this next": the standards they missed most in the last 30 days.
+- **Trainers and managers** (people.view / dashboard.view) see **team trends**: average stars per week (8, 12 or 26 weeks), the standards the team misses most (good topics for the team briefing) and results by moment, per hotel and department. **Never names:** results from fewer than 3 people are hidden; with a works council agreement, fewer than its minimum group size.
+- Editors (content.edit / content.central) change the moments and standards, or add back missing starter moments. Past checks keep their stars when a standard changes.
+- Each person's checks are in their data export; the newest 300 per person are kept.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.

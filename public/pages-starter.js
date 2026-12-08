@@ -620,3 +620,147 @@ route('ask', async page => {
   });
   if (d.mine.some(a => a.unseen > 0)) POST('/api/asks/seen', {}).then(() => refreshBell()).catch(() => {});
 });
+
+/* ---------------- "Was it 5-star?" self-check ---------------- */
+const fsStars = (n, big) => `<span class="fs-stars${big ? ' big' : ''}" role="img" aria-label="${esc(t('{0} of 5 stars', n))}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
+const fsWeek = w => new Date(w + 'T00:00:00').toLocaleDateString(LANG() === 'de' ? 'de-AT' : 'en-GB', { day: 'numeric', month: 'short' });
+/** weekly bars: average stars (0–5) per week, count below; empty weeks stay as a faint stub */
+const fsBars = weeks => `<div class="fs-bars" role="img" aria-label="${esc(t('Average stars per week'))}">${weeks.map(w => `
+  <div class="fs-bar" title="${esc(t('Week of {0}', fsWeek(w.week)) + ': ' + (w.avg == null ? (w.hidden ? t('hidden – too few people') : t('no checks')) : t('{0} stars on average, {1} checks', w.avg.toLocaleString(LANG()), w.n)))}">
+    <b>${w.avg == null ? (w.hidden ? '🔒' : '') : w.avg.toLocaleString(LANG())}</b>
+    <span class="fs-bar-col"><i class="${w.avg == null ? 'none' : ''}" style="height:${w.avg == null ? 3 : Math.max(4, w.avg / 5 * 100)}%"></i></span>
+    <span class="fs-bar-n">${w.n || ''}</span><span class="fs-bar-w">${fsWeek(w.week)}</span></div>`).join('')}</div>`;
+
+route('fivestar', async (page, sub, mid) => {
+  if (sub === 'check' && mid) return fsCheck(page, mid);
+  if (sub === 'team') return fsTeam(page);
+  if (sub === 'edit') return fsEdit(page);
+  const d = await GET('/api/fivestar');
+  const m = d.mine, weekN = m.weeks.at(-1).n;
+  page.innerHTML = `<div class="page kb fs">
+    <section class="kb-hero">
+      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-txt">
+        <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · 1 minute after a guest moment')}</p>
+          <span class="row" style="gap:6px">${d.mayTeam ? `<a class="btn sm" href="#/fivestar/team">${t('Team trends')}</a>` : ''}${d.mayEdit ? `<a class="btn sm primary" href="#/fivestar/edit">${t('Edit standards')}</a>` : ''}</span></div>
+        <h1>${t('Was it 5-star?')}</h1>
+        <p>${t('Right after a check-in, a call or a complaint: tick honestly what you did. Only you see your answers – trainers see team trends without names.')}</p>
+        ${m.total ? `<p class="fs-hero-n">${t('This week: {0} checks', weekN)} · ${t('{0} in total', m.total)}</p>` : ''}
+      </div>
+    </section>
+    <h2 class="obx-h">${t('Which moment was it?')}</h2>
+    <div class="fs-grid">${d.moments.map(x => `<a class="fs-mo" href="#/fivestar/check/${x.id}"><span class="fs-ico" aria-hidden="true">${esc(x.icon)}</span>
+      <span class="grow"><b>${esc(L(x.title))}</b><span class="muted small">${t('{0} standards', x.checks.length)}</span></span>${x.best ? fsStars(x.best) : `<span class="fs-go">${t('Start')} →</span>`}</a>`).join('')}</div>
+    ${m.total ? `<div class="fs-two">
+      <div class="card"><div class="card-head"><h3>${t('My trend')}</h3><span class="muted small">${t('last 8 weeks')}</span></div>${fsBars(m.weeks)}</div>
+      <div class="card"><div class="card-head"><h3>${t('Work on this next')}</h3></div>
+        ${m.weakest.length ? m.weakest.map(c => `<div class="fs-weak"><div class="row between"><b>${esc(L(c.text))}</b><span class="pill ${c.pct < 50 ? 'warn' : ''}">${c.pct} %</span></div>
+          <span class="muted small">${esc(c.icon)} ${esc(L(c.moment))} · ${t('met {0} of the last {1} times', Math.round(c.pct * c.n / 100), c.n)}</span>${L(c.tip) ? `<p class="fs-tip">💡 ${esc(L(c.tip))}</p>` : ''}</div>`).join('')
+          : `<p class="muted">${t('Nothing stands out – you met your standards. Keep going!')}</p>`}</div>
+    </div>
+    <h2 class="obx-h">${t('My last checks')}</h2>
+    <div class="list card fs-recent">${m.recent.map(r => `<div class="li"><span class="fs-ico sm" aria-hidden="true">${esc(r.icon)}</span><div class="grow"><b>${esc(L(r.title))}</b>
+      <span class="muted small"> ${fmtDate(r.at)} · ${t('{0} of {1} standards', r.yes, r.of)}</span>${r.note ? `<div class="muted small fs-note">“${esc(r.note)}”</div>` : ''}</div>
+      ${fsStars(r.stars)}<button class="btn ghost sm" data-del="${r.id}" title="${esc(t('Delete'))}" aria-label="${esc(t('Delete'))}">✕</button></div>`).join('')}</div>`
+    : `<div class="help fs-first">⭐ ${t('Tip: do it right after the moment, while you still remember. Be honest – nobody sees your answers, and the tips only help when they fit.')}</div>`}
+  </div>`;
+  $$('[data-del]', page).forEach(b => b.onclick = act(async () => { if (await confirmBox(t('Delete this check?'), '')) { await DEL('/api/fivestar/' + b.dataset.del); router(); } }));
+});
+
+async function fsCheck(page, mid) {
+  const d = await GET('/api/fivestar');
+  const mo = d.moments.find(m => m.id === mid);
+  if (!mo) return (location.hash = '#/fivestar');
+  const yes = new Set();
+  page.innerHTML = `<div class="page fs-play">
+    <a class="muted small" href="#/fivestar">← ${t('Was it 5-star?')}</a>
+    <div class="page-head"><div><h1><span aria-hidden="true">${esc(mo.icon)}</span> ${esc(L(mo.title))}</h1><p>${t('Tick what you really did. Leave it empty if you are not sure.')}</p></div></div>
+    <form id="fs-form" class="stack">
+      <div class="fs-list">${mo.checks.map((c, i) => `<div class="fs-item"><button type="button" class="fs-tick" data-c="${c.id}" aria-pressed="false"><span class="fs-box" aria-hidden="true"></span><span class="grow">${esc(L(c.text))}</span></button>
+        ${L(c.tip) ? `<details class="fs-how"><summary>${t('How?')}</summary><p>${esc(L(c.tip))}</p></details>` : ''}</div>`).join('')}</div>
+      <label class="f"><span>${t('What would I do differently next time? (optional, only for you)')}</span><textarea id="fs-note" rows="2" maxlength="500"></textarea></label>
+      <div class="row between"><span class="muted" id="fs-count">${t('{0} of {1} ticked', 0, mo.checks.length)}</span><button class="btn primary" type="submit">${t('Done – how many stars?')}</button></div>
+    </form>
+  </div>`;
+  $$('.fs-tick', page).forEach(b => b.onclick = () => {
+    const on = !yes.has(b.dataset.c); on ? yes.add(b.dataset.c) : yes.delete(b.dataset.c);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    $('#fs-count').textContent = t('{0} of {1} ticked', yes.size, mo.checks.length);
+  });
+  $('#fs-form').onsubmit = act(async e => {
+    e.preventDefault();
+    const r = await POST('/api/fivestar', { momentId: mo.id, yes: [...yes], note: $('#fs-note').value });
+    if (r.stars === 5) obConfetti();
+    page.innerHTML = `<div class="page fs-play"><a class="muted small" href="#/fivestar">← ${t('Was it 5-star?')}</a>
+      <div class="card fs-result">
+        <p class="obx-kicker">${esc(mo.icon)} ${esc(L(mo.title))}</p>
+        ${fsStars(r.stars, true)}
+        <h1>${r.stars === 5 ? t('5 stars – that was a moment guests remember!') : r.stars >= 4 ? t('Very good – almost 5 stars.') : r.stars >= 3 ? t('Good start – a few things to add.') : t('Every check helps – here is what to try next time.')}</h1>
+        <p class="muted">${t('{0} of {1} standards met.', r.yes, r.of)}${r.newBest ? ' ' + t('Your best so far for this moment!') : ''}</p>
+      </div>
+      ${r.missed.length ? `<h2 class="obx-h">${t('Next time')}</h2><div class="stack">${r.missed.map(c => `<div class="card fs-miss"><b>${esc(L(c.text))}</b>${L(c.tip) ? `<p>💡 ${esc(L(c.tip))}</p>` : ''}</div>`).join('')}</div>` : ''}
+      <div class="row fs-after"><a class="btn primary" href="#/fivestar">${t('Done')}</a><a class="btn" href="#/phrases">${t('What do I say?')} →</a><a class="btn" href="#/scenarios">${t('Situation training')} →</a></div>
+    </div>`;
+    scrollTo(0, 0);
+  });
+}
+
+async function fsTeam(page, opt = {}) {
+  const q = new URLSearchParams({ weeks: opt.weeks || 8, department: opt.department || '' });
+  const r = await GET('/api/fivestar/team?' + q);
+  const all = r.weeks.filter(w => w.avg != null);
+  const overall = all.length ? Math.round(10 * all.reduce((n, w) => n + w.avg * w.n, 0) / all.reduce((n, w) => n + w.n, 0)) / 10 : null;
+  page.innerHTML = `<div class="page fs-team">
+    <a class="muted small" href="#/fivestar">← ${t('Was it 5-star?')}</a>
+    <div class="page-head"><div><h1>${t('Team trends')}</h1><p>${t('How the team rates its own guest moments – week by week. No names: people only stay honest when nobody is watched.')}</p></div></div>
+    <div class="row fs-filter">
+      <select id="fs-weeks" aria-label="${esc(t('Period'))}">${[8, 12, 26].map(n => `<option value="${n}" ${n === (opt.weeks || 8) ? 'selected' : ''}>${t('last {0} weeks', n)}</option>`).join('')}</select>
+      ${r.departments.length > 1 ? `<select id="fs-dep" aria-label="${esc(t('Department'))}"><option value="">${t('All departments')}</option>${r.departments.map(x => `<option ${x === opt.department ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}
+    </div>
+    <div class="fs-kpis"><div class="card"><span class="muted small">${t('Self-checks')}</span><b>${r.total}</b></div><div class="card"><span class="muted small">${t('People taking part')}</span><b>${r.people}</b></div>
+      <div class="card"><span class="muted small">${t('Average')}</span><b>${overall == null ? '–' : overall.toLocaleString(LANG()) + ' ★'}</b></div></div>
+    ${r.hidden ? `<div class="help">🔒 ${t('Fewer than {0} people took part, so the results are hidden – otherwise you could tell whose answers they are.', r.minGroup)}</div>` : ''}
+    ${!r.total ? emptyState(t('No self-checks yet'), t('Show the team the page "Was it 5-star?" – one minute after a check-in or a call is enough.')) : `
+    <div class="card"><div class="card-head"><h3>${t('Average stars per week')}</h3><span class="muted small">${t('number = checks that week')}</span></div>${fsBars(r.weeks)}</div>
+    ${r.checks.length ? `<div class="card"><div class="card-head"><h3>${t('Standards the team misses most')}</h3><span class="muted small">${t('good topics for the next team briefing')}</span></div>
+      <div class="fs-rank">${r.checks.map(c => `<div class="fs-rank-r" title="${esc(t('met in {0} % of {1} checks', c.pct, c.n))}"><div class="fs-rank-t"><span>${esc(L(c.text))}</span><span class="muted small">${esc(c.icon)} ${esc(L(c.moment))} · ${t('{0} checks', c.n)}</span></div>
+        <span class="fs-rank-bar"><i style="width:${c.pct}%"></i></span><b>${c.pct} %</b></div>`).join('')}</div></div>` : ''}
+    ${r.moments.length ? `<div class="card"><div class="card-head"><h3>${t('By moment')}</h3></div><div class="list">${r.moments.map(m => `<div class="li"><span class="fs-ico sm" aria-hidden="true">${esc(m.icon)}</span><div class="grow"><b>${esc(L(m.title))}</b><span class="muted small"> ${t('{0} checks', m.n)}</span></div>${m.avg == null ? '<span class="muted">–</span>' : `<b>${m.avg.toLocaleString(LANG())} ★</b>`}</div>`).join('')}</div></div>` : ''}`}
+  </div>`;
+  const re = () => fsTeam(page, { weeks: +$('#fs-weeks').value, department: $('#fs-dep')?.value || '' });
+  $('#fs-weeks').onchange = re; $('#fs-dep') && ($('#fs-dep').onchange = re);
+}
+
+async function fsEdit(page) {
+  const d = await GET('/api/fivestar');
+  if (!d.mayEdit) return (location.hash = '#/fivestar');
+  const x = d.moments.map(m => ({ id: m.id, icon: m.icon, title: m.title, checks: m.checks.map(c => ({ ...c })) }));
+  const read = () => $$('.fs-ed', page).forEach((box, i) => {
+    x[i].icon = $('[data-f=icon]', box).value.trim(); x[i].title = setL(x[i].title, $('[data-f=title]', box).value.trim());
+    $$('.sv-ed-row', box).forEach((row, j) => { const c = x[i].checks[j]; c.text = setL(c.text, $('[data-f=text]', row).value.trim()); c.tip = setL(c.tip, $('[data-f=tip]', row).value.trim()); });
+  });
+  const draw = () => {
+    page.innerHTML = `<div class="page sc-edit sv-edit"><a class="muted small" href="#/fivestar">← ${t('Was it 5-star?')}</a>
+      <div class="page-head"><div><h1>${t('Edit the standards')}</h1><p>${t('Write each standard so it can be answered with yes or no, right after the moment. Add a short tip for when it was missed.')}</p></div>
+        <button class="btn sm" id="fs-starter">${t('Add missing starter moments')}</button></div>
+      ${x.map((m, i) => `<div class="card stack fs-ed">
+        <div class="row fs-ed-head"><label class="f fs-ed-icon"><span>${t('Icon')}</span><input type="text" data-f="icon" maxlength="8" value="${esc(m.icon)}"></label>
+          <label class="f grow"><span>${t('Moment')}</span><input type="text" data-f="title" maxlength="80" value="${esc(Lonly(m.title))}"></label>
+          <div class="sv-ed-b"><button class="btn ghost sm" data-mup="${i}" ${i ? '' : 'disabled'} title="${esc(t('Move up'))}">↑</button><button class="btn ghost sm" data-mrm="${i}" title="${esc(t('Remove'))}">✕</button></div></div>
+        ${m.checks.map((c, j) => `<div class="sv-ed-row"><div class="sv-ed-f"><label class="f"><span>${t('Standard {0}', j + 1)}</span><input type="text" data-f="text" maxlength="300" value="${esc(Lonly(c.text))}"></label>
+          <label class="f"><span>${t('Tip if missed')}</span><textarea data-f="tip" rows="2" maxlength="600">${esc(Lonly(c.tip))}</textarea></label></div>
+          <div class="sv-ed-b"><button class="btn ghost sm" data-up="${i}:${j}" ${j ? '' : 'disabled'} title="${esc(t('Move up'))}">↑</button><button class="btn ghost sm" data-rm="${i}:${j}" title="${esc(t('Remove'))}">✕</button></div></div>`).join('')}
+        <button class="btn sm" data-add="${i}">+ ${t('Add standard')}</button></div>`).join('')}
+      <button class="btn" id="fs-addm">+ ${t('Add moment')}</button>
+      <div class="sticky-save row"><span class="grow"></span><button class="btn primary" id="fs-save">${t('Save')}</button></div></div>`;
+    $$('[data-add]', page).forEach(b => b.onclick = () => { read(); x[+b.dataset.add].checks.push({ text: '', tip: '' }); draw(); $$('.fs-ed', page)[+b.dataset.add].querySelectorAll('.sv-ed-row input').forEach((el, k, a) => k === a.length - 1 && el.focus()); });
+    $$('[data-rm]', page).forEach(b => b.onclick = () => { read(); const [i, j] = b.dataset.rm.split(':').map(Number); x[i].checks.splice(j, 1); draw(); });
+    $$('[data-up]', page).forEach(b => b.onclick = () => { read(); const [i, j] = b.dataset.up.split(':').map(Number); const a = x[i].checks; [a[j - 1], a[j]] = [a[j], a[j - 1]]; draw(); });
+    $$('[data-mup]', page).forEach(b => b.onclick = () => { read(); const i = +b.dataset.mup; [x[i - 1], x[i]] = [x[i], x[i - 1]]; draw(); });
+    $$('[data-mrm]', page).forEach(b => b.onclick = act(async () => { read(); if (await confirmBox(t('Remove this moment?'), t('Past self-checks stay, but this moment can no longer be chosen.'))) { x.splice(+b.dataset.mrm, 1); draw(); } }));
+    $('#fs-addm').onclick = () => { read(); x.push({ icon: '⭐', title: '', checks: [{ text: '', tip: '' }] }); draw(); $$('.fs-ed', page).pop()?.querySelector('[data-f=title]')?.focus(); };
+    $('#fs-save').onclick = act(async () => { read(); await PUT('/api/fivestar/moments', { moments: x }); toast(t('Saved')); location.hash = '#/fivestar'; });
+    $('#fs-starter').onclick = act(async () => { const r = await POST('/api/fivestar/starter', {}); toast(r.added ? t('{0} starter moments added', r.added) : t('All starter moments are already there')); if (r.added) fsEdit(page); });
+  };
+  draw();
+}
