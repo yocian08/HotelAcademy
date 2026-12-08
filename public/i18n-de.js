@@ -1142,3 +1142,16 @@ Object.assign(DE, {
   "Please choose yes or no": "Bitte Ja oder Nein wählen",
   "Page not found": "Seite nicht gefunden"
 });
+/* Starter kit: Hotel ABC (word list) */
+Object.assign(DE, {
+  'Hotel ABC': 'Hotel-ABC', 'Starter kit': 'Starthilfe', 'Remove from my words': 'Aus „Meine Wörter“ entfernen', 'Keep in my words': 'In „Meine Wörter“ merken',
+  'Example': 'Beispiel', 'In the wiki': 'Im Wiki', 'Starter kit · {0} words': 'Starthilfe · {0} Begriffe', 'Add starter words': 'Startbegriffe ergänzen', 'New word': 'Neuer Begriff',
+  'Every word you will hear in your first weeks – explained simply, with an example. Tap ☆ to keep a word in "My words".': 'Alle Begriffe, die du in den ersten Wochen hörst – einfach erklärt, mit Beispiel. Tippe auf ☆, um dir ein Wort unter „Meine Wörter“ zu merken.',
+  'Search, e.g. OOO, folio, no-show …': 'Suchen, z. B. OOO, Folio, No-Show …', 'My words': 'Meine Wörter', 'No words kept yet': 'Noch keine Wörter gemerkt', 'No word matches': 'Kein Begriff gefunden',
+  'Tap ☆ on a word to keep it here – handy for learning.': 'Tippe bei einem Begriff auf ☆, dann steht er hier – praktisch zum Lernen.', 'Try a shorter word or search the wiki.': 'Versuch ein kürzeres Wort oder such im Wiki.',
+  'Search the wiki for "{0}"': 'Im Wiki nach „{0}“ suchen', 'Kept in my words': 'In „Meine Wörter“ gemerkt', 'Removed from my words': 'Aus „Meine Wörter“ entfernt',
+  '{0} starter words added': '{0} Startbegriffe ergänzt', 'All starter words are already there': 'Alle Startbegriffe sind schon da', 'Edit word': 'Begriff bearbeiten', 'Word': 'Begriff', 'e.g. No-show': 'z. B. No-Show',
+  'Other names and abbreviations': 'Andere Namen und Abkürzungen', 'e.g. the English word, an abbreviation like OOO – they are found by the search and explained in wiki pages too.': 'z. B. das englische Wort oder eine Abkürzung wie OOO – sie werden gefunden und auch in Wiki-Seiten erklärt.',
+  'What it means (simple words)': 'Was es bedeutet (einfache Worte)', 'Example from daily work': 'Beispiel aus dem Alltag', 'This word is not translated yet – showing the other language.': 'Dieser Begriff ist noch nicht übersetzt – die andere Sprache wird angezeigt.',
+  'Explain it in wiki pages and lessons (dotted underline)': 'In Wiki-Seiten und Lektionen erklären (gepunktet unterstrichen)', 'Delete this word?': 'Begriff löschen?', 'Open in the Hotel ABC': 'Im Hotel-ABC öffnen', 'Please enter the word': 'Bitte den Begriff eingeben', 'Please explain what it means': 'Bitte erklären, was es bedeutet', 'Please say on or off': 'Bitte an oder aus angeben',
+});

@@ -1791,3 +1791,46 @@ a.obx-card:hover .obx-start:not(.muted) { color: var(--accent-ink, var(--accent)
   .kb-md { font-size: 15.5px; }
   .kb-help { padding: 12px 14px; }
 }
+
+/* ---------- Starter kit: Hotel ABC (word list) ---------- */
+.kb-chips button.on { background: var(--accent); color: var(--on-accent, #1c1c1c); border-color: var(--accent); }
+.gl-az { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 16px; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0; }
+.gl-az a { min-width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: #fff; border: 1px solid var(--line); font-weight: 700; font-size: 13px; color: var(--ink); text-decoration: none; }
+.gl-az a:hover { background: var(--accent); border-color: var(--accent); }
+.gl-az a.off { opacity: .35; pointer-events: none; }
+.gl-sec { margin-bottom: 18px; scroll-margin-top: 56px; }
+.gl-L { font-size: 22px; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; scroll-margin-top: 56px; }
+.gl-L::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.gl-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 70px; }
+.gl-card.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.gl-top { display: flex; gap: 10px; align-items: flex-start; }
+.gl-top .grow { flex: 1; min-width: 0; }
+.gl-star { margin-left: auto; flex: none; }
+.gl-top h3 { margin: 0; font-size: 17px; line-height: 1.25; }
+.gl-alias { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.gl-alias span { font-size: 12px; background: var(--accent-soft); border-radius: 6px; padding: 1px 7px; color: var(--ink); }
+.gl-star { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 4px; border-radius: 8px; }
+.gl-star.on { color: #e0a800; }
+.gl-star:hover { background: var(--accent-soft); }
+.gl-mean { margin: 0; line-height: 1.5; }
+.gl-ex { margin: 0; font-size: 14px; background: #faf7ee; border-left: 3px solid var(--accent); padding: 7px 10px; border-radius: 0 8px 8px 0; color: var(--ink-soft, #444); line-height: 1.45; }
+.gl-ex b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+.gl-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+.gl-more { font-size: 13px; font-weight: 600; color: var(--ink); }
+/* tap-to-explain inside articles */
+.gl-term { all: unset; cursor: help; border-bottom: 2px dotted var(--accent); color: inherit; font: inherit; }
+.gl-term:hover, .gl-term:focus-visible { background: var(--accent-soft); outline: none; }
+.gl-pop { position: absolute; z-index: 60; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 40px rgba(30,20,0,.18); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.gl-pop p { margin: 0; line-height: 1.45; }
+.gl-pop a { font-weight: 600; font-size: 14px; color: var(--ink); }
+/* word-list hits above wiki search results */
+.gl-hits { background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+.gl-hits .obx-kicker { margin: 0; }
+.gl-hit { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
+.gl-hit span { color: var(--muted); font-size: 14px; }
+.gl-hit:hover b { text-decoration: underline; }
+@media (max-width: 640px) {
+  .gl-az { gap: 3px; }
+  .gl-az a { min-width: 26px; height: 28px; font-size: 12px; }
+}

@@ -318,10 +318,10 @@ function tagEditor(host, values, placeholder = 'Type and press Enter') {
     $$('button', host).forEach(b => b.onclick = () => { list.splice(+b.dataset.i, 1); draw(); });
     const inp = $('input', host);
     inp.onkeydown = e => {
-      if ((e.key === 'Enter' || e.key === ',') && inp.value.trim()) { e.preventDefault(); list.push(inp.value.trim()); draw(); $('input', host).focus(); }
-      if (e.key === 'Backspace' && !inp.value && list.length) { list.pop(); draw(); $('input', host).focus(); }
+      if ((e.key === 'Enter' || e.key === ',') && inp.value.trim()) { e.preventDefault(); list.push(inp.value.trim()); inp.value = ''; inp.onblur = null; draw(); $('input', host).focus(); }
+      if (e.key === 'Backspace' && !inp.value && list.length) { list.pop(); inp.onblur = null; draw(); $('input', host).focus(); }
     };
-    inp.onblur = () => { if (inp.value.trim()) { list.push(inp.value.trim()); draw(); } };
+    inp.onblur = () => { const v = inp.value.trim(); if (v) { inp.value = ''; inp.onblur = null; list.push(v); setTimeout(draw); } };
   };
   draw();
   return { get value() { return list; } };
@@ -476,6 +476,7 @@ const NAV = [
   { id: 'today', label: 'Today', mod: null, sec: '' },
   { id: 'assistant', label: 'Assistant', mod: 'wiki', perm: ['wiki.view'], sec: '' },
   { id: 'home', label: 'Home', mod: null, sec: '' },
+  { id: 'glossary', label: 'Hotel ABC', mod: 'wiki', perm: ['wiki.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: 'My area' },
   { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: 'My area' },
   { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: 'My area' },
@@ -513,7 +514,7 @@ const NAV_ADMIN = [
   { id: 'settings', label: 'Settings', perm: ['settings.manage'], sec: 'Setup' },
 ];
 /** Icons for the menu groups. */
-const NAV_GROUP_ICON = { 'My area': 'onboarding', Learn: 'learning', Shift: 'history', Insights: 'guest-insights', Team: 'people', Setup: 'settings' };
+const NAV_GROUP_ICON = { 'Starter kit': 'first-week', 'My area': 'onboarding', Learn: 'learning', Shift: 'history', Insights: 'guest-insights', Team: 'people', Setup: 'settings' };
 /** Compact menu: pinned items without a section, every other section is a fold-out group (one open at a time). */
 function navGroups(items, item) {
   const secs = [...new Set(items.map(n => n.sec || ''))];
@@ -553,6 +554,7 @@ const NAV_ICONS = {
  "bell": "M18 16V11a6 6 0 1 0-12 0v5l-2 2h16zM10 21h4",
  "info": "M12 3l10 18H2zM12 10v5M12 18h.01",
  "videos": "M3 5h18v14H3zM10 9l5 3-5 3z",
+ "glossary": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8l1.5-3h1L13 8M9.5 7h3",
  "micro": "M13 2L4 14h7l-1 8 9-12h-7z",
  "today": "M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 14l2.5 2.5L16 12",
  "compliance": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8 12h8M8 15h5",
