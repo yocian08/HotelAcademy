@@ -109,10 +109,11 @@ route('first-week', async (page, uid) => {
   const d = await GET('/api/first-week' + (uid ? '?userId=' + encodeURIComponent(uid) : ''));
   const self = d.user.id === S.me.id;
   const fd = d.firstDay;
-  const icon = { wiki: 'wiki', course: 'learning', checklist: 'checklists', task: 'onboarding' };
-  const stepRow = s => `<${s.type === 'task' ? 'div' : 'a'} class="fw-step ${s.done ? 'done' : ''}" ${s.link ? `href="${s.link}"` : ''} data-step="${s.id}" data-type="${s.type}">
-      <span class="fw-tick">${s.done ? '✓' : ''}</span><span class="fw-sico">${navIcon(icon[s.type])}</span><span class="grow">${esc(stepTitle(s))}</span>
-      ${s.type === 'task' ? `<span class="muted small">${s.done ? t('Undo') : t('Tick when done')}</span>` : '<span class="muted">→</span>'}</${s.type === 'task' ? 'div' : 'a'}>`;
+  const stepRow = s => obStep(s);
+  // this week only: 7 day dots instead of every day of the plan
+  const wk = Math.ceil(Math.max(1, d.day) / 7), wks = Math.max(1, Math.ceil(d.planDays / 7));
+  const wkFrom = (wk - 1) * 7 + 1, wkTo = Math.min(d.planDays, wk * 7);
+  const strip = `<div class="fw-week"><span class="fw-wk-t">${t('Week {0} of {1}', wk, wks)}</span><div class="fw-days">${Array.from({ length: wkTo - wkFrom + 1 }, (_, i) => wkFrom + i).map(n => `<span class="${n < d.day ? 'past' : n === d.day ? 'now' : ''}" title="${esc(t('Day {0}', n))}">${n}</span>`).join('')}</div></div>`;
   const head = d.before
     ? (d.daysToStart === 1 ? t('Tomorrow is your first day!') : t('Your first day is in {0} days', d.daysToStart))
     : d.day <= d.planDays ? t('Day {0} of {1}', d.day, d.planDays) : t('Your onboarding');
@@ -131,14 +132,14 @@ route('first-week', async (page, uid) => {
         <label class="f"><span>${t('Shoe size')}</span><input type="text" id="fw-ss" inputmode="numeric" value="${esc(d.user.shoeSize)}" placeholder="—" maxlength="6"></label></div><small class="muted">${t('So your uniform is ready when you arrive.')}</small>` : d.user.uniformSize ? `<p class="muted small">${t('Uniform size given: {0}', esc(d.user.uniformSize))}</p>` : ''}
     </div>`;
   const c = fd.contact;
-  page.innerHTML = `<div class="page narrow fw">
+  page.innerHTML = `<div class="page narrow fw ${self ? '' : 'fw-preview'}">
     ${!self ? `<div class="help" style="margin-bottom:12px">${t('Preview: this is what {0} sees.', esc(d.user.name))} <a href="#/people">${t('Back to People')}</a></div>` : ''}
     <div class="fw-head"><p class="hero-greet">${esc(d.hotelName)}</p><h1>${esc(head)}</h1><p>${esc(sub)}</p>
-      ${!d.before && d.day <= d.planDays ? `<div class="fw-days">${Array.from({ length: d.planDays }, (_, i) => `<span class="${i + 1 < d.day ? 'past' : i + 1 === d.day ? 'now' : ''}">${i + 1}</span>`).join('')}</div>` : ''}</div>
+      ${!d.before && d.day <= d.planDays ? strip : ''}</div>
     ${showFirstDay ? firstDayCard : ''}
     <div class="card fw-card"><div class="card-head"><h2 class="hc-title"><span class="hc-ico">${navIcon('onboarding')}</span>${d.before ? t('Before day 1 (optional)') : t('Today')}</h2>${d.plan ? `<a class="more" href="#/onboarding">${t('Whole plan')} →</a>` : ''}</div>
-      ${d.today.length ? `<div class="fw-steps">${d.today.map(stepRow).join('')}</div>` : `<p class="muted">${d.plan ? (d.before ? t('Nothing to do before your first day. See you soon!') : t('No new steps today – great time to ask questions.')) : t('Your manager hasn’t assigned you a plan yet.')}</p>`}
-      ${d.overdue.length ? `<h3 class="fw-sub">${t('Still open from earlier days')}</h3><div class="fw-steps">${d.overdue.slice(0, 3).map(stepRow).join('')}</div>${d.overdue.length > 3 ? `<p class="small" style="margin:8px 0 0"><a href="#/onboarding">${t('{0} more in your plan', d.overdue.length - 3)} →</a></p>` : ''}` : ''}
+      ${d.today.length ? `<div class="ob-steps">${d.today.map(stepRow).join('')}</div>` : `<p class="muted">${d.plan ? (d.before ? t('Nothing to do before your first day. See you soon!') : t('No new steps today – great time to ask questions.')) : t('Your manager hasn’t assigned you a plan yet.')}</p>`}
+      ${d.overdue.length ? `<h3 class="fw-sub">${t('Still open from earlier days')}</h3><div class="ob-steps">${d.overdue.slice(0, 3).map(stepRow).join('')}</div>${d.overdue.length > 3 ? `<p class="small" style="margin:8px 0 0"><a href="#/onboarding">${t('{0} more in your plan', d.overdue.length - 3)} →</a></p>` : ''}` : ''}
       ${d.nextDay ? `<p class="muted small" style="margin:10px 0 0">${t('Next: day {0} · {1} steps', d.nextDay.day, d.nextDay.count)}</p>` : ''}
     </div>
     <div class="fw-grid">
@@ -153,7 +154,7 @@ route('first-week', async (page, uid) => {
     ${d.welcomePage ? `<p class="muted small"><a href="#/wiki/${d.welcomePage.id}">${esc(L(d.welcomePage.title))}</a></p>` : ''}
   </div>`;
   if (self) {
-    $$('[data-type="task"]', page).forEach(el => { el.style.cursor = 'pointer'; el.onclick = act(async () => { await POST('/api/onboarding/' + el.dataset.step); router(); }); });
+    $$('[data-tick]', page).forEach(b => b.onclick = act(async e => { e.preventDefault(); e.stopPropagation(); await obTick(b.dataset.tick, [...d.today, ...d.overdue]); setTimeout(router, 350); }));
     const saveSize = act(async () => { await PUT('/api/me/first-day', { uniformSize: $('#fw-us', page).value, shoeSize: $('#fw-ss', page).value }); toast(t('Saved')); });
     $('#fw-us', page) && ($('#fw-us', page).onchange = saveSize);
     $('#fw-ss', page) && ($('#fw-ss', page).onchange = saveSize);

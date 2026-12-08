@@ -1021,3 +1021,36 @@ Object.assign(DE, {
 });
 
 Object.assign(DE, { 'My area': 'Mein Bereich' });
+
+Object.assign(DE, {
+  "Reading": "Lesen",
+  "Open step": "Öffnen",
+  "Done?": "Erledigt?",
+  "Onboarding complete – congratulations!": "Einarbeitung abgeschlossen – herzlichen Glückwunsch!",
+  "All set for your first day!": "Alles bereit für deinen ersten Tag!",
+  "Day {0} done – great work!": "Tag {0} geschafft – super gemacht!",
+  "Plan finished – {0} days": "Plan abgeschlossen – {0} Tage",
+  "Week {0} of {1} · day {2}": "Woche {0} von {1} · Tag {2}",
+  "Week {0} of {1}": "Woche {0} von {1}",
+  "Week {0}": "Woche {0}",
+  "now": "jetzt",
+  "You have done everything. Fantastic!": "Du hast alles geschafft. Fantastisch!",
+  "Almost there – keep it up!": "Fast geschafft – weiter so!",
+  "Great progress, you are well on your way.": "Toller Fortschritt, du bist auf einem guten Weg.",
+  "Good start! One step at a time.": "Guter Start! Schritt für Schritt.",
+  "Welcome! Start with the first step below.": "Willkommen! Fang einfach mit dem ersten Schritt unten an.",
+  "Hello {0}": "Hallo {0}",
+  "{0} of {1}": "{0} von {1}",
+  "Onboarding complete": "Einarbeitung abgeschlossen",
+  "Your trainer or manager will confirm your competencies. Keep using the wiki and the assistant whenever you need something.": "Deine Trainerin, dein Trainer oder deine Führungskraft bestätigt deine Kompetenzen. Nutze Wiki und Assistent weiter, wann immer du etwas brauchst.",
+  "Next step": "Nächster Schritt",
+  "{0} open from earlier days": "{0} offen von früheren Tagen",
+  "since day {0}": "seit Tag {0}",
+  "No steps this week.": "Diese Woche keine Schritte.",
+  "Questions? Your contact person": "Fragen? Deine Ansprechperson",
+  "Questions?": "Fragen?",
+  "Ask the assistant or your trainer – nobody expects you to know everything yet.": "Frag den Assistenten oder deine Trainerin bzw. deinen Trainer – niemand erwartet, dass du schon alles weißt.",
+  "Reading, course and checklist steps tick themselves off automatically.": "Lese-, Kurs- und Checklisten-Schritte haken sich von selbst ab.",
+  "Step not found": "Schritt nicht gefunden",
+  "This step ticks itself off when it is done": "Dieser Schritt hakt sich von selbst ab, sobald er erledigt ist"
+});

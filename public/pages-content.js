@@ -66,8 +66,40 @@ route('home', async page => {
 /* ---------------- MY ONBOARDING ---------------- */
 const tr = t;
 const stepTitle = s => s.type === 'task' ? L(s.title) : t({ wiki: 'Read: ', course: 'Pass: ', checklist: 'Complete: ' }[s.type]) + L(s.title);
+const OB_TYPE = { wiki: ['wiki', 'Reading'], course: ['learning', 'Course'], checklist: ['checklists', 'Checklist'], task: ['onboarding', 'Task'] };
+const OB_TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+/** One onboarding step as a card: tap to open, tasks get a tick button. */
+function obStep(s, { note = '' } = {}) {
+  const [ico, label] = OB_TYPE[s.type] || OB_TYPE.task;
+  const isTask = s.type === 'task';
+  const inner = `<span class="ob-ico ob-${s.type}">${s.done ? OB_TICK : navIcon(ico)}</span>
+    <span class="grow"><span class="ob-type">${t(label)}${note ? ` · <span class="ob-note">${esc(note)}</span>` : ''}</span><b>${esc(L(s.title))}</b></span>
+    ${isTask ? `<button type="button" class="ob-check ${s.done ? 'on' : ''}" data-tick="${esc(s.id)}" aria-pressed="${s.done}" title="${esc(s.done ? t('Undo') : t('Mark as done'))}">${OB_TICK}<span>${s.done ? t('Done') : t('Done?')}</span></button>`
+      : `<span class="ob-go">${s.done ? t('Done') : t('Open step')} <span aria-hidden="true">→</span></span>`}`;
+  return isTask ? `<div class="ob-step ${s.done ? 'done' : ''}" data-step="${esc(s.id)}">${inner}</div>`
+    : `<a class="ob-step ${s.done ? 'done' : ''}" href="${esc(s.link)}" data-step="${esc(s.id)}">${inner}</a>`;
+}
+/** A short burst of confetti (skipped when the person prefers less motion). */
+function obConfetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'ob-confetti'; box.setAttribute('aria-hidden', 'true');
+  const cols = ['var(--accent)', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
+  box.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * .25}s;--x:${Math.round(Math.random() * 160 - 80)}px;--r:${Math.round(Math.random() * 720)}deg"></i>`).join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2200);
+}
+/** Tick a task; celebrate when that finishes a day or the whole plan. */
+async function obTick(id, steps) {
+  const s = steps.find(x => x.id === id); if (!s) return;
+  const r = await POST('/api/onboarding/' + encodeURIComponent(id));
+  s.done = r && typeof r.done === 'boolean' ? r.done : !s.done;
+  if (s.done) {
+    const all = steps.every(x => x.done), day = steps.filter(x => x.day === s.day).every(x => x.done);
+    if (all) { obConfetti(); toast(t('Onboarding complete – congratulations!')); }
+    else if (day) { obConfetti(); toast(s.day === 0 ? t('All set for your first day!') : t('Day {0} done – great work!', s.day)); }
+  }
+}
 route('onboarding', async page => {
-  const ob = await GET('/api/onboarding');
+  const [ob, fw] = await Promise.all([GET('/api/onboarding'), GET('/api/first-week').catch(() => null)]);
   if (!ob) {
     const dep = S.me.department;
     page.innerHTML = `<div class="page narrow"><div class="page-head"><div><h1>My onboarding</h1></div></div>${emptyState('No onboarding plan yet',
@@ -75,22 +107,58 @@ route('onboarding', async page => {
       isEditor() ? '<a class="btn primary" href="#/paths">Onboarding plans</a>' : '')}</div>`;
     return;
   }
-  const start = new Date(ob.startDate + 'T12:00');
-  const days = [...new Set(ob.steps.map(s => s.day))];
-  const icon = { wiki: '📖', course: '🎓', checklist: '☑', task: '✔' };
-  page.innerHTML = `<div class="page narrow">
-    <div class="page-head"><div><h1>${esc(L(ob.name))}</h1><p>${esc(L(S.settings.welcome))}</p></div></div>
-    <div class="card" style="margin-bottom:20px"><div class="row between"><b>${t('{0} of {1} done', ob.done, ob.total)}</b><span class="muted">${pct(ob.done, ob.total)}%</span></div><div style="margin-top:8px">${progressBar(pct(ob.done, ob.total), ob.done === ob.total)}</div></div>
-    <div class="timeline">${days.map(day => {
-      const date = new Date(start.getTime() + (day - 1) * 864e5);
-      return `<div class="day"><div class="d">${day === 0 ? t('Before day 1') : t('Day {0}', day)}<div class="small" style="font-weight:400">${day === 0 ? t('optional') : date.toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' })}</div></div><div>
-        ${ob.steps.filter(s => s.day === day).map(s => `<${s.type === 'task' ? 'div' : 'a'} class="step ${s.done ? 'done' : ''}" ${s.link ? `href="${s.link}"` : ''} data-step="${s.id}" data-type="${s.type}">
-          <span class="tick">${s.done ? '✓' : ''}</span><span>${icon[s.type]}</span><span class="t" style="flex:1">${esc(stepTitle(s))}</span>
-          ${s.type === 'task' ? `<span class="muted small">${s.done ? 'Undo' : 'Tick when done'}</span>` : '<span class="muted">→</span>'}</${s.type === 'task' ? 'div' : 'a'}>`).join('')}
-      </div></div>`;
-    }).join('')}</div>
-    <p class="muted small">Reading, course and checklist steps tick themselves off automatically.</p></div>`;
-  $$('[data-type="task"]', page).forEach(el => { el.style.cursor = 'pointer'; el.onclick = act(async () => { await POST('/api/onboarding/' + el.dataset.step); router(); }); });
+  const steps = ob.steps;
+  const start = new Date((ob.startDate || today()) + 'T12:00');
+  const dayNow = Math.floor((new Date(today() + 'T12:00') - start) / 864e5) + 1; // 1 = first day, < 1 = before start
+  const lastDay = Math.max(1, ...steps.map(s => s.day));
+  const weekOf = d => d <= 0 ? 1 : Math.ceil(d / 7);
+  const weeks = weekOf(lastDay);
+  const dateOf = d => new Date(start.getTime() + (d - 1) * 864e5);
+  const fmtDay = d => d === 0 ? t('optional') : dateOf(d).toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' });
+  let week = Math.min(weeks, Math.max(1, weekOf(dayNow)));
+  const draw = () => {
+    const done = steps.filter(s => s.done).length, total = steps.length, p = pct(done, total);
+    // the one thing to do next: the earliest open step that is due, else the next upcoming one
+    const open = steps.filter(s => !s.done).sort((a, b) => a.day - b.day);
+    const next = open.find(s => s.day <= Math.max(dayNow, 0)) || open[0];
+    const late = open.filter(s => s.day > 0 && s.day < dayNow).length;
+    const status = dayNow < 1 ? (dayNow === 0 ? t('Tomorrow is your first day!') : t('Your first day is in {0} days', 1 - dayNow))
+      : dayNow > lastDay ? t('Plan finished – {0} days', lastDay) : t('Week {0} of {1} · day {2}', weekOf(dayNow), weeks, dayNow);
+    const cheer = p === 100 ? t('You have done everything. Fantastic!') : p >= 75 ? t('Almost there – keep it up!') : p >= 40 ? t('Great progress, you are well on your way.') : p > 0 ? t('Good start! One step at a time.') : t('Welcome! Start with the first step below.');
+    const byType = Object.keys(OB_TYPE).map(k => [k, steps.filter(s => s.type === k)]).filter(([, l]) => l.length);
+    const weekSteps = w => steps.filter(s => weekOf(s.day) === w);
+    const c = fw && fw.firstDay && fw.firstDay.contact;
+    page.innerHTML = `<div class="page narrow ob">
+      <div class="ob-hero">
+        <div class="grow"><p class="hero-greet">${esc(t('Hello {0}', (S.me.name || '').split(' ')[0]))}</p><h1>${esc(L(ob.name))}</h1>
+          <p class="ob-status">${esc(status)}</p><p class="ob-cheer">${esc(cheer)}</p>
+          <div class="ob-types">${byType.map(([k, l]) => `<span class="ob-chip"><span class="ob-ico ob-${k}">${navIcon(OB_TYPE[k][0])}</span>${t(OB_TYPE[k][1])} <b>${l.filter(s => s.done).length}/${l.length}</b></span>`).join('')}</div></div>
+        <div class="ob-ring" style="--p:${p}"><div><b>${p}%</b><span>${t('{0} of {1}', done, total)}</span></div></div>
+      </div>
+      ${p === 100 ? `<div class="card ob-finish"><span class="ob-medal">${OB_TICK}</span><div><b>${t('Onboarding complete')}</b><p class="muted small">${t('Your trainer or manager will confirm your competencies. Keep using the wiki and the assistant whenever you need something.')}</p></div></div>`
+        : next ? `<div class="card ob-next"><div class="card-head"><h2 class="hc-title">${t('Next step')}</h2>${late ? `<span class="pill warn">${t('{0} open from earlier days', late)}</span>` : ''}</div>
+          ${obStep(next, { note: next.day === 0 ? t('Before day 1') : next.day < dayNow ? t('since day {0}', next.day) : next.day === dayNow ? t('Today') : t('Day {0}', next.day) })}</div>` : ''}
+      <div class="ob-weeks" role="tablist">${Array.from({ length: weeks }, (_, i) => {
+        const w = i + 1, l = weekSteps(w), d = l.filter(s => s.done).length, cur = w === weekOf(dayNow) && dayNow >= 1;
+        return `<button type="button" role="tab" class="ob-wk ${w === week ? 'on' : ''} ${l.length && d === l.length ? 'full' : ''}" data-w="${w}" aria-selected="${w === week}">
+          <span class="ob-wk-t">${t('Week {0}', w)}${cur ? ' ·' : ''}${cur ? ` <em>${t('now')}</em>` : ''}</span><span class="ob-wk-bar"><i style="width:${pct(d, l.length)}%"></i></span><span class="ob-wk-n">${l.length && d === l.length ? OB_TICK : `${d}/${l.length}`}</span></button>`;
+      }).join('')}</div>
+      <div class="ob-days">${[...new Set(weekSteps(week).map(s => s.day))].sort((a, b) => a - b).map(day => {
+        const l = steps.filter(s => s.day === day), d = l.filter(s => s.done).length;
+        const when = day === 0 ? 'pre' : day < dayNow ? 'past' : day === dayNow ? 'now' : 'future';
+        return `<section class="card ob-day ${when} ${d === l.length ? 'full' : ''}">
+          <div class="ob-day-h"><div><b>${day === 0 ? t('Before day 1') : t('Day {0}', day)}</b> <span class="muted small">${esc(fmtDay(day))}</span>${when === 'now' ? ` <span class="pill accent">${t('Today')}</span>` : ''}</div>
+            <span class="ob-day-n ${d === l.length ? 'ok' : ''}">${d === l.length ? OB_TICK : ''}${d}/${l.length}</span></div>
+          <div class="ob-steps">${l.map(s => obStep(s)).join('')}</div></section>`;
+      }).join('') || `<p class="muted">${t('No steps this week.')}</p>`}</div>
+      ${c ? `<div class="card ob-help"><div class="fw-face">${c.photo ? `<img src="${esc(c.photo)}" alt="">` : esc(initials(c.name))}</div><div class="grow"><span class="muted small">${t('Questions? Your contact person')}</span><b>${esc(c.name)}</b></div>${c.phone || c.mobile ? `<a class="btn sm" href="${telHref(c.mobile || c.phone)}">${t('Call')}</a>` : ''}</div>`
+        : `<div class="card ob-help"><div class="grow"><b>${t('Questions?')}</b><span class="muted small">${t('Ask the assistant or your trainer – nobody expects you to know everything yet.')}</span></div><a class="btn sm" href="#/assistant">${t('Assistant')}</a></div>`}
+      <p class="muted small">${t('Reading, course and checklist steps tick themselves off automatically.')}</p></div>`;
+    $$('.ob-wk', page).forEach(b => b.onclick = () => { week = +b.dataset.w; draw(); $('.ob-weeks', page).scrollIntoView({ block: 'nearest' }); });
+    $$('[data-tick]', page).forEach(b => b.onclick = act(async e => { e.preventDefault(); e.stopPropagation(); await obTick(b.dataset.tick, steps); draw(); }));
+    $('.ob-wk.on', page)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  draw();
 });
 
 /* ---------------- WIKI ---------------- */

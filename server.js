@@ -983,9 +983,13 @@ app.post('/api/practice/:task', auth('practice.use'), (req, res) => {
 });
 app.post('/api/onboarding/:stepId', auth(), (req, res) => {
   const d = db();
+  // only "task" steps of the person's own plan are ticked by hand; the rest tick themselves
+  const p = pathForUser(req.user), step = p && p.steps.find(s => s.id === req.params.stepId);
+  if (!step) return bad(res, 'Step not found', 404);
+  if (step.type !== 'task') return bad(res, 'This step ticks itself off when it is done');
   const i = d.pathDone.findIndex(x => x.userId === req.user.id && x.stepId === req.params.stepId);
   if (i >= 0) d.pathDone.splice(i, 1); else d.pathDone.push({ userId: req.user.id, stepId: req.params.stepId, at: now() });
-  save(); res.json({ ok: true });
+  save(); res.json({ ok: true, done: i < 0 });
 });
 
 // ---------- guided tours (coachmarks) ----------
