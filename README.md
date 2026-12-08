@@ -228,6 +228,12 @@ A menu group **Starter kit** (*Starthilfe*) with help for people who have never 
 - **Trainers and managers** (people.view / dashboard.view) see **team trends**: average stars per week (8, 12 or 26 weeks), the standards the team misses most (good topics for the team briefing) and results by moment, per hotel and department. **Never names:** results from fewer than 3 people are hidden; with a works council agreement, fewer than its minimum group size.
 - Editors (content.edit / content.central) change the moments and standards, or add back missing starter moments. Past checks keep their stars when a standard changes.
 - Each person's checks are in their data export; the newest 300 per person are kept.
+### Daily 2 minutes (spaced repetition)
+- Three short questions a day, from what the hotel already has: the exam questions of the courses a person may see (single answer and true/false) and the Hotel ABC words ("What does … mean?" with three meanings to choose from).
+- The answer is marked on the server: the right option and the explanation are only sent after answering. Each question links to its course or word.
+- **Spaced repetition:** a right answer comes back after 2, 4, 8, 16, then 32 days; a wrong one comes back tomorrow, and questions that are due come first. "Learned" = right three times in a row.
+- **Streak** on Today: a card with 🔥 and the number of days in a row (Vienna time). Missing a day starts it again; the best streak is kept. After the daily three, up to 9 extra questions (they do not change the streak).
+- Each person's cards and streak are in their data export.
 
 ## Sign-in security: two-step sign-in and password reset
 

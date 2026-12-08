@@ -1133,6 +1133,7 @@ const survivalSheet = require('./lib/survival')(app, { db, save, now, auth, bad,
 require('./lib/asks')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere, extraNotes, sheet: survivalSheet });
 require('./lib/drills')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
 require('./lib/fivestar')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, homeOf, recordHere });
+require('./lib/quiz')(app, { db, save, id, now, auth, bad, can });
 require('./lib/compliance')(app, { db, save, id, now, auth, bad, str, can, langOf, userHere, publicUser });
 
 app.use('/api', (req, res) => bad(res, 'Unknown API route', 404));
