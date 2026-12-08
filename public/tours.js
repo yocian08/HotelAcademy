@@ -52,6 +52,8 @@ const Tours = (() => {
     const step = tour.steps[i];
     let el = null;
     try { el = step.selector ? document.querySelector(step.selector) : null; } catch { el = null; }
+    const grp = el && el.closest('details');
+    if (grp && !grp.open) grp.open = true;
     if (el) el.scrollIntoView({ block: 'center', behavior: 'instant' });
     const last = i === tour.steps.length - 1;
     card.innerHTML = `<h3>${esc(L(step.title))}</h3><p>${esc(L(step.body))}</p>

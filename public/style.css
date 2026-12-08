@@ -1258,3 +1258,23 @@ details.fw-card[open] summary { margin-bottom: 12px; }
 .modal-b { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .modal-f { flex-wrap: wrap; }
 @media (max-width: 640px) { .modal-back { padding: 12px; } .modal { max-height: calc(100dvh - 24px); } .modal-b { padding: 14px 18px; } .modal-f { padding: 12px 18px 14px; } }
+
+/* ---------- compact menu: fold-out groups ---------- */
+.side .nav-div { color: #8f8f8f; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; padding: 14px 18px 4px; margin-top: 8px; border-top: 1px solid rgba(255,255,255,.08); }
+.side .nav-grp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 9px; margin-right: 10px; padding: 7px 12px 7px 16px; border-radius: 0 22px 22px 0; color: #e6e6e6; font-size: 13px; font-weight: 600; user-select: none; }
+.side .nav-grp > summary::-webkit-details-marker { display: none; }
+.side .nav-grp > summary:hover { background: rgba(255,255,255,.07); }
+.side .nav-grp > summary .ico { display: inline-flex; width: 18px; justify-content: center; opacity: .85; }
+.side .nav-grp > summary .ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side .nav-grp > summary .grow { flex: 1; min-width: 0; }
+.side .nav-grp > summary .chev { width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); opacity: .6; transition: transform .15s; }
+.side .nav-grp[open] > summary .chev { transform: rotate(45deg); }
+.side .nav-grp[open] > summary { color: var(--accent); }
+.side .nav-grp:has(a.on):not([open]) > summary { color: var(--accent); }
+.side .nav-grp > .nav { padding-bottom: 4px; }
+.side .nav-grp > .nav a { padding-left: 43px; font-size: 12.5px; }
+.side .nav-grp > .nav a .ico { display: none; }
+/* group headers line up with the pinned menu items */
+.side .nav-grp > summary { padding: 8px 12px 8px 18px; gap: 11px; font-size: 14px; }
+.side .nav-grp > summary .ico svg { width: 18px; height: 18px; }
+.side .nav-grp > .nav a { padding-left: 47px; font-size: 13.5px; }

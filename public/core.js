@@ -476,9 +476,9 @@ const NAV = [
   { id: 'today', label: 'Today', mod: null, sec: '' },
   { id: 'assistant', label: 'Assistant', mod: 'wiki', perm: ['wiki.view'], sec: '' },
   { id: 'home', label: 'Home', mod: null, sec: '' },
-  { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: '' },
-  { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: '' },
-  { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: '' },
+  { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: 'My area' },
+  { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: 'My area' },
+  { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: 'My area' },
   { id: 'wiki', label: 'Wiki', mod: 'wiki', perm: ['wiki.view'], sec: 'Learn' },
   { id: 'learning', label: 'Training', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
   { id: 'micro', label: 'Quick lessons', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
@@ -512,11 +512,22 @@ const NAV_ADMIN = [
   { id: 'security', label: 'Sign-in security', perm: ['settings.manage'], sec: 'Setup' },
   { id: 'settings', label: 'Settings', perm: ['settings.manage'], sec: 'Setup' },
 ];
-/** Render nav items grouped by their sec label. */
-function navSections(items, item, sub = false) {
+/** Icons for the menu groups. */
+const NAV_GROUP_ICON = { 'My area': 'onboarding', Learn: 'learning', Shift: 'history', Insights: 'guest-insights', Team: 'people', Setup: 'settings' };
+/** Compact menu: pinned items without a section, every other section is a fold-out group (one open at a time). */
+function navGroups(items, item) {
   const secs = [...new Set(items.map(n => n.sec || ''))];
-  return secs.map(sec => { const its = items.filter(n => (n.sec || '') === sec); return its.length
-    ? `${sec ? `<div class="${sub ? 'nav-sub' : 'nav-label'}">${esc(t(sec))}</div>` : ''}<nav class="nav">${its.map(item).join('')}</nav>` : ''; }).join('');
+  return secs.map(sec => {
+    const its = items.filter(n => (n.sec || '') === sec);
+    if (!its.length) return '';
+    if (!sec || its.length === 1) return `<nav class="nav">${its.map(item).join('')}</nav>`;
+    return `<details class="nav-grp" data-grp="${esc(sec)}"><summary><span class="ico">${navIcon(NAV_GROUP_ICON[sec] || 'home')}</span><span class="grow">${esc(t(sec))}</span><span class="chev" aria-hidden="true"></span></summary><nav class="nav">${its.map(item).join('')}</nav></details>`;
+  }).join('');
+}
+/** Open the group that holds the current page, close the others. */
+function navOpenCurrent(name) {
+  const cur = $(`.side [data-nav="${name}"]`)?.closest('.nav-grp');
+  $$('.side .nav-grp').forEach(d => { d.open = d === cur; });
 }
 const navAllowed = n => !n.perm || can(...n.perm);
 /** Simple line icons for the menu (no emojis). */
@@ -576,8 +587,8 @@ function renderShell() {
     <aside class="side" id="side" aria-label="Menu">
       <button type="button" class="side-close" id="side-close" aria-label="${esc(t('Close menu'))}">✕</button>
       <a class="brand side-brand ${isImgLogo(s.logo) ? 'has-img' : ''}" href="#/home">${logoHtml(s)}${isImgLogo(s.logo) ? '' : `<div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div>`}</a>
-      ${navSections(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && (!n.newHire || S.me.newHire) && navAllowed(n)), item)}
-      ${(adm => adm.length ? `<details class="nav-manage" id="nav-manage" ${localStorage.getItem('hh-manage') === '0' && !adm.some(n => n.id === currentRoute()[0]) ? '' : 'open'}><summary class="nav-label">${t('Manage')}</summary>${navSections(adm, item, true)}</details>` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
+      ${navGroups(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && (!n.newHire || S.me.newHire) && navAllowed(n)), item)}
+      ${(adm => adm.length ? `<div class="nav-div">${t('Manage')}</div>${navGroups(adm, item)}` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
     </aside>
     <div class="main">${IS_DEMO ? `<div class="demo-bar" data-notr>${t('Demo – test environment. All entries are deleted automatically.')} <a href="javascript:void 0" id="demo-exit">${t('End demo')}</a></div>` : ''}
       <header class="topbar">
@@ -600,7 +611,9 @@ function renderShell() {
   let sx = null;
   $('#side').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   $('#side').addEventListener('touchend', e => { if (sx != null && e.changedTouches[0].clientX - sx < -60) setSide(false); sx = null; }, { passive: true });
-  $('#nav-manage') && ($('#nav-manage').ontoggle = e => localStorage.setItem('hh-manage', e.target.open ? '1' : '0'));
+  // one group open at a time
+  $$('.side .nav-grp').forEach(d => d.addEventListener('toggle', () => { if (d.open) $$('.side .nav-grp').forEach(o => { if (o !== d) o.open = false; }); }));
+  navOpenCurrent(currentRoute()[0]);
   $('#help-btn') && ($('#help-btn').onclick = () => Tours.startForRoute(currentRoute()[0], true));
   $('#acct-btn').onclick = accountMenu;
   $('#bell-btn').onclick = e => { e.stopPropagation(); toggleBell(); };
@@ -648,6 +661,7 @@ async function router() {
   const parts = currentRoute();
   const name = parts[0];
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  navOpenCurrent(name);
   setSide(false);
   const page = $('#page');
   const my = ++routeToken;

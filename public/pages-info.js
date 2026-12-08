@@ -79,8 +79,8 @@ function takeoverModal(s) {
       <div id="to-pad"></div></div>`, { wide: true, actions: [
     { label: t('Later'), onClick: () => { sessionStorage.setItem('hh-takeover-later', '1'); } },
     { label: '✓ ' + t('Confirm & sign'), primary: true, onClick: async b => {
-      if (!$('#to-ok', b).checked) throw new Error(t('Tick that you have read and checked everything'));
-      if (pad.isEmpty()) throw new Error(t('Please sign'));
+      if (!$('#to-ok', b).checked) { $('#to-ok', b).scrollIntoView({ block: 'center', behavior: 'smooth' }); throw new Error(t('Tick that you have read and checked everything')); }
+      if (pad.isEmpty()) { $('#to-pad', b).scrollIntoView({ block: 'center', behavior: 'smooth' }); throw new Error(t('Please sign')); }
       await POST('/api/takeover/' + s.id, { confirmed: true, signedName: $('#to-name', b).value, note: $('#to-note', b).value, signature: pad.toDataURL() });
       toast(t('Shift taken over'));
     } }] });
