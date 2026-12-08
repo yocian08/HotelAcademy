@@ -1019,3 +1019,5 @@ Object.assign(DE, {
 "Lesson": "Lektion",
 "Nobody is entered as on duty right now.": "Gerade ist niemand als diensthabend eingetragen."
 });
+
+Object.assign(DE, { 'My area': 'Mein Bereich' });

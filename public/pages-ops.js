@@ -116,7 +116,7 @@ async function checklistRun(page, cid) {
       <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Signature</span><div id="sg-pad"></div></div>
       <p class="muted small" style="margin:0">By signing you confirm the checklist above is accurate. A PDF record will be saved with your name, the date and time.</p></div>`,
     { actions: [{ label: 'Cancel' }, { label: 'Sign & save PDF', primary: true, onClick: async b => {
-      if (pad.isEmpty()) throw new Error('Please sign in the box');
+      if (pad.isEmpty()) { $('#sg-pad', b).scrollIntoView({ block: 'center', behavior: 'smooth' }); throw new Error('Please sign in the box'); }
       const r = await POST('/api/submissions', { checklistId: cid, mode: st.mode, items: st.items, notes: st.notes, date: st.date, shift: st.shift, signedName: $('#sg-name', b).value, signature: pad.toDataURL(), scan: st.scan || undefined });
       return r;
     } }] });

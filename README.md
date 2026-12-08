@@ -87,7 +87,7 @@ Every training lesson now contains the full text of the wiki pages it used to po
 - The mapping of lessons to wiki pages, diagrams and photos is in `lib/templates/jufa-lesson-extras.js`.
 
 ## Tidy structure: menu sections and wiki areas
-- **Menu** in sections: your own items first (Home, My onboarding, Daily tasks, My progress), then **Learn** (Wiki, Training, Practice screen, Live Shiji) and **Shift & exchange** (Checklists, Shift history, Forum). **Manage** is folded into *Insights*, *Team* and *Setup* and can be collapsed; it stays open while you are on a manage page.
+- **Menu**: compact. **Today**, **Assistant** and **Home** are always visible (plus *My first week* for new starters). Everything else sits in fold-out groups: **My area** (My onboarding, Daily tasks, My progress), **Learn** (Wiki, Training, Quick lessons, Videos, Practice screen, Live Shiji) and **Shift** (Daily information, Contact book, Guest feedback, Events, Checklists, Handover, Shift history, Threads). Managers also get **Insights**, **Team** and **Setup** under *Manage*. Only one group is open at a time, and the group of the page you are on opens by itself. People only see the items their group may use.
 - **Wiki areas:** the wiki start page shows open required reading, one tile per area with its categories, and recently updated pages. The sidebar groups categories under collapsible areas. Set the areas up in **Settings → Wiki areas**; categories without an area appear under "More", and empty areas are hidden from staff. The JUFA template comes with 5 areas: getting started, Shiji/Daylight guides, SOPs by department, Academy/law/management, and trainers.
 
 ## VCC (Expedia & Booking.com via EVO Payments)
