@@ -193,6 +193,13 @@ A menu group **Starter kit** (*Starthilfe*) with help for people who have never 
 - Trainers (people.view) see per story who has tried it, each person's best score (lowest first) and which answers people pick at each step, to see what to coach.
 - Editors write their own stories: steps, 2–5 choices each, rated and with feedback, and each choice leads to another step or ends the story. Stories that loop, have no best answer or point to a missing step are refused.
 
+### Guided Shiji practice
+- **Practice screen, now step by step:** with "Guide me step by step" on, each task shows its steps. They tick themselves as you go. "Show me where" points at the button you need. A mistake is explained right away.
+- Each finished task shows stars: 3 with no mistakes and no hints, 2 with up to two, otherwise 1. Next goal: switch the guidance off and do it alone. Cards show your best stars and "Can do it alone".
+- **Exercises for the real Shiji test system:** 6 starter exercises (find a reservation, walk-in, note/trace, post a charge, room status, split a folio). One step at a time, with "what you should see", an "I'm stuck" hint and a link to the test system (Settings → Shiji address). At the end there is one check question. The server marks it and never sends the right answer before you answer.
+- Trainers (people.view): "Team overview" shows best stars per person for every task and exercise, fewest done first.
+- Editors (content.edit) adjust the exercises to the hotel's Shiji set-up: steps, hints, the check question and the right answer. Missing starter exercises can be put back.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.
