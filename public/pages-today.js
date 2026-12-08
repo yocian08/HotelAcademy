@@ -17,7 +17,10 @@ route('today', async (page, sub) => {
   // new starters (first 2 weeks): the first-shift cheat sheet, until they say they have read it
   let sv = null;
   let ak = null;
+  // daily 2 minutes: streak and today's three questions
+  const qzP = GET('/api/quiz/summary').catch(() => null);
   if (S.me.newHire) [sv, ak] = await Promise.all([GET('/api/survival').catch(() => null), GET('/api/asks').catch(() => null)]);
+  const qz = await qzP;
   await load();
   let firstVisit = !myTeam() && !S.me.department && r.teams.length > 1, picking = firstVisit;
   const dayName = new Date().toLocaleDateString(LANG() === 'de' ? 'de-AT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -48,6 +51,9 @@ route('today', async (page, sub) => {
         ${picking ? `<div class="bubbles">${r.teams.map(x => `<button class="bubble ${x === team && !firstVisit ? 'on' : ''}" data-team="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
           : `<div class="bubbles"><span class="bubble on">${esc(team)}</span><button class="btn ghost sm" id="td-switch">${t('Switch team')}</button></div>`}</div>
 
+      ${qz?.available ? `<a class="today-qz ${qz.doneToday ? 'done' : ''}" href="#/quiz">${qzFlame(qz.streak)}
+        <span class="grow"><b>${t('Daily 2 minutes')}</b><span class="muted small">${qz.doneToday ? t('Done for today – see you tomorrow!') : qz.answered ? t('{0} of {1} answered – keep going', qz.answered, qz.of) : qz.streak ? t('3 questions · keep your streak of {0} days', qz.streak) : t('3 questions · about 2 minutes')}</span></span>
+        <span class="today-qz-go">${qz.doneToday ? '✓' : t('Start') + ' →'}</span></a>` : ''}
       ${sv ? `<a class="today-sv ${sv.read ? 'read' : ''}" href="#/survival"><span class="today-sv-ico">${navIcon('survival')}</span>
         <span class="grow"><span class="obx-kicker">${t('Your first weeks')}</span><b>${t('First shift: what to do when you are unsure')}</b>
         ${sv.read ? '' : `<span class="today-sv-rules">${sv.rules.slice(0, 3).map(x => `<span>• ${esc(L(x.title))}</span>`).join('')}</span>`}</span><span class="today-sv-go">${sv.read ? t('Open') : t('Read it')} →</span></a>` : ''}

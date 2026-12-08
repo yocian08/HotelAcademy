@@ -769,3 +769,52 @@ async function fsEdit(page) {
   };
   draw();
 }
+/* ---------------- daily 2 minutes (spaced repetition) ---------------- */
+const qzFlame = (n, big) => `<span class="qz-flame${big ? ' big' : ''}${n ? '' : ' off'}" aria-label="${esc(t('{0} days in a row', n))}"><span aria-hidden="true">🔥</span><b>${n}</b></span>`;
+const qzText = v => nl2br(L(v));
+
+route('quiz', async page => {
+  let d = await GET('/api/quiz');
+  let feedback = null; // feedback = answer of the question just answered
+  const next = () => d.items.findIndex(x => x.pick === undefined);
+  const draw = () => {
+    if (!d.main) {
+      page.innerHTML = `<div class="page qz">${emptyState(t('No questions yet'), t('The daily questions come from the courses and the Hotel ABC. Once there are some, they show up here.'))}</div>`;
+      return;
+    }
+    const n = feedback ? feedback.n : next(), x = n >= 0 ? d.items[n] : null;
+    const main = d.items.slice(0, d.main), right = d.items.filter(i => i.ok).length, answered = d.items.filter(i => i.pick !== undefined).length;
+    const dots = `<div class="qz-dots" aria-label="${esc(t('{0} of {1} answered', main.filter(i => i.pick !== undefined).length, d.main))}">${main.map((i, k) => `<i class="${i.pick === undefined ? (k === n ? 'cur' : '') : i.ok ? 'ok' : 'bad'}"></i>`).join('')}${d.items.length > d.main ? `<span class="muted small">+${d.items.length - d.main}</span>` : ''}</div>`;
+    const head = `<div class="qz-head"><div><p class="obx-kicker">${t('Daily 2 minutes')}</p><h1>${x ? (x.extra ? t('Extra question') : t('Question {0} of {1}', n + 1, d.main)) : t('Done for today!')}</h1></div>${qzFlame(d.streak, true)}</div>${dots}`;
+    if (x) {
+      const done = x.pick !== undefined;
+      page.innerHTML = `<div class="page qz">${head}
+        <div class="card qz-card"><span class="pill">${x.kind === 'word' ? '📖 ' + t('Hotel ABC') : '🎓 ' + esc(L(x.source.title))}</span>
+          <h2 class="qz-q">${qzText(x.text)}</h2>
+          <div class="qz-opts" role="group">${x.options.map((o, i) => `<button class="qz-opt ${done ? (i === x.correct ? 'right' : i === x.pick ? 'wrong' : 'dim') : ''}" data-i="${i}" ${done ? 'disabled' : ''}>
+            <span class="qz-letter" aria-hidden="true">${'ABCDEF'[i]}</span><span class="grow">${esc(L(o))}</span>${done && i === x.correct ? '<span aria-hidden="true">✓</span>' : done && i === x.pick ? '<span aria-hidden="true">✕</span>' : ''}</button>`).join('')}</div>
+          ${done ? `<div class="qz-fb ${x.ok ? 'ok' : 'bad'}" role="status"><b>${x.ok ? t('Right!') : t('Not quite – the right answer is marked green.')}</b>
+            ${L(x.explain) ? `<p>${qzText(x.explain)}</p>` : ''}<p class="small"><a href="${esc(x.source.link)}">${x.kind === 'word' ? t('Open in the Hotel ABC') : t('Open the course')} →</a></p>
+            <p class="muted small">${x.ok ? t('This question comes back in a few days, to make it stick.') : t('This question comes back tomorrow.')}</p></div>
+            <div class="row qz-go"><button class="btn primary" id="qz-next">${next() >= 0 ? t('Next question') : t('Finish')} →</button></div>` : ''}
+        </div></div>`;
+      $$('.qz-opt:not([disabled])', page).forEach(b => b.onclick = act(async () => {
+        const r = await POST('/api/quiz/answer', { n, pick: +b.dataset.i });
+        d = r; feedback = { n, finished: r.finished }; draw();
+      }));
+      $('#qz-next') && ($('#qz-next').onclick = () => { if (feedback?.finished && d.streak > 1 && d.streak === d.best) obConfetti(); feedback = null; draw(); scrollTo(0, 0); });
+      return;
+    }
+    page.innerHTML = `<div class="page qz">${head}
+      <div class="card qz-done"><div class="qz-done-flame">${qzFlame(d.streak, true)}</div>
+        <h2>${d.streak > 1 ? t('{0} days in a row – keep it up!', d.streak) : t('Day 1 – come back tomorrow to start a streak.')}</h2>
+        <p class="muted">${t('{0} of {1} right today.', right, answered)} ${d.best > d.streak ? t('Your best streak: {0} days.', d.best) : ''}</p>
+        <div class="qz-stats"><div><b>${d.seen}</b><span class="muted small">${t('questions seen')}</span></div><div><b>${d.learned}</b><span class="muted small">${t('learned (right 3 times in a row)')}</span></div></div>
+        <div class="row qz-go">${d.mayMore ? `<button class="btn" id="qz-more">+ ${t('3 more questions')}</button>` : ''}<a class="btn primary" href="#/today">${t('Back to Today')}</a></div></div>
+      <h2 class="obx-h">${t('Today\'s questions')}</h2>
+      <div class="list card">${d.items.map(i => `<div class="li"><span class="qz-mark ${i.ok ? 'ok' : 'bad'}" aria-label="${esc(i.ok ? t('Right') : t('Wrong'))}">${i.ok ? '✓' : '✕'}</span><div class="grow"><b>${esc(L(i.text))}</b><div class="muted small">${esc(L(i.options[i.correct]))}</div></div></div>`).join('')}</div>
+    </div>`;
+    $('#qz-more') && ($('#qz-more').onclick = act(async () => { d = await POST('/api/quiz/more', {}); draw(); scrollTo(0, 0); }));
+  };
+  draw();
+});
