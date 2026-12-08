@@ -179,6 +179,12 @@ A menu group **Starter kit** (*Starthilfe*) with help for people who have never 
 - The wiki search shows a matching word-list entry above the results.
 - Editors (content.edit) add, change and delete words. *Add starter words* puts back starter words that were deleted, without touching edited ones. Kept words are part of *My data → Export*.
 
+### What do I say? (phrase cards)
+- 18 situations that worry beginners, in 5 topics: welcome and check-in, telephone, when it gets difficult (complaint, overbooking, room not ready, not knowing the answer, saying no, a guest feeling unwell), money and bills, selling and goodbye.
+- Each card shows when it happens, what to say **in German and English side by side**, what *not* to say, and a tip. Placeholders like [time] are for your hotel's details. 🔊 reads a sentence aloud with the browser's own voice (free, works offline on most phones).
+- **Practise now:** 8 cards in a row. You see the situation, think or say your answer out loud, then show the wording and choose *I can say this* or *Practise again later*. Cards you can't say yet come first. Progress shows as "x of 18 practised".
+- Editors add, change and delete situations; *Add starter cards* puts back deleted ones.
+
 ## Sign-in security: two-step sign-in and password reset
 
 - **Two-step sign-in (2FA):** after the password, a 6-digit code from an authenticator app (Google/Microsoft Authenticator, Authy, 1Password …). Turn it on under ⋯ → *Your account*: scan the QR code, type the code, save the **10 backup codes** (copy, download or print). Each backup code works once.

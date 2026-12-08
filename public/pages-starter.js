@@ -195,3 +195,143 @@ function glossSearchHtml(q) {
   const hits = glossFind(q, GLOSS.terms).filter(g => [L(g.term), ...g.aliases].some(f => glossKey(f).includes(glossKey(q.trim())))).slice(0, 2);
   return hits.length ? `<div class="gl-hits"><span class="obx-kicker">${t('Hotel ABC')}</span>${hits.map(g => `<a class="gl-hit" href="#/glossary?w=${g.id}"><b>${esc(L(g.term))}</b><span>${esc(L(g.meaning))}</span></a>`).join('')}</div>` : '';
 }
+
+/* ================= "What do I say?" – phrase cards ================= */
+const PH_ICON = { welcome: 'first-day', phone: 'phone', problem: 'info', money: 'checklists', goodbye: 'handover' };
+const canSpeak = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+/** Read a sentence aloud with the browser's own voice (placeholders in [brackets] are skipped). */
+function phSpeak(text, lang) {
+  if (!canSpeak()) return;
+  const u = new SpeechSynthesisUtterance(String(text).replace(/\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, ' … '));
+  u.lang = lang === 'de' ? 'de-AT' : 'en-GB'; u.rate = 0.95;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+const phLine = (l, i) => `<div class="ph-line">
+  ${['de', 'en'].map(lg => l[lg] ? `<div class="ph-say" lang="${lg}"><span class="ph-lang">${lg === 'de' ? 'DE' : 'EN'}</span><span class="grow">${esc(l[lg])}</span>${canSpeak() ? `<button type="button" class="ph-spk" data-say="${i}" data-lang="${lg}" title="${esc(t('Listen'))}" aria-label="${esc(t('Listen'))}">🔊</button>` : ''}</div>` : '').join('')}</div>`;
+function phBody(p) {
+  return `<div class="ph-body">
+    <h4 class="ph-h ok">${t('Say it like this')}</h4>${p.say.map(phLine).join('')}
+    ${p.avoid.length ? `<h4 class="ph-h no">${t('Better not')}</h4><ul class="ph-avoid">${p.avoid.map(l => `<li>${esc(L(l))}</li>`).join('')}</ul>` : ''}
+    ${L(p.tip) ? `<p class="ph-tip">💡 ${esc(L(p.tip))}</p>` : ''}</div>`;
+}
+const phWireSpeak = (root, cards) => $$('[data-say]', root).forEach(b => b.onclick = e => {
+  e.stopPropagation();
+  const card = cards.find(c => c.id === b.closest('[data-id]').dataset.id);
+  phSpeak(card.say[+b.dataset.say][b.dataset.lang], b.dataset.lang);
+});
+
+route('phrases', async (page, sub) => {
+  const data = await GET('/api/phrases');
+  if (sub === 'practice') return phPractice(page, data);
+  const mayEdit = can('content.edit', 'content.central');
+  let q = '', cat = '';
+  const done = () => data.cards.filter(c => c.practised).length;
+  page.innerHTML = `<div class="page kb ph">
+    <section class="kb-hero">
+      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-txt">
+        <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · {0} situations', data.cards.length)}</p>
+          ${mayEdit ? `<span class="row" style="gap:6px"><button class="btn sm" id="ph-starter">${t('Add starter cards')}</button><button class="btn sm primary" id="ph-new">+ ${t('New situation')}</button></span>` : ''}</div>
+        <h1>${t('What do I say?')}</h1>
+        <p>${t('The right words for the moments that feel difficult at first – in German and English. Tap 🔊 to hear a sentence.')}</p>
+        <div class="ph-cta"><a class="btn primary lg" href="#/phrases/practice">${t('Practise now')} →</a>
+          <div class="lx-prog ph-prog"><div class="obx-bar"><i style="width:${pct(done(), data.cards.length)}%"></i></div><span id="ph-n">${t('{0} of {1} practised', done(), data.cards.length)}</span></div></div>
+        <label class="kb-search">${OBX_I.search}<input type="search" id="ph-q" placeholder="${esc(t('Search, e.g. complaint, phone, card …'))}" autocomplete="off"></label>
+        <div class="kb-chips" id="ph-cats"></div>
+      </div>
+    </section>
+    <div id="ph-list"></div></div>`;
+  const draw = () => {
+    $('#ph-cats').innerHTML = [['', t('All')], ...data.cats.map(c => [c.key, L(c.label)])].map(([k, l]) => `<button type="button" data-c="${k}" class="${cat === k ? 'on' : ''}">${esc(l)}</button>`).join('');
+    $$('#ph-cats [data-c]').forEach(b => b.onclick = () => { cat = b.dataset.c; draw(); });
+    const n = glossKey(q.trim());
+    const hit = c => !n || glossKey([L(c.title), L(c.when), L(c.tip), ...c.say.flatMap(l => [l.de, l.en])].join(' ')).includes(n);
+    const groups = data.cats.filter(c => !cat || c.key === cat).map(c => [c, data.cards.filter(x => x.category === c.key && hit(x))]).filter(g => g[1].length);
+    $('#ph-list').innerHTML = groups.length ? groups.map(([c, cards]) => `<section class="ph-sec"><h2 class="obx-h">${esc(L(c.label))}</h2>
+      ${cards.map(p => `<details class="ph-card" data-id="${p.id}" ${n ? 'open' : ''}>
+        <summary><span class="kb-ico">${navIcon(PH_ICON[p.category] || 'phrases')}</span>
+          <span class="grow"><b>${esc(L(p.title))}</b><span class="muted small">${esc(L(p.when))}</span></span>
+          ${p.practised ? `<span class="pill ok">✓ ${t('Practised')}</span>` : ''}<span class="chev" aria-hidden="true"></span></summary>
+        ${phBody(p)}
+        <div class="ph-foot"><button type="button" class="btn sm ${p.practised ? '' : 'primary'}" data-done="${p.id}">${p.practised ? '✓ ' + t('I can say this') : t('I can say this')}</button>
+          <span class="grow"></span>${mayEdit ? `<button type="button" class="btn ghost sm" data-edit="${p.id}">${t('Edit')}</button>` : ''}</div>
+      </details>`).join('')}</section>`).join('')
+      : emptyState(t('No situation matches'), t('Try another word – or ask the assistant.'));
+    phWireSpeak($('#ph-list'), data.cards);
+    $$('#ph-list [data-done]').forEach(b => b.onclick = act(async () => {
+      const p = data.cards.find(x => x.id === b.dataset.done);
+      await POST(`/api/phrases/${p.id}/practised`, { on: !p.practised });
+      p.practised = !p.practised;
+      const open = $$('#ph-list details[open]').map(d => d.dataset.id);
+      draw(); open.forEach(id => { const d = $(`#ph-list details[data-id="${id}"]`); if (d) d.open = true; });
+      $('#ph-n').textContent = t('{0} of {1} practised', done(), data.cards.length);
+      $('.ph-prog i').style.width = pct(done(), data.cards.length) + '%';
+      if (p.practised && done() === data.cards.length) { obConfetti(); toast(t('All situations practised – great!')); }
+    }));
+    $$('#ph-list [data-edit]').forEach(b => b.onclick = () => phForm(data.cards.find(x => x.id === b.dataset.edit), data.cats, () => router()));
+  };
+  let tm; $('#ph-q').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { q = e.target.value; draw(); }, 150); };
+  if (mayEdit) {
+    $('#ph-new').onclick = () => phForm(null, data.cats, () => router());
+    $('#ph-starter').onclick = act(async () => { const r = await POST('/api/phrases/starter'); toast(r.added ? t('{0} starter cards added', r.added) : t('All starter cards are already there')); if (r.added) router(); });
+  }
+  draw();
+});
+
+/** Practice: see the situation, think (or say it out loud), then show the wording. */
+function phPractice(page, data) {
+  const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const deck = [...shuffle(data.cards.filter(c => !c.practised)), ...shuffle(data.cards.filter(c => c.practised))].slice(0, 8);
+  let i = 0, known = 0;
+  const show = () => {
+    if (i >= deck.length) {
+      if (known) obConfetti();
+      page.innerHTML = `<div class="page ph-pr"><div class="ph-pr-card ph-pr-end"><span class="lx-end-ico">${OB_TICK}</span>
+        <h1>${t('Well done!')}</h1><p>${t('You went through {0} situations – {1} you can already say.', deck.length, known)}</p>
+        <div class="row" style="justify-content:center"><a class="btn" href="#/phrases">${t('All situations')}</a><button class="btn primary" id="ph-again">${t('Practise again')}</button></div></div></div>`;
+      $('#ph-again').onclick = () => router();
+      return;
+    }
+    const p = deck[i];
+    page.innerHTML = `<div class="page ph-pr">
+      <div class="row between ph-pr-top"><a class="muted small" href="#/phrases">← ${t('What do I say?')}</a><span class="muted small">${i + 1} / ${deck.length}</span></div>
+      <div class="obx-bar ph-pr-bar"><i style="width:${pct(i, deck.length)}%"></i></div>
+      <div class="ph-pr-card" data-id="${p.id}">
+        <span class="obx-kicker">${esc(L(data.cats.find(c => c.key === p.category)?.label))}</span>
+        <h1>${esc(L(p.title))}</h1><p class="muted">${esc(L(p.when))}</p>
+        <div id="ph-hide" class="ph-think"><p>${t('What would you say? Think for a moment – or say it out loud.')}</p><button class="btn primary lg" id="ph-show">${t('Show the wording')}</button></div>
+        <div id="ph-ans" hidden>${phBody(p)}
+          <div class="ph-pr-act"><button class="btn lg" id="ph-later">↻ ${t('Practise again later')}</button><button class="btn primary lg" id="ph-know">${OB_TICK}<span>${t('I can say this')}</span></button></div></div>
+      </div></div>`;
+    $('#ph-show').onclick = () => { $('#ph-hide').hidden = true; $('#ph-ans').hidden = false; };
+    phWireSpeak(page, deck);
+    $('#ph-later').onclick = () => { i++; show(); };
+    $('#ph-know').onclick = act(async () => { if (!p.practised) await POST(`/api/phrases/${p.id}/practised`, { on: true }); p.practised = true; known++; i++; show(); });
+  };
+  show();
+}
+
+function phForm(p, cats, done) {
+  const x = p || { title: '', when: '', tip: '', category: cats[0].key, say: [{ de: '', en: '' }], avoid: [] };
+  const rows = (arr, kind) => arr.map((l, i) => `<div class="ph-ed-row" data-k="${kind}"><textarea rows="2" data-l="de" placeholder="Deutsch">${esc(l.de || '')}</textarea><textarea rows="2" data-l="en" placeholder="English">${esc(l.en || '')}</textarea><button type="button" class="btn ghost sm" data-rm title="${esc(t('Remove'))}">✕</button></div>`).join('');
+  modal(p ? t('Edit situation') : t('New situation'), `<div class="stack">
+    <div class="form-grid"><label class="f"><span>${t('Situation')}</span><input type="text" id="pf-title" value="${esc(Lonly(x.title))}" placeholder="${esc(t('e.g. A guest asks for a late check-out'))}"></label>
+      <label class="f"><span>${t('Topic')}</span><select id="pf-cat">${cats.map(c => `<option value="${c.key}" ${c.key === x.category ? 'selected' : ''}>${esc(L(c.label))}</option>`).join('')}</select></label></div>
+    <label class="f"><span>${t('When does it happen?')}</span><input type="text" id="pf-when" value="${esc(Lonly(x.when))}"></label>
+    <div class="f"><span>${t('Say it like this (German and English)')}</span><div id="pf-say">${rows(x.say, 'say')}</div><button type="button" class="btn sm" data-add="say">+ ${t('Sentence')}</button></div>
+    <div class="f"><span>${t('Better not')}</span><div id="pf-avoid">${rows(x.avoid, 'avoid')}</div><button type="button" class="btn sm" data-add="avoid">+ ${t('Sentence')}</button></div>
+    <label class="f"><span>${t('Tip')}</span><textarea id="pf-tip" rows="2">${esc(Lonly(x.tip))}</textarea></label>
+  </div>`, { wide: true, actions: [
+    ...(p ? [{ label: t('Delete'), danger: true, onClick: async () => { if (!(await confirmBox(t('Delete this situation?'), t('“{0}” will be removed for everyone.', L(p.title))))) return false; await DEL('/api/phrases/' + p.id); toast(t('Deleted')); done(); } }] : []),
+    { label: 'Cancel' },
+    { label: t('Save'), primary: true, onClick: async b => {
+      const read = k => $$(`#pf-${k} .ph-ed-row`, b).map(r => ({ de: $('[data-l=de]', r).value.trim(), en: $('[data-l=en]', r).value.trim() }));
+      const body = { title: setL(x.title, $('#pf-title', b).value.trim()), when: setL(x.when, $('#pf-when', b).value.trim()), tip: setL(x.tip, $('#pf-tip', b).value.trim()), category: $('#pf-cat', b).value, say: read('say'), avoid: read('avoid') };
+      p ? await PUT('/api/phrases/' + p.id, body) : await POST('/api/phrases', body);
+      toast(t('Saved')); done();
+    } }] });
+  const b = modal.last;
+  const wireRm = () => $$('[data-rm]', b).forEach(x => x.onclick = () => x.closest('.ph-ed-row').remove());
+  $$('[data-add]', b).forEach(btn => btn.onclick = () => { $('#pf-' + btn.dataset.add, b).insertAdjacentHTML('beforeend', rows([{ de: '', en: '' }], btn.dataset.add)); wireRm(); });
+  wireRm();
+}
