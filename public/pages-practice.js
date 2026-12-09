@@ -5,12 +5,12 @@
 const PRACTICE = [
   { id: 't1', title: { de: 'Anna Berger einchecken', en: 'Check in Anna Berger' }, tab: 'arr',
     brief: { de: 'Anna Berger reist heute an. Checke sie ein und erstelle die Schlüsselkarte.', en: 'Anna Berger arrives today. Check her in and create her key card.' },
-    hint: { de: 'Reiter Anreisen, Anna wählen, Einchecken, dann Schlüsselkarte erstellen.', en: 'Arrivals tab, select Anna, Check in, then Create key card.' },
+    hint: { de: 'Reiter Anreisen, Anna wählen, Einchecken, dann Schlüssel erstellen.', en: 'Arrivals tab, select Anna, Check in, then Make key.' },
     steps: [
       { t: { de: 'Öffne den Reiter „Anreisen“.', en: 'Open the "Arrivals" tab.' }, ok: s => s.tab === 'arr', at: '[data-tab="arr"]' },
       { t: { de: 'Tippe auf Anna Berger.', en: 'Tap Anna Berger.' }, ok: s => s.sel === 0, at: '[data-i="0"]' },
-      { t: { de: 'Prüfe: Zimmer sauber? Dann „Einchecken“.', en: 'Check: room clean? Then "Check in".' }, ok: s => s.panel === 'key', at: '[data-a="ci"]' },
-      { t: { de: 'Erstelle die Schlüsselkarte.', en: 'Create the key card.' }, ok: s => !!s.g[0].key, at: '[data-a="key"]' },
+      { t: { de: 'Prüfe: Zimmer „Sauber“ oder „Inspiziert“? Dann „Einchecken“.', en: 'Check: room "Sauber" (clean) or "Inspiziert" (inspected)? Then "Check in".' }, ok: s => s.panel === 'key', at: '[data-a="ci"]' },
+      { t: { de: 'Tippe auf „Schlüssel erstellen“.', en: 'Tap "Make key".' }, ok: s => !!s.g[0].key, at: '[data-a="key"]' },
     ],
     ok: s => s.g[0].st === 'in' && s.g[0].key },
   { id: 't2', title: { de: 'Ein Zimmer, das nicht fertig ist', en: 'Handle a room that is not ready' }, tab: 'arr',
@@ -24,26 +24,26 @@ const PRACTICE = [
     ok: s => s.g[1].q && s.g[1].st === 'arr' },
   { id: 't3', title: { de: 'Lena Weber in Zimmer 307 umziehen', en: 'Move Lena Weber to room 307' }, tab: 'in',
     brief: { de: 'Lena (Zimmer 305) beschwert sich über Lärm. Zieh sie in Zimmer 307 um.', en: 'Lena (room 305) complains about noise. Move her to room 307.' },
-    hint: { de: 'Reiter Im Haus, Zimmerwechsel. Zuerst den Schalter „Do not move“ prüfen.', en: 'In house tab, Room change. Check the Do not move switch first.' },
+    hint: { de: 'Reiter Im Haus, Zimmerwechsel. Zuerst den Schalter „Do Not Move“ prüfen.', en: 'In house tab, Room change. Check the Do Not Move switch first.' },
     steps: [
       { t: { de: 'Öffne den Reiter „Im Haus“.', en: 'Open the "In house" tab.' }, ok: s => s.tab === 'in', at: '[data-tab="in"]' },
       { t: { de: 'Tippe auf Lena Weber.', en: 'Tap Lena Weber.' }, ok: s => s.sel === 2, at: '[data-i="2"]' },
       { t: { de: 'Wähle „Zimmerwechsel“.', en: 'Choose "Room change".' }, ok: s => s.panel === 'move', at: '[data-a="mv"]' },
-      { t: { de: 'Schalte „Do not move“ aus – sonst blockiert das System den Umzug.', en: 'Switch off "Do not move" – otherwise the system blocks the move.' }, ok: s => s.f.dnm === false, at: '#sim-dnm' },
+      { t: { de: 'Schalte „Do Not Move“ aus – sonst blockiert das System den Umzug.', en: 'Switch off "Do Not Move" – otherwise the system blocks the move.' }, ok: s => s.f.dnm === false, at: '#sim-dnm' },
       { t: { de: 'Wähle Zimmer 307.', en: 'Choose room 307.' }, ok: s => s.f.room === '307', at: '#sim-room' },
       { t: { de: 'Tippe auf „Zuweisen“.', en: 'Tap "Assign".' }, ok: s => s.g[2].room === 307, at: '[data-a="assign"]' },
     ],
     ok: s => s.g[2].room === 307 },
   { id: 't4', title: { de: 'Paul Horvat auschecken', en: 'Check out Paul Horvat' }, tab: 'dep',
     brief: { de: 'Paul reist heute ab. Rechne sein Folio mit Karte ab und schick die Rechnung per E-Mail.', en: 'Paul leaves today. Settle his folio by card and email the invoice.' },
-    hint: { de: 'Reiter Abreisen, Auschecken, Karte wählen, „Rechnung per E-Mail“ anhaken, Begleichen und Erzeugen.', en: 'Departures tab, Check out, choose Card, tick Email invoice, Settle and generate.' },
+    hint: { de: 'Reiter Abreisen, Auschecken, Karte wählen, „Rechnung per E-Mail“ anhaken, Begleichung und Auschecken.', en: 'Departures tab, Check out, choose Card, tick Email invoice, Settle and check out.' },
     steps: [
       { t: { de: 'Öffne den Reiter „Abreisen“.', en: 'Open the "Departures" tab.' }, ok: s => s.tab === 'dep', at: '[data-tab="dep"]' },
       { t: { de: 'Tippe auf Paul Horvat.', en: 'Tap Paul Horvat.' }, ok: s => s.sel === 3, at: '[data-i="3"]' },
       { t: { de: 'Tippe auf „Auschecken“ und schau dir den Folio-Betrag an.', en: 'Tap "Check out" and look at the folio total.' }, ok: s => s.panel === 'bill', at: '[data-a="co"]' },
       { t: { de: 'Wähle den Zahlweg „Karte“.', en: 'Choose the payment method "Card".' }, ok: s => s.f.pay === 'Card', at: '#sim-pay' },
       { t: { de: 'Hake „Rechnung per E-Mail“ an.', en: 'Tick "Email invoice".' }, ok: s => s.f.mail === true, at: '#sim-mail' },
-      { t: { de: 'Tippe auf „Begleichen und Erzeugen“.', en: 'Tap "Settle and generate".' }, ok: s => s.g[3].st === 'out', at: '[data-a="settle"]' },
+      { t: { de: 'Tippe auf „Begleichung und Auschecken“: Der Saldo geht auf 0,00 €, dann wird ausgecheckt.', en: 'Tap "Settle and check out": the balance goes to € 0.00, then the guest is checked out.' }, ok: s => s.g[3].st === 'out', at: '[data-a="settle"]' },
     ],
     ok: s => s.g[3].st === 'out' && s.g[3].pay === 'Card' && s.g[3].mail },
 ];
@@ -89,7 +89,7 @@ route('practice', async (page, a, b, c) => {
   </div>`;
   $('#pr-guided').onchange = e => { try { localStorage.setItem(PR_GUIDED_KEY, e.target.checked ? '1' : '0'); } catch {} if (SIM) { SIM.guided = e.target.checked; simDraw(SIM); } };
   $$('[data-task]', page).forEach(btn => btn.onclick = () => simStart(PRACTICE.find(p => p.id === btn.dataset.task)));
-  if (dr.mayEdit) $('#dr-starter').onclick = act(async () => { const r = await POST('/api/drills/starter'); toast(r.added ? t('{0} starter exercises added', r.added) : t('All starter exercises are already there')); if (r.added) router(); });
+  if (dr.mayEdit) $('#dr-starter').onclick = act(async () => { const r = await POST('/api/drills/starter'); toast(r.added || r.updated ? t('{0} starter exercises added, {1} updated', r.added, r.updated || 0) : t('All starter exercises are already there')); if (r.added || r.updated) router(); });
   SIM = null;
 });
 
@@ -117,12 +117,12 @@ function simDraw(st) {
   let panel = `<p class="muted" style="margin:0">${t('Select a guest to see the actions.')}</p>`;
   if (g) {
     panel = `<b>${esc(g.n)}</b><span class="muted">${t('Room')} ${g.room}</span>`;
-    if (st.panel === 'key') panel += `<p style="margin:0">${t('Create the key card for the guest.')}</p><button class="btn primary sm" data-a="key">${t('Create key card')}</button>`;
+    if (st.panel === 'key') panel += `<p style="margin:0">${t('Create the key card for the guest.')}</p><button class="btn primary sm" data-a="key">${t('Make key')}</button>`;
     else if (st.panel === 'queue') panel += `<p style="margin:0">${t('Add to the queue and notify the guest when the room is ready?')}</p><button class="btn primary sm" data-a="set">${t('Set')}</button>`;
     else if (st.panel === 'move') panel += `<label class="f"><span>${t('Choose a room')}</span><select id="sim-room"><option value="">—</option>${[['307', '307'], ['309', `309 (${t('dirty')})`], ['311', '311']].map(([v, l]) => `<option value="${v}" ${st.f.room === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="toggle"><input type="checkbox" id="sim-dnm" ${st.f.dnm ? 'checked' : ''}> Do not move</label><button class="btn primary sm" data-a="assign">${t('Assign')}</button>`;
+      <label class="toggle"><input type="checkbox" id="sim-dnm" ${st.f.dnm ? 'checked' : ''}> Do Not Move</label><button class="btn primary sm" data-a="assign">${t('Assign')}</button>`;
     else if (st.panel === 'bill') panel += `<p style="margin:0">${t('Folio total')}: € ${g.bal}</p><select id="sim-pay"><option value="">${t('Payment method…')}</option>${[['Cash', t('Cash')], ['Card', t('Card')], ['Open', t('Open account')]].map(([v, l]) => `<option value="${v}" ${st.f.pay === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <label class="toggle"><input type="checkbox" id="sim-mail" ${st.f.mail ? 'checked' : ''}> ${t('Email invoice')}</label><button class="btn primary sm" data-a="settle">${t('Settle and generate')}</button>`;
+      <label class="toggle"><input type="checkbox" id="sim-mail" ${st.f.mail ? 'checked' : ''}> ${t('Email invoice')}</label><button class="btn primary sm" data-a="settle">${t('Settle and check out')}</button>`;
     else if (g.st === 'arr') panel += `<button class="btn primary sm" data-a="ci">${t('Check in')}</button><button class="btn sm" data-a="q">${t('Add to queue')}</button>`;
     else if (g.st === 'in') panel += `<button class="btn sm" data-a="mv">${t('Room change')}</button>`;
     else if (g.st === 'dep') panel += `<button class="btn primary sm" data-a="co">${t('Check out')}</button>`;
@@ -145,7 +145,7 @@ function simDraw(st) {
     <div class="sim"><div class="sim-head">${t('Reception dashboard')} · ${t('Training house')}</div><div class="sim-warn">${t('Training mode: your actions do not change live data.')}</div>
       <div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div class="tabs">${Object.entries(tabs).map(([k, l]) => `<button data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="sim-body"><div><table><tr><th>${t('Guest')}</th><th>${t('Room')}</th><th>${t('Room status')}</th></tr>
-        ${rows.map(x => `<tr class="r ${st.sel === x.i ? 's' : ''}" data-i="${x.i}"><td>${esc(x.g.n)}${x.g.q ? ` <span class="pill warn">${t('Queue')}</span>` : ''}</td><td>${x.g.room}</td><td>${x.g.rs === 'dirty' ? 'Schmutzig' : 'Zimmer sauber'}</td></tr>`).join('') || `<tr><td colspan="3" class="muted">${t('No guests in this list.')}</td></tr>`}
+        ${rows.map(x => `<tr class="r ${st.sel === x.i ? 's' : ''}" data-i="${x.i}"><td>${esc(x.g.n)}${x.g.q ? ` <span class="pill warn">${t('Queue')}</span>` : ''}</td><td>${x.g.room}</td><td>${x.g.rs === 'dirty' ? 'Schmutzig' : 'Sauber'}</td></tr>`).join('') || `<tr><td colspan="3" class="muted">${t('No guests in this list.')}</td></tr>`}
       </table></div><div class="sim-panel">${panel}</div></div></div>
     ${st.msg ? `<div class="explain ${st.msg.ok ? 'ok' : 'bad'}">${esc(st.msg.text)}</div>` : ''}
     ${result}
@@ -170,13 +170,13 @@ function simAct(st, a) {
   const g = st.g[st.sel];
   const fail = text => { st.mistakes++; st.msg = { ok: false, text }; simDraw(st); };
   st.msg = null;
-  if (a === 'ci') { if (g.rs !== 'clean') return fail(t('Room {0} is “Schmutzig”. A guest can only be checked in when the room is “Zimmer sauber”. Add the guest to the queue instead.', g.room)); st.panel = 'key'; }
+  if (a === 'ci') { if (g.rs !== 'clean') return fail(t('Room {0} is “Schmutzig”. A guest can only be checked in when the room is “Sauber” or “Inspiziert”. Add the guest to the queue instead.', g.room)); st.panel = 'key'; }
   else if (a === 'key') { g.st = 'in'; g.key = 1; st.panel = null; st.sel = null; }
   else if (a === 'q') { if (g.rs === 'clean') return fail(t('The room is clean, so no queue is needed. Check the guest in.')); st.panel = 'queue'; }
   else if (a === 'set') { g.q = 1; st.panel = null; }
   else if (a === 'mv') st.panel = 'move';
   else if (a === 'assign') {
-    if (st.f.dnm) return fail(t('“Do not move” is active. Switch it off before you assign a new room.'));
+    if (st.f.dnm) return fail(t('“Do Not Move” is active. Switch it off before you assign a new room.'));
     if (!st.f.room) return fail(t('Choose a room first.'));
     if (st.f.room !== '307') return fail(t('Lena should move to room 307. Room 309 is still dirty.'));
     g.dnm = false; g.room = parseInt(st.f.room); st.panel = null;
