@@ -100,7 +100,7 @@ route('glossary', async page => {
   let tm; $('#gl-q').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { q = e.target.value; draw(); }, 150); };
   if (mayEdit) {
     $('#gl-new').onclick = () => glossForm(null, data.cats, async g => { await glossLoad(true); location.hash = '#/glossary?w=' + g.id; router(); });
-    $('#gl-starter').onclick = act(async () => { const r = await POST('/api/glossary/starter'); toast(r.added ? t('{0} starter words added', r.added) : t('All starter words are already there')); if (r.added) { await glossLoad(true); router(); } });
+    $('#gl-starter').onclick = act(async () => { const r = await POST('/api/glossary/starter'); toast(r.added || r.updated ? t('{0} starter words added, {1} updated', r.added, r.updated || 0) : t('All starter words are already there')); if (r.added || r.updated) { await glossLoad(true); router(); } });
   }
   draw();
   if (want) setTimeout(() => $('#gl-' + want)?.scrollIntoView({ block: 'center' }), 60);
