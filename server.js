@@ -129,7 +129,7 @@ function verify(pw, stored) {
   const b = crypto.scryptSync(pw, salt, 64);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff, invited: !!(u.invite && u.invite.exp > Date.now() && u.invite.purpose !== 'reset'), noPassword: !u.pass, joinedAt: u.joinedAt || '' });
+const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff, simpleMenu: typeof u.simpleMenu === 'boolean' ? u.simpleMenu : null, invited: !!(u.invite && u.invite.exp > Date.now() && u.invite.purpose !== 'reset'), noPassword: !u.pass, joinedAt: u.joinedAt || '' });
 
 // ---------- languages ----------
 // Content text can be a plain string or { de: '...', en: '...' }.
@@ -382,15 +382,22 @@ app.put('/api/groups', auth('settings.manage'), (req, res) => {
 // New starters (until the end of week 2) get the "My first week" page as their start page.
 // Managers only when they came in through an invite link (the admin who set up the hotel is no new starter).
 const isNewHire = u => { const n = require('./lib/onboard').dayNumber(u.startDate); return n !== null && n <= 14 && n >= -60 && (!!u.joinedAt || !can(u, 'people.manage')) && !!onboardingFor(u); };
+// Pages with nothing in them yet are left out of the menu (people who fill them still see them).
+const emptyPages = u => ({
+  videos: !canEdit(u) && !(app.locals.videoCount ? app.locals.videoCount(u) : 1),
+  daily: !can(u, 'daily.manage') && !db().dailyTasks.some(t => t.userId === u.id),
+});
 app.get('/api/me', auth(), (req, res) => {
   const seen = db().tourSeen.filter(x => x.userId === req.user.id).map(x => x.tourId);
-  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)], newHire: isNewHire(req.user), twoFactor: sec.enabled(req.user), must2fa: sec.must(req.user) }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
+  res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)], newHire: isNewHire(req.user), empty: emptyPages(req.user), twoFactor: sec.enabled(req.user), must2fa: sec.must(req.user) }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
     hotel: req.hotel, hotels: hotelList().filter(h => userHotels(req.user).includes(h.id)) });
 });
 app.put('/api/me/prefs', auth(), (req, res) => {
   const b = req.body || {};
   if ('email' in b) { const e = str(b.email, 200).trim(); if (e && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e)) return bad(res, 'Please enter a valid email address'); req.user.email = e; }
   if ('mailOff' in b) req.user.mailOff = !!b.mailOff;
+  // short menu: true / false, or null = automatic (on for new starters)
+  if ('simpleMenu' in b) { if (b.simpleMenu === null) delete req.user.simpleMenu; else req.user.simpleMenu = !!b.simpleMenu; }
   save(); res.json(publicUser(req.user));
 });
 app.put('/api/me/lang', auth(), (req, res) => {
@@ -1044,6 +1051,17 @@ function onboardingFor(u) {
   return { id: p.id, name: p.name, startDate: u.startDate, steps, done: steps.filter(s => s.done).length, total: steps.length };
 }
 app.get('/api/onboarding', auth(), (req, res) => res.json(onboardingFor(req.user)));
+// "Your next step": the one thing to do now. Onboarding plan first, then pages that must be read, then the daily questions.
+app.get('/api/next-step', auth(), (req, res) => {
+  const u = req.user, d = db(), ob = onboardingFor(u);
+  const s = ob && ob.steps.find(x => !x.done);
+  if (s) return res.json({ kind: 'onboarding', type: s.type, title: s.title, day: s.day, link: s.link || '#/onboarding', done: ob.done, total: ob.total });
+  const w = can(u, 'wiki.view') && d.wiki.find(w => w.requireRead && canSeePage(w, u) && !look(d).hasRead(u.id, w.id));
+  if (w) return res.json({ kind: 'read', title: w.title, link: '#/wiki/' + w.id });
+  const q = app.locals.quizToday ? app.locals.quizToday(u) : null;
+  if (q && q.available && !q.doneToday) return res.json({ kind: 'quiz', link: '#/quiz' });
+  res.json({ kind: 'done', link: '' });
+});
 // Practice screen results: lib/drills.js
 app.post('/api/onboarding/:stepId', auth(), (req, res) => {
   const d = db();

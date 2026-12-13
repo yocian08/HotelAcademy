@@ -571,6 +571,25 @@ function navOpenCurrent(name) {
   $$('.side .nav-grp').forEach(d => { d.open = d === cur; });
 }
 const navAllowed = n => !n.perm || can(...n.perm);
+/* Short menu for beginners: only the pages you need in your first weeks. On by default for new starters,
+   everyone can switch it in the menu or under their account. */
+const SIMPLE_NAV = ['first-week', 'today', 'home', 'onboarding', 'learning', 'wiki', 'ask', 'contacts'];
+const simpleMenu = () => S.me.simpleMenu ?? !!S.me.newHire;
+async function setSimpleMenu(on) {
+  await PUT('/api/me/prefs', { simpleMenu: on }); S.me.simpleMenu = on;
+  renderShell(); router();
+}
+/* "Your next step": one big button that says what to do now (onboarding plan, must-read page, daily questions). */
+async function nextStepCard({ quiet = false } = {}) {
+  const n = await GET('/api/next-step').catch(() => null);
+  if (!n || (n.kind === 'done' && quiet)) return '';
+  if (n.kind === 'done') return `<div class="next-step done"><span class="ns-k">${t('Your next step')}</span><b>${t('All done for now – well done!')}</b><span class="ns-s">${t('New steps appear here as soon as there is something to do.')}</span></div>`;
+  const kind = { wiki: 'Reading', course: 'Course', checklist: 'Checklist', task: 'Task' };
+  const title = n.kind !== 'quiz' ? L(n.title) : t('3 short questions from your work');
+  const sub = n.kind === 'onboarding' ? [n.day != null ? (n.day <= 0 ? t('Before day 1') : t('Day {0}', n.day)) : '', t(kind[n.type] || 'Task'), t('{0} of {1} done', n.done, n.total)].filter(Boolean).join(' · ')
+    : n.kind === 'read' ? t('Please read – your team asked everyone to') : t('Daily 2 minutes');
+  return `<a class="next-step" href="${esc(n.link)}" data-tour="next-step"><span class="ns-k">${t('Your next step')}</span><b>${esc(title)}</b><span class="ns-s">${esc(sub)}</span><span class="btn primary ns-go">${t(n.kind === 'onboarding' && n.type === 'task' ? 'Open' : 'Start')} →</span></a>`;
+}
 /** Simple line icons for the menu (no emojis). */
 const NAV_ICONS = {
   "feedback": "M4 5h16v11H10l-5 4v-4H4zM12 7.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z",
@@ -628,15 +647,16 @@ const ROUTE_PERMS = Object.fromEntries([...NAV, ...NAV_ADMIN].filter(n => n.perm
 const route = (name, fn) => { ROUTES[name] = fn; };
 
 function renderShell() {
-  const s = S.settings, m = s.modules;
+  const s = S.settings, m = s.modules, simple = simpleMenu();
   const item = n => `<a href="#/${n.id}" data-nav="${n.id}" data-tour="nav-${n.id}"><span class="ico">${navIcon(n.id)}</span>${esc(n.label)}</a>`;
   $('#app').innerHTML = `<div class="shell">
     <div class="side-backdrop" id="side-back" hidden></div>
     <aside class="side" id="side" aria-label="Menu">
       <button type="button" class="side-close" id="side-close" aria-label="${esc(t('Close menu'))}">✕</button>
       <a class="brand side-brand ${isImgLogo(s.logo) ? 'has-img' : ''}" href="#/home">${logoHtml(s)}${isImgLogo(s.logo) ? '' : `<div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div>`}</a>
-      ${navGroups(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && (!n.newHire || S.me.newHire) && navAllowed(n)), item)}
+      ${(navs => simple ? `<div class="nav-simple">${navGroups([...navs.filter(n => SIMPLE_NAV.includes(n.id)).sort((a, b) => SIMPLE_NAV.indexOf(a.id) - SIMPLE_NAV.indexOf(b.id)).map(n => ({ ...n, sec: '' })), ...navs.filter(n => n.sec === 'Starter kit')], item)}</div>` : navGroups(navs, item))(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && (!n.newHire || S.me.newHire) && navAllowed(n) && !(S.me.empty || {})[n.id]))}
       ${(adm => adm.length ? `<div class="nav-div">${t('Manage')}</div>${navGroups(adm, item)}` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
+      <button type="button" class="nav-mode" id="nav-mode">${simple ? `${t('Show all pages')} →` : t('Short menu')}</button>
     </aside>
     <div class="main">${IS_DEMO ? `<div class="demo-bar" data-notr>${t('Demo – test environment. All entries are deleted automatically.')} <a href="javascript:void 0" id="demo-exit">${t('End demo')}</a></div>` : ''}
       <header class="topbar">
@@ -664,6 +684,7 @@ function renderShell() {
   navOpenCurrent(currentRoute()[0]);
   $('#help-btn') && ($('#help-btn').onclick = () => Tours.startForRoute(currentRoute()[0], true));
   $('#acct-btn').onclick = accountMenu;
+  $('#nav-mode').onclick = act(() => setSimpleMenu(!simple));
   $('#bell-btn').onclick = e => { e.stopPropagation(); toggleBell(); };
   refreshBell();
   if (typeof refreshNotices === 'function') refreshNotices();

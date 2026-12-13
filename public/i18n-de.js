@@ -1475,4 +1475,8 @@ Object.assign(DE, {
   'What we asked other teams': 'Worum wir andere Teams gebeten haben', 'Practise a little': 'Ein bisschen üben',
   '3 short questions from your work · about 2 minutes': '3 kurze Fragen aus deiner Arbeit · ca. 2 Minuten',
   'Swipe sideways to see all columns': 'Zur Seite wischen, um alle Spalten zu sehen',
+  'Your next step': 'Dein nächster Schritt', 'All done for now – well done!': 'Alles erledigt – gut gemacht!',
+  'New steps appear here as soon as there is something to do.': 'Neue Schritte erscheinen hier, sobald es etwas zu tun gibt.',
+  'Please read – your team asked everyone to': 'Bitte lesen – das Team möchte, dass es alle kennen',
+  '{0} of {1} done': '{0} von {1} erledigt', 'Show all pages': 'Alle Seiten zeigen', 'Short menu': 'Kurzes Menü',
 });

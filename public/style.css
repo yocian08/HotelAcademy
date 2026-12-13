@@ -2314,3 +2314,20 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
   /* save bars: a clear bar, not a fog over the text */
   .sticky-save { background: var(--bg); border-top: 1px solid var(--line); padding: 10px 0 8px; margin-top: 12px; }
 }
+
+/* ---------- "Your next step" and the short menu ---------- */
+.next-step { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "k go" "t go" "s go"; align-items: center; column-gap: 16px; row-gap: 2px; margin: 18px 0; padding: 18px 20px; border-radius: 20px; background: #fff; border: 2px solid var(--accent); box-shadow: var(--shadow); color: inherit; text-decoration: none; }
+.next-step:hover { box-shadow: 0 10px 26px rgba(40,30,0,.12); }
+.next-step .ns-k { grid-area: k; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.next-step b { grid-area: t; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+.next-step .ns-s { grid-area: s; color: var(--muted); font-size: 13.5px; }
+.next-step .ns-go { grid-area: go; min-height: 46px; padding: 0 22px; pointer-events: none; }
+.next-step.done { border-color: var(--line); grid-template-areas: "k" "t" "s"; grid-template-columns: 1fr; }
+.td-human .next-step { margin-top: 0; }
+@media (max-width: 600px) {
+  .next-step { grid-template-columns: 1fr; grid-template-areas: "k" "t" "s" "go"; }
+  .next-step .ns-go { margin-top: 12px; justify-content: center; }
+}
+.nav-simple a { font-size: 15px; min-height: 44px; }
+.nav-mode { margin: 14px 8px 4px; padding: 8px 10px; background: none; border: 1px dashed var(--line-strong); border-radius: 10px; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.nav-mode:hover { color: var(--ink); border-color: var(--accent); }

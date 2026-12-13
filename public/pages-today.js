@@ -21,6 +21,7 @@ route('today', async (page, sub) => {
   const qzP = GET('/api/quiz/summary').catch(() => null);
   if (S.me.newHire) [sv, ak] = await Promise.all([GET('/api/survival').catch(() => null), GET('/api/asks').catch(() => null)]);
   const qz = await qzP;
+  const ns = S.me.newHire ? await nextStepCard({ quiet: true }) : '';
   await load();
   let firstVisit = !myTeam() && !S.me.department && r.teams.length > 1, picking = firstVisit;
   const dayName = new Date().toLocaleDateString(LANG() === 'de' ? 'de-AT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -67,6 +68,7 @@ route('today', async (page, sub) => {
           ${can('info.manage', 'people.manage') ? `<a class="linkish" href="#/today/overview">${t('Manager overview')}</a>` : ''}</div>
       </header>
 
+      ${ns}
       ${people.length || here.length ? `<section class="td-people" aria-label="${esc(t('Who is here for you'))}">
         <h2>${t('Who is here for you')}</h2>
         <div class="td-people-row">${people.map(p => `<${p.href ? `a href="${p.href}"` : p.tel ? `a href="tel:${esc(p.tel.replace(/\s+/g, ''))}"` : 'div'} class="td-person">${face(p.name)}<span><b>${esc(p.name)}</b><small>${esc(p.role)}</small></span>${p.tel ? `<span class="td-call">${t('Call')}</span>` : ''}</${p.href || p.tel ? 'a' : 'div'}>`).join('')}
