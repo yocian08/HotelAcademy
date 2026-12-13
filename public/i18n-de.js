@@ -1474,4 +1474,5 @@ Object.assign(DE, {
   'Tell your team': 'Sag es deinem Team', 'Message to my team': 'Nachricht an mein Team', 'Ask another team': 'Anderes Team bitten',
   'What we asked other teams': 'Worum wir andere Teams gebeten haben', 'Practise a little': 'Ein bisschen üben',
   '3 short questions from your work · about 2 minutes': '3 kurze Fragen aus deiner Arbeit · ca. 2 Minuten',
+  'Swipe sideways to see all columns': 'Zur Seite wischen, um alle Spalten zu sehen',
 });
