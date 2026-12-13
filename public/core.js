@@ -183,7 +183,7 @@ function md(src) {
     }
     if (n.tagName === 'A' && /^https?:/.test(n.getAttribute('href') || '')) { n.target = '_blank'; n.rel = 'noopener'; }
     // uploaded files are protected: add the sign-in token so they also load inside an embedded frame
-    for (const a of ['src', 'href']) { const v = n.getAttribute(a); if (v && v.startsWith('/api/files/')) n.setAttribute(a, fileUrl(v)); }
+    for (const a of ['src', 'href']) { const v = n.getAttribute(a); if (v && /^\/api\/(files|sopimg)\//.test(v)) n.setAttribute(a, fileUrl(v)); }
     if (n.tagName === 'VIDEO') { n.setAttribute('controls', ''); n.setAttribute('preload', 'metadata'); }
     if (n.tagName === 'A' && (n.getAttribute('href') || '').includes('/api/files/')) n.target = '_blank';
   });
