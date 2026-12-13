@@ -334,7 +334,7 @@ route('wiki', async (page, pid, sub) => {
     const readN = list.filter(p => p.read).length;
     $('#wl').innerHTML = (cat === '*' ? head(t('All pages'), t(list.length === 1 ? '{0} page' : '{0} pages', list.length), 'wiki')
       : head(cat, t(list.length === 1 ? '{0} page' : '{0} pages', list.length) + (list.length ? ' · ' + t('{0} of {1} read', readN, list.length) : ''), kbIcon(cat),
-        area && areas.length > 1 ? `<a class="kb-crumb" href="javascript:void 0" data-c="area:${esc(area.name)}">${esc(area.name)}</a>` : ''))
+        area && areas.length > 1 && area.name !== cat ? `<a class="kb-crumb" href="javascript:void 0" data-c="area:${esc(area.name)}">${esc(area.name)}</a>` : ''))
       + (list.length ? `<div class="kb-rows">${list.map(p => kbRow(p, { showCat: cat === '*' })).join('')}</div>`
         : emptyState(pages.length ? 'No pages in this category' : 'The wiki is empty', pages.length ? '' : 'Create your first page to get started.'));
     $$('#wl [data-c]').forEach(x => x.onclick = () => setCat(x.dataset.c));
@@ -433,7 +433,7 @@ async function wikiView(page, pid) {
   const nextHref = next ? `#/wiki/${next.id}` : p.requireRead && nextMust ? `#/wiki/${nextMust.id}` : '#/wiki';
   const nextLabel = next ? t('Next article') : p.requireRead && nextMust ? t('Next required page') : t('Back to the wiki');
   page.innerHTML = `<div class="page kb kb-article">
-    <div class="crumbs"><a href="#/wiki" data-gocat="">${t('Wiki')}</a>${area ? ` / <a ${goCat('area:' + area.name)}>${esc(area.name)}</a>` : ''}${p.category ? ` / <a ${goCat(p.category)}>${esc(p.category)}</a>` : ''}</div>
+    <div class="crumbs"><a href="#/wiki" data-gocat="">${t('Wiki')}</a>${area && area.name !== p.category ? ` / <a ${goCat('area:' + area.name)}>${esc(area.name)}</a>` : ''}${p.category ? ` / <a ${goCat(p.category)}>${esc(p.category)}</a>` : ''}</div>
     ${isFallback(p.body) ? `<div class="help" style="margin-bottom:14px">${t('This page is not translated yet – showing the other language.')}</div>` : ''}
     <header class="kb-head">
       <div class="kb-head-art">${img ? `<div class="obx-photo" style="background-image:url('${esc(img)}')"></div>` : obxArt(p.id, KB_TYPES[obxHash(p.category || '') % 4])}<span class="obx-badge ob-wiki">${navIcon(kbIcon(p.category))}</span></div>
