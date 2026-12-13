@@ -2201,3 +2201,8 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
 .today-qz:not(.done) { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .today-qz.done .today-qz-go { color: #16a34a; font-size: 20px; }
 @media (max-width: 640px) { .qz-head h1 { font-size: 24px; } .qz-q { font-size: 19px; } .qz-card { padding: 16px; } }
+/* wiki search: all words / exact phrase / main subject */
+.kb-modes { display: flex; gap: 2px; margin-top: 10px; padding: 3px; border-radius: 99px; width: 100%; max-width: 460px; box-sizing: border-box; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); max-width: 100%; }
+.kb-modes button { flex: 1 1 auto; text-align: center; background: none; border: 0; color: rgba(255,255,255,.82); font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+.kb-modes button.on { background: var(--accent); color: var(--on-accent, #1c1c1c); font-weight: 600; }
+.kb-modes button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }

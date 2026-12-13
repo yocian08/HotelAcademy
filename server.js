@@ -633,21 +633,34 @@ function trimAround(text, wordsF, max = 280) {
   return (start > 0 ? '…' : '') + text.slice(start, start + max).trim() + (start + max < text.length ? '…' : '');
 }
 /** Score blocks against the words; return the best passages (in page order) and stats. */
-function passagesFor(blocks, words, limit = 4) {
+function passagesFor(blocks, words, limit = 4, has = (f, w) => f.includes(w)) {
   const hits = [];
   blocks.forEach((b, i) => {
     const f = fold(b.text), hf = fold(b.heading);
-    const found = words.filter(w => f.includes(w));
+    const found = words.filter(w => has(f, w));
     if (!found.length) return;
-    const score = found.length * 10 + found.reduce((n, w) => n + f.split(w).length - 1, 0) + words.filter(w => hf.includes(w)).length * 3;
+    const score = found.length * 10 + found.reduce((n, w) => n + f.split(w).length - 1, 0) + words.filter(w => has(hf, w)).length * 3;
     hits.push({ i, heading: b.heading, text: trimAround(b.text, found), score, found });
   });
   const most = Math.max(0, ...hits.map(h => h.found.length)); // prefer passages that contain the most search words
   const best = hits.filter(h => h.found.length === most).sort((a, b) => b.score - a.score).slice(0, limit).sort((a, b) => a.i - b.i);
   return { count: hits.length, found: new Set(hits.flatMap(h => h.found)), passages: best.map(({ heading, text }) => ({ heading, text })) };
 }
+// Search modes (?mode=): 'any' (default) – any of the words; 'exact' – the whole phrase as typed, as whole words
+// (also when the search is in "quotes"); 'title' – main subject: every word must be in the page title.
+const searchWords = q => [...new Set(fold(q).split(/[^a-z0-9€.,:/-]+/).map(w => w.replace(/^[.,:/-]+|[.,:/-]+$/g, '')).filter(w => w.length >= 2))].slice(0, 8);
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 app.get('/api/wiki/search', auth('wiki.view'), (req, res) => {
-  const words = [...new Set(fold(req.query.q).split(/[^a-z0-9€.,:/-]+/).map(w => w.replace(/^[.,:/-]+|[.,:/-]+$/g, '')).filter(w => w.length >= 2))].slice(0, 8);
+  const raw = str(req.query.q, 300).trim();
+  const quoted = /^".+"$/.test(raw);
+  const mode = quoted ? 'exact' : ['exact', 'title'].includes(req.query.mode) ? req.query.mode : 'any';
+  let words, has = (f, w) => f.includes(w);
+  if (mode === 'exact') {
+    const phrase = fold(raw.replace(/^"|"$/g, '')).replace(/\s+/g, ' ').trim();
+    if (phrase.length < 2) return res.json([]);
+    const re = new RegExp('(^|[^a-z0-9])' + reEsc(phrase) + '(?![a-z0-9])');
+    words = [phrase]; has = (f, w) => re.test(f.replace(/\s+/g, ' '));
+  } else words = searchWords(raw);
   if (!words.length) return res.json([]);
   const lang = langOf(req.user), other = lang === 'de' ? 'en' : 'de';
   const reads = new Set(look(db()).readsOf(req.user.id).map(r => r.pageId));
@@ -656,12 +669,19 @@ app.get('/api/wiki/search', auth('wiki.view'), (req, res) => {
   // one searchable item: title, markdown body (reader's language, falls back to the other language for passages)
   const consider = (item, title, mdMine, mdOther, extraTitle = '') => {
     const titleF = fold(pick(title, 'de') + ' ' + pick(title, 'en') + ' ' + extraTitle);
-    let r = passagesFor(mdBlocks(mdMine), words);
-    if (!r.count && mdOther) r = passagesFor(mdBlocks(mdOther), words);
-    const inTitle = words.filter(w => titleF.includes(w));
+    if (mode === 'title') {
+      // main subject: the page is ABOUT these words – all of them in its title (either language)
+      const tF = fold(pick(title, 'de') + ' ' + pick(title, 'en'));
+      if (!words.every(w => tF.includes(w))) return;
+    }
+    let r = passagesFor(mdBlocks(mdMine), words, 4, has);
+    if (!r.count && mdOther) r = passagesFor(mdBlocks(mdOther), words, 4, has);
+    const inTitle = words.filter(w => has(titleF, w));
     const matched = new Set([...inTitle, ...r.found]);
     if (!matched.size) return;
-    const score = matched.size * 100 + inTitle.length * 20 + Math.min(r.count, 20) * 2;
+    const titleMine = fold(pick(title, lang));
+    const starts = words.length && titleMine.replace(/^[a-z]?\d+\s*·\s*/, '').startsWith(words.join(' ')) ? 50 : 0; // title starts with the search
+    const score = matched.size * 100 + inTitle.length * 20 + starts + Math.min(r.count, 20) * 2 - (mode === 'title' ? titleMine.length / 10 : 0);
     out.push({ ...item, title, score, matched: matched.size, of: words.length, hitCount: r.count, passages: r.passages, inTitle: inTitle.length > 0 });
   };
   for (const p of db().wiki.filter(p => canSeePage(p, req.user)))
@@ -676,7 +696,7 @@ app.get('/api/wiki/search', auth('wiki.view'), (req, res) => {
       const toMd = lg => [pick(k.description, lg), ...k.sections.flatMap(s => [`## ${pick(s.title, lg)}`, ...s.items.map(i => `- ${pick(i.text, lg)}`)])].join('\n');
       consider({ kind: 'checklist', id: k.id, category: k.department || '' }, k.title, toMd(lang), toMd(other));
     }
-  res.json(out.sort((a, b) => b.score - a.score).slice(0, 60).map(({ score, ...r }) => r));
+  res.json(out.sort((a, b) => b.score - a.score).slice(0, 60).map(({ score, ...r }) => ({ ...r, mode })));
 });
 app.get('/api/wiki/:id', auth('wiki.view'), (req, res) => {
   const p = db().wiki.find(x => x.id === req.params.id);

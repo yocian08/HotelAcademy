@@ -271,11 +271,22 @@ route('wiki', async (page, pid, sub) => {
         <h1>${t('How can we help?')}</h1>
         <p>${t('How we do things here – step-by-step guides, SOPs and answers. Search or browse the topics.')}</p>
         <label class="kb-search">${OBX_I.search}<input type="search" id="wq" placeholder="${esc(t('Search, e.g. check-in, cash, fire alarm …'))}" data-tour="wiki-search" autocomplete="off"></label>
+        <div class="kb-modes" id="wmode" role="radiogroup" aria-label="${esc(t('Search in'))}">${WIKI_MODES.map(([k, l, h]) => `<button type="button" role="radio" data-m="${k}" title="${esc(t(h))}">${esc(t(l))}</button>`).join('')}</div>
         <div class="kb-chips">${topCats.map(([c]) => `<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       </div>
     </section>
     <div class="kb-layout"><aside class="kb-side"><div class="wiki-cats" id="wc"></div></aside><div id="wl" class="kb-main"></div></div></div>`;
   let hits = null, seq = 0;
+  // search mode: any word / exact phrase / main subject (title) – kept for this session
+  let mode = 'any'; try { mode = sessionStorage.getItem('hh-wiki-mode') || 'any'; } catch {}
+  const hm = new URLSearchParams(location.hash.split('?')[1] || '').get('mode');
+  if (WIKI_MODES.some(m => m[0] === hm)) mode = hm;
+  const drawModes = () => $$('#wmode [data-m]', page).forEach(b => { const on = b.dataset.m === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  $$('#wmode [data-m]', page).forEach(b => b.onclick = () => {
+    mode = b.dataset.m; try { sessionStorage.setItem('hh-wiki-mode', mode); } catch {}
+    drawModes(); if (q.trim().length >= 2) act(search)(); else $('#wq').focus();
+  });
+  drawModes();
   const setCat = c => { cat = c; sessionStorage.setItem('hh-wiki-cat', c); draw(); $('.kb-layout', page).scrollIntoView({ block: 'start' }); };
   $$('.kb-chips [data-c]', page).forEach(b => b.onclick = () => setCat(b.dataset.c));
   const draw = () => {
@@ -300,8 +311,13 @@ route('wiki', async (page, pid, sub) => {
       d.open ? openAreas.add(d.dataset.a) : openAreas.delete(d.dataset.a);
       sessionStorage.setItem('hh-wiki-open', JSON.stringify([...openAreas]));
     });
-    const words = q.trim().split(/\s+/).filter(w => w.length >= 2);
-    if (hits) { $('#wl').innerHTML = glossSearchHtml(q) + searchResults(hits, q.trim(), words); return; } // search always covers the whole knowledge base
+    const exact = mode === 'exact' || /^".+"$/.test(q.trim());
+    const words = exact ? [q.trim().replace(/^"|"$/g, '')] : q.trim().split(/\s+/).filter(w => w.length >= 2);
+    if (hits) {
+      $('#wl').innerHTML = glossSearchHtml(q) + searchResults(hits, q.trim(), words, exact ? 'exact' : mode);
+      $$('#wl [data-to-mode]').forEach(b => b.onclick = () => $(`#wmode [data-m="${b.dataset.toMode}"]`, page).click());
+      return;
+    } // search always covers the whole knowledge base
     if (cat === '') { $('#wl').innerHTML = wikiOverview(pages, areas); $$('#wl [data-c]').forEach(x => x.onclick = e => { e.preventDefault(); setCat(x.dataset.c); }); return; }
     const head = (title, sub, ic, crumbs = '') => `<div class="kb-cat-h"><span class="kb-cat-ico">${navIcon(ic)}</span><div class="grow">${crumbs}<h2>${esc(title)}</h2>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}</div></div>`;
     if (cat.startsWith('area:')) {
@@ -325,7 +341,7 @@ route('wiki', async (page, pid, sub) => {
   const search = async () => {
     const my = ++seq;
     if (q.trim().length < 2) { hits = null; draw(); return; }
-    const [r] = await Promise.all([GET('/api/wiki/search?q=' + encodeURIComponent(q.trim())), glossLoad()]);
+    const [r] = await Promise.all([GET('/api/wiki/search?q=' + encodeURIComponent(q.trim()) + '&mode=' + mode), glossLoad()]);
     if (my === seq) { hits = r; draw(); }
   };
   let timer;
@@ -378,15 +394,22 @@ function wikiOverview(pages, areas) {
 }
 
 /** Search results: every hit shows the passages that matched (section heading + text), each linking to that spot. */
-function searchResults(list, q, words) {
-  if (!list.length) return emptyState(t('Nothing found for “{0}”', q), t('Try a different or shorter word.'));
-  const enc = encodeURIComponent(q);
+const WIKI_MODES = [
+  ['any', 'All words', 'Pages with any of the words – the best matches first'],
+  ['exact', 'Exact phrase', 'Only the words exactly as typed, in this order (or put the search in "quotes")'],
+  ['title', 'Main subject', 'Only pages whose title is about these words'],
+];
+function searchResults(list, q, words, mode = 'any') {
+  const wider = mode !== 'any' ? `<p class="center"><button type="button" class="btn" data-to-mode="any">${t('Search all words instead')} →</button></p>` : '';
+  if (!list.length) return emptyState(t('Nothing found for “{0}”', q), mode === 'exact' ? t('No page has exactly this phrase.') : mode === 'title' ? t('No page has this as its main subject.') : t('Try a different or shorter word.')) + wider;
+  const enc = encodeURIComponent(mode === 'exact' && !/^".+"$/.test(q) ? `"${q}"` : q); // quotes = highlight the whole phrase on the page
   const base = r => r.kind === 'lesson' ? `#/learning/${r.courseId}/${r.id}` : r.kind === 'checklist' ? `#/checklists/${r.id}` : `#/wiki/${r.id}`;
   const href = (r, h) => base(r) + '?q=' + enc + (h ? '&h=' + encodeURIComponent(h) : '');
   const kind = r => r.kind === 'lesson' ? `<span class="pill">${t('Training')}</span><span class="muted small">${esc(L(r.course))}</span>`
     : r.kind === 'checklist' ? `<span class="pill">${t('Checklist')}</span>` : (r.category ? `<span class="pill">${esc(r.category)}</span>` : '');
   const total = list.reduce((n, r) => n + Math.max(r.hitCount, 1), 0);
-  return `<p class="muted small" style="margin:0 0 10px">${t('{0} matches in {1} results for “{2}”', total, list.length, esc(q))}</p>
+  const how = mode === 'exact' ? ` · ${t('exact phrase')}` : mode === 'title' ? ` · ${t('main subject')}` : '';
+  return `<p class="muted small" style="margin:0 0 10px">${t('{0} matches in {1} results for “{2}”', total, list.length, esc(q))}${how}</p>
     <div class="sr-list">${list.map(r => `<div class="sr card">
       <div class="sr-top"><a class="sr-t" href="${href(r)}">${highlight(L(r.title), words)}</a>
         <div class="row">${r.of > 1 ? `<span class="muted small">${t('{0} of {1} words', r.matched, r.of)}</span>` : ''}${kind(r)}${r.managersOnly ? '<span class="pill accent">Trainers only</span>' : ''}${r.requireRead ? (r.read ? '<span class="pill ok">Read</span>' : '<span class="pill warn">Must read</span>') : ''}</div></div>
