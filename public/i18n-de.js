@@ -1508,4 +1508,9 @@ Object.assign(DE, {
   'Offline – you are seeing the version saved on this phone.': 'Offline – du siehst die Version, die auf diesem Handy gespeichert ist.',
   'No connection': 'Keine Verbindung',
   'This phone has nothing saved yet. Open the app once with a connection – after that the wiki and checklists also open offline.': 'Auf diesem Handy ist noch nichts gespeichert. Öffne die App einmal mit Verbindung – danach gehen Wiki und Checklisten auch offline.',
+  'Where do I click?': 'Wo klicke ich?', 'Starter kit · {0} pictures': 'Starthilfe · {0} Bilder',
+  'Screens from Shiji with numbers: tap a picture to see it big and what each number means.': 'Bildschirme aus Shiji mit Zahlen: Tippe auf ein Bild, dann siehst du es groß und was jede Zahl bedeutet.',
+  'Search, e.g. check-in, cashier, room …': 'Suchen, z. B. Check-in, Kasse, Zimmer …', 'No pictures found': 'Keine Bilder gefunden',
+  'Try another word, or look in the wiki.': 'Versuch ein anderes Wort oder schau im Wiki nach.', 'Pictures with a caption in the wiki appear here.': 'Bilder mit Bildunterschrift im Wiki erscheinen hier.',
+  'Open the picture to zoom in': 'Bild öffnen zum Vergrößern', 'Open the SOP step': 'SOP-Schritt öffnen',
 });

@@ -90,7 +90,7 @@ async function saveForOffline(progress = () => {}) {
   const urls = [], m = S.settings.modules;
   if (m.wiki && can('wiki.view')) urls.push(...(await GET('/api/wiki')).map(w => '/api/wiki/' + w.id));
   if (m.checklists && can('checklists.use', 'content.edit')) urls.push(...(await GET('/api/checklists')).map(c => '/api/checklists/' + c.id));
-  for (const u of ['/api/contacts', '/api/oncall', '/api/glossary', '/api/phrases', '/api/survival']) urls.push(u);
+  for (const u of ['/api/contacts', '/api/oncall', '/api/glossary', '/api/phrases', '/api/survival', '/api/picture-cards']) urls.push(u);
   let done = 0; const pics = new Set();
   const step = async u => {
     const d = await GET(u).catch(() => null);
@@ -581,6 +581,7 @@ const NAV = [
   { id: 'quiz', label: 'Daily 2 minutes', mod: null, sec: 'Starter kit' },
   { id: 'scenarios', label: 'Situation training', mod: 'learning', perm: ['training.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
   { id: 'phrases', label: 'What do I say?', mod: 'wiki', perm: ['wiki.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
+  { id: 'pictures', label: 'Where do I click?', mod: 'wiki', perm: ['wiki.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
   { id: 'glossary', label: 'Hotel ABC', mod: 'wiki', perm: ['wiki.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: 'My area' },
   { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: 'My area' },
@@ -657,6 +658,7 @@ async function nextStepCard({ quiet = false } = {}) {
 }
 /** Simple line icons for the menu (no emojis). */
 const NAV_ICONS = {
+  "pictures": "M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01",
   "feedback": "M4 5h16v11H10l-5 4v-4H4zM12 7.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z",
   "assistant": "M4 5h16v11H9l-5 4zM8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01",
   "guest-actions": "M9 11l2 2 4-4M5 4h14v16H5zM9 17h6",

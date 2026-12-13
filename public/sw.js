@@ -14,7 +14,7 @@ const SHELL_FILES = ['/', '/style.css', '/vendor/marked.js', '/i18n.js', '/i18n-
 // answers worth keeping for offline reading (GET only; the path without /demo and without the query)
 const KEEP = [/^\/api\/me$/, /^\/api\/home$/, /^\/api\/today$/, /^\/api\/next-step$/, /^\/api\/onboarding$/, /^\/api\/wiki$/, /^\/api\/wiki\/[\w-]+$/,
   /^\/api\/checklists$/, /^\/api\/checklists\/[\w-]+$/, /^\/api\/contacts$/, /^\/api\/oncall$/, /^\/api\/survival$/, /^\/api\/glossary$/, /^\/api\/phrases$/,
-  /^\/api\/courses$/, /^\/api\/courses\/[\w-]+$/, /^\/api\/groups$/, /^\/api\/notices$/, /^\/api\/events$/];
+  /^\/api\/courses$/, /^\/api\/courses\/[\w-]+$/, /^\/api\/groups$/, /^\/api\/notices$/, /^\/api\/events$/, /^\/api\/picture-cards$/];
 const FILE_RE = /^\/api\/(sopimg|files)\//;
 
 self.addEventListener('install', e => {
