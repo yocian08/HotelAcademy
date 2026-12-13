@@ -775,7 +775,7 @@ function courseFields(b) {
   }).filter(q => hasText(q.text) && q.options.length >= 2);
   return { title: hasText(b.title) ? tx(b.title, 200) : 'Untitled course', description: tx(b.description, 2000), departments: (b.departments || []).map(x => str(x, 80)), published: !!b.published,
     lessons, exam: { passMark: Math.min(100, Math.max(0, Number(b.exam?.passMark) || 70)), drawCount: Math.max(0, Math.min(questions.length, Number(b.exam?.drawCount) || 0)), questions },
-    mandatory: !!b.mandatory, validMonths: Math.max(0, Math.min(120, Number(b.validMonths) || 0)), cover: imgPath(b.cover) };
+    mandatory: !!b.mandatory, validMonths: Math.max(0, Math.min(120, Number(b.validMonths) || 0)), cover: imgPath(b.cover), noDaily: !!b.noDaily };
 }
 app.post('/api/courses', auth('content.central'), (req, res) => {
   const c = { id: id('c'), createdAt: now(), ...courseFields(req.body || {}) };

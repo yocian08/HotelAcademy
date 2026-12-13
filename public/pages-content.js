@@ -786,6 +786,7 @@ async function courseEdit(page, cid) {
       <label class="toggle"><input type="checkbox" id="cpub" ${c.published ? 'checked' : ''}> Published (visible to staff)</label>
       <div class="row" style="gap:18px"><label class="toggle"><input type="checkbox" id="cman" ${c.mandatory ? 'checked' : ''}> Mandatory for the departments above</label>
         <label class="row small">Valid for <input type="number" id="cval" min="0" max="120" value="${c.validMonths || 0}" style="width:70px"> months <span class="muted">(0 = no expiry, e.g. 12 = retake yearly)</span></label></div>
+      <label class="toggle"><input type="checkbox" id="cnd" ${c.noDaily ? 'checked' : ''}> ${t('Exam: keep these questions out of the daily 2 minutes')}</label>
     </div>
     <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Lessons</h2><button class="btn sm" id="addL">+ Add lesson</button></div><div id="ls"></div></div>
     <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Exam</h2><div class="row"><label class="row small">Pass mark <input type="number" id="pm" min="0" max="100" value="${c.exam.passMark}" style="width:70px"> %</label><label class="row small" title="0 = all questions">Questions per attempt <input type="number" id="dc" min="0" value="${c.exam.drawCount || 0}" style="width:70px"></label><button class="btn sm" id="addQ">+ Add question</button></div></div><div id="qs"></div></div>
@@ -840,7 +841,7 @@ async function courseEdit(page, cid) {
     syncLessons(); syncQs();
     const bad = draft.exam.questions.findIndex(q => L(q.text) && !q.answer.length);
     if (bad >= 0) throw new Error(t('Question {0} has no correct answer ticked', bad + 1));
-    const body = { title: setL(c.title, $('#ct').value), description: setL(c.description, $('#cd').value), departments: deps.value, published: $('#cpub').checked, mandatory: $('#cman').checked, validMonths: +$('#cval').value, cover, lessons: draft.lessons, exam: { passMark: +$('#pm').value, drawCount: +$('#dc').value, questions: draft.exam.questions } };
+    const body = { title: setL(c.title, $('#ct').value), description: setL(c.description, $('#cd').value), departments: deps.value, published: $('#cpub').checked, mandatory: $('#cman').checked, validMonths: +$('#cval').value, noDaily: $('#cnd').checked, cover, lessons: draft.lessons, exam: { passMark: +$('#pm').value, drawCount: +$('#dc').value, questions: draft.exam.questions } };
     const r = cid ? await PUT('/api/courses/' + cid, body) : await POST('/api/courses', body);
     toast('Course saved'); location.hash = '#/learning/' + r.id;
   });

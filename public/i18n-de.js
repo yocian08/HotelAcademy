@@ -1215,7 +1215,7 @@ Object.assign(DE, {
   'Do it again': 'Nochmal machen',
   'No exercises yet': 'Noch keine Übungen',
   'Add the starter exercises or write your own.': 'Füge die Start-Übungen hinzu oder schreib eigene.',
-  '{0} starter exercises added': '{0} Start-Übungen hinzugefügt', '{0} starter exercises added, {1} updated': '{0} Start-Übungen hinzugefügt, {1} aktualisiert',
+  '{0} starter exercises added': '{0} Start-Übungen hinzugefügt', '{0} starter exercises added, {1} updated': '{0} Start-Übungen hinzugefügt, {1} aktualisiert', 'Exam: keep these questions out of the daily 2 minutes': 'Prüfung: diese Fragen nicht in „Täglich 2 Minuten“ verwenden',
   'All starter exercises are already there': 'Alle Start-Übungen sind schon da',
   'Show me where': 'Zeig mir, wo',
   'Task completed. Well done!': 'Aufgabe erledigt. Gut gemacht!',
