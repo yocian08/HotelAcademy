@@ -816,3 +816,76 @@ route('quiz', async page => {
   };
   draw();
 });
+
+/* ---------- "Where do I click?" picture cards ----------
+   Every captioned picture from the wiki (the Shiji SOP screenshots with ①②③ markers) as a card.
+   Tap a card: the picture big, the numbers explained as a list, and a link to the SOP step. */
+const pcSplit = cap => {
+  const i = cap.indexOf(':'), head = i > 0 && i < 70 ? cap.slice(0, i) : '', rest = head ? cap.slice(i + 1) : cap;
+  const parts = rest.split(/\s+·\s+/).map(s => s.trim()).filter(Boolean);
+  return { head, parts };
+};
+const pcTitle = c => { const s = pcSplit(c.caption); return s.head || (s.parts[0] || c.caption).replace(/\s*[①-⑳].*$/, '').slice(0, 80) || c.page; };
+route('pictures', async page => {
+  const cards = await GET('/api/picture-cards');
+  const cats = [...new Set(cards.map(c => c.category).filter(Boolean))];
+  let q = '', cat = '';
+  try { cat = sessionStorage.getItem('hh-pc-cat') || ''; } catch { /* storage blocked */ }
+  if (!cats.includes(cat)) cat = '';
+  page.innerHTML = `<div class="page kb pc">
+    <section class="kb-hero">
+      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-txt">
+        <p class="obx-kicker">${t('Starter kit · {0} pictures', cards.length)}</p>
+        <h1>${t('Where do I click?')}</h1>
+        <p>${t('Screens from Shiji with numbers: tap a picture to see it big and what each number means.')}</p>
+        <label class="kb-search">${OBX_I.search}<input type="search" id="pc-q" placeholder="${esc(t('Search, e.g. check-in, cashier, room …'))}" autocomplete="off"></label>
+        ${cats.length > 1 ? `<div class="kb-chips" id="pc-cats"></div>` : ''}
+      </div>
+    </section>
+    <div id="pc-list"></div></div>`;
+  let shown = [];
+  const draw = () => {
+    if ($('#pc-cats')) $('#pc-cats').innerHTML = [['', t('All')], ...cats.map(c => [c, t(c)])].map(([k, l]) => `<button type="button" data-c="${esc(k)}" class="${cat === k ? 'on' : ''}">${esc(l)}</button>`).join('');
+    $$('#pc-cats [data-c]').forEach(b => b.onclick = () => { cat = b.dataset.c; try { sessionStorage.setItem('hh-pc-cat', cat); } catch { /* storage blocked */ } draw(); });
+    const words = foldText(q).split(/\s+/).filter(w => w.length > 1);
+    shown = cards.filter(c => (!cat || c.category === cat) && words.every(w => foldText(c.caption + ' ' + c.page).includes(w)));
+    if (!shown.length) { $('#pc-list').innerHTML = emptyState(t('No pictures found'), cards.length ? t('Try another word, or look in the wiki.') : t('Pictures with a caption in the wiki appear here.')); return; }
+    // grouped by SOP page, in SOP order
+    const groups = []; for (const c of shown) { const g = groups.at(-1); if (g && g.pageId === c.pageId) g.items.push(c); else groups.push({ pageId: c.pageId, page: c.page, items: [c] }); }
+    $('#pc-list').innerHTML = groups.map(g => `<section class="pc-group"><h2><a href="#/wiki/${esc(g.pageId)}">${esc(g.page)}</a></h2>
+      <div class="pc-grid">${g.items.map(c => `<button type="button" class="pc-card" data-i="${shown.indexOf(c)}">
+        <span class="pc-img"><img loading="lazy" alt="" src="${esc(fileUrl(c.src))}"></span>
+        <span class="pc-t">${esc(pcTitle(c))}</span></button>`).join('')}</div></section>`).join('');
+    $$('#pc-list .pc-card').forEach(b => b.onclick = () => pcView(shown, +b.dataset.i));
+  };
+  let tm; $('#pc-q').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { q = e.target.value; draw(); }, 150); };
+  draw();
+});
+function pcView(list, i) {
+  $('.pc-view')?.remove();
+  const box = document.createElement('div'); box.className = 'pc-view'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  document.body.appendChild(box); document.body.classList.add('side-locked');
+  const close = () => { box.remove(); document.body.classList.remove('side-locked'); removeEventListener('keydown', key); };
+  const show = n => {
+    i = (n + list.length) % list.length; const c = list[i], s = pcSplit(c.caption);
+    box.innerHTML = `<div class="pc-bar"><span class="muted small">${i + 1} / ${list.length}</span><button type="button" class="pc-x" aria-label="${esc(t('Close'))}">✕</button></div>
+      <a class="pc-big" href="${esc(fileUrl(c.src))}" target="_blank" title="${esc(t('Open the picture to zoom in'))}"><img alt="${esc(c.caption)}" src="${esc(fileUrl(c.src))}"></a>
+      <div class="pc-info">
+        ${s.head ? `<h2>${esc(s.head)}</h2>` : ''}
+        ${s.parts.length > 1 ? `<ol class="pc-marks">${s.parts.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : `<p>${esc(s.parts[0] || c.caption)}</p>`}
+        <a class="btn" href="#/wiki/${esc(c.pageId)}">${t('Open the SOP step')}: ${esc(c.page)} →</a>
+      </div>
+      <div class="pc-nav"><button type="button" class="btn" data-go="-1">← ${t('Back')}</button><button type="button" class="btn primary" data-go="1">${t('Next')} →</button></div>`;
+    $('.pc-x', box).onclick = close;
+    $$('[data-go]', box).forEach(b => b.onclick = () => show(i + +b.dataset.go));
+    $('.pc-info a.btn', box).onclick = close;
+  };
+  const key = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); };
+  addEventListener('keydown', key);
+  let sx = null;
+  box.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 60) show(i + (dx < 0 ? 1 : -1)); sx = null; }, { passive: true });
+  addEventListener('hashchange', close, { once: true });
+  show(i);
+}

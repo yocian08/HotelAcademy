@@ -715,6 +715,20 @@ app.get('/api/wiki/search', auth('wiki.view'), (req, res) => {
     }
   res.json(out.sort((a, b) => b.score - a.score).slice(0, 60).map(({ score, ...r }) => ({ ...r, mode })));
 });
+// "Where do I click?" picture cards: every picture with a caption in the wiki pages this person may read
+// (the SOP screenshots with their numbered markers, and any picture a hotel adds with a caption).
+const PIC_RE = /!\[([^\]]{3,})\]\((\/api\/(?:sopimg|files)\/[\w.-]+)\)/g;
+app.get('/api/picture-cards', auth('wiki.view'), (req, res) => {
+  const lang = langOf(req.user), out = [];
+  for (const p of db().wiki.filter(p => canSeePage(p, req.user))) {
+    const body = String(pick(p.body, lang) || ''), title = pick(p.title, lang);
+    let n = 0;
+    for (const m of body.matchAll(PIC_RE)) out.push({ id: p.id + '-' + n++, pageId: p.id, page: title, category: p.category || '', src: m[2], caption: m[1].trim() });
+  }
+  // SOP order: by page title (A1, A2 … B1 …), pictures in page order
+  const key = s => String(s).replace(/(\d+)/g, d => d.padStart(4, '0'));
+  res.json(out.sort((a, b) => key(a.page).localeCompare(key(b.page)) || a.id.localeCompare(b.id, undefined, { numeric: true })));
+});
 app.get('/api/wiki/:id', auth('wiki.view'), (req, res) => {
   const p = db().wiki.find(x => x.id === req.params.id);
   if (!p || !canSeePage(p, req.user)) return bad(res, 'Page not found', 404);
