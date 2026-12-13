@@ -2,7 +2,7 @@
 
 /* ---------------- HOME ---------------- */
 route('home', async page => {
-  const d = await GET('/api/home');
+  const [d, ns] = await Promise.all([GET('/api/home'), nextStepCard({ quiet: !S.me.newHire })]);
   const m = S.settings.modules;
   const ob = d.onboarding;
   const me = can('progress.view') && m.learning ? await GET('/api/academy/person/me').catch(() => null) : null;
@@ -35,6 +35,7 @@ route('home', async page => {
       </div>
       <div class="hero-img" ${S.settings.pagePhotos?.home ? `style="background-image:url('${esc(S.settings.pagePhotos.home)}')"` : ''}></div>
     </section>
+    ${ns}
     ${tiles.length ? `<div class="tiles">${tiles.join('')}</div>` : ''}
     ${ringPct != null || next.length ? `<div class="home-row">
       ${ringPct != null ? `<div class="card home-card" data-tour="home-onboarding"><div class="card-head"><h2 class="hc-title"><span class="hc-ico">${navIcon('stats')}</span>${t('Your training progress')}</h2><a class="more" href="#/${ob ? 'onboarding' : 'progress'}">${t('View details')} →</a></div>
