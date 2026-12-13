@@ -1449,3 +1449,12 @@ Object.assign(DE, {
   '3 questions · keep your streak of {0} days': '3 Fragen · halte deine Serie von {0} Tagen',
   '3 questions · about 2 minutes': '3 Fragen · ca. 2 Minuten',
 });
+// wiki search modes
+Object.assign(DE, {
+  'Search in': 'Suchen in', 'All words': 'Alle Wörter', 'Exact phrase': 'Genauer Ausdruck', 'Main subject': 'Hauptthema',
+  'Pages with any of the words – the best matches first': 'Seiten mit einem der Wörter – die besten Treffer zuerst',
+  'Only the words exactly as typed, in this order (or put the search in "quotes")': 'Nur genau diese Wörter in dieser Reihenfolge (oder die Suche in „Anführungszeichen“ setzen)',
+  'Only pages whose title is about these words': 'Nur Seiten, deren Titel von diesen Wörtern handelt',
+  'Search all words instead': 'Stattdessen alle Wörter suchen', 'No page has exactly this phrase.': 'Keine Seite enthält genau diesen Ausdruck.',
+  'No page has this as its main subject.': 'Keine Seite hat das als Hauptthema.', 'exact phrase': 'genauer Ausdruck', 'main subject': 'Hauptthema',
+});

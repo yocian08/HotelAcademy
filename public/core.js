@@ -143,7 +143,7 @@ function jumpToHit(root) {
   const qs = new URLSearchParams(location.hash.split('?')[1] || '');
   const q = qs.get('q'), h = qs.get('h');
   if (!q || !root) return;
-  markWords(root, q.split(/\s+/).filter(w => w.length >= 2));
+  markWords(root, /^".+"$/.test(q.trim()) ? [q.trim().slice(1, -1)] : q.split(/\s+/).filter(w => w.length >= 2));
   const marks = $$('mark', root);
   let target = marks[0];
   if (h) {
