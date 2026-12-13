@@ -46,6 +46,8 @@ const setToken = tok => {
 const HOTEL_KEY = 'hh-hotel' + BASE;
 const getHotel = () => { try { return localStorage.getItem(HOTEL_KEY) || ''; } catch { return ''; } };
 // a cover picture: signed-in pictures (/api/…) need the access token, like any picture in a page
+// an uploaded photo is used as a cover; a Shiji screenshot is not (it stays in the text, the title picture is the cover)
+const ownPhoto = p => (p && !/^\/api\/sopimg\//.test(p) ? p : '');
 const coverUrl = p => esc(/^\/api\//.test(p || '') ? fileUrl(p) : p || '');
 function fileUrl(p) {
   const tok = getToken(), h = S.hotel || getHotel();
