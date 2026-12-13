@@ -2258,3 +2258,59 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
   .td-person { max-width: none; }
   .td-call { margin-left: auto; }
 }
+
+/* ---------- phones: everything fits the screen ----------
+   Plain tables become one card per row (labels come from the column names, see fitTables in core.js).
+   Real grids (competencies, compliance, permissions, practice) stay grids you swipe, first column pinned. */
+.tbl-hint { display: none; font-size: 12.5px; color: var(--muted); margin: 0 0 6px; }
+.toggle-txt { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .tbl-wrap:has(> table.tbl-stack), .pr-team:has(> table.tbl-stack) { border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: transparent; padding: 0; }
+  table.tbl-stack, table.tbl-stack tbody, table.tbl-stack tr, table.tbl-stack td { display: block; width: 100%; box-sizing: border-box; }
+  table.tbl-stack thead { display: none; }
+  table.tbl-stack tr { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px; margin-bottom: 10px; }
+  table.tbl-stack tr:hover td { background: none; }
+  table.tbl-stack td { display: block; padding: 6px 0; border: 0; text-align: right; overflow-wrap: anywhere; white-space: normal !important; }
+  table.tbl-stack td::after { content: ""; display: block; clear: both; }
+  table.tbl-stack td::before { content: attr(data-label); float: left; max-width: 45%; margin-right: 12px; color: var(--muted); font-size: 12.5px; font-weight: 500; text-align: left; line-height: 1.7; }
+  table.tbl-stack td:first-child { text-align: left; font-weight: 650; font-size: 15px; padding: 4px 0 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  table.tbl-stack td:first-child::before, table.tbl-stack td[data-label=""]::before { display: none; }
+  table.tbl-stack td[data-label=""] { padding-top: 8px; }
+  table.tbl-stack td[data-label=""] .btn { margin: 2px 0 2px 4px; }
+  table.tbl-stack td.tbl-empty, table.tbl-stack td.gx-hide-sm { display: none; }
+  table.tbl-stack td > .row { justify-content: flex-end; }
+  table.tbl-stack td > .bar { margin-top: 6px; }
+  details > table.tbl-stack { margin-top: 8px; }
+
+  .tbl-hint { display: block; }
+  .tbl-hint[hidden] { display: none; }
+  .tbl-wrap:has(> table.tbl-grid), .pr-team { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.tbl-grid th:first-child, table.tbl-grid td:first-child { position: sticky; left: 0; z-index: 2; background: #fff; box-shadow: 1px 0 0 var(--line); min-width: 128px !important; width: 128px; max-width: 150px; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+  table.tbl-grid { width: max-content; min-width: 100%; }
+  table.tbl-grid tr.sec td:first-child { background: #fafafa; }
+  .perm-tbl td.gcol, .perm-tbl th.gcol { min-width: 96px; }
+  .cp-tbl th { min-width: 96px; }
+  table.tbl-grid th, table.tbl-grid td { padding: 9px 10px; }
+
+  /* side-scrolling chip rows and tabs fade out at the edge, so you can see there is more */
+  .kb-chips, .ct .seg { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); padding-right: 36px; }
+
+  /* long labels in pills wrap instead of running off the screen */
+  .pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+  /* segmented controls: short labels stay on one line */
+  .seg button { white-space: nowrap; padding: 8px 8px; font-size: 14px; }
+
+  /* home: "Next in your onboarding" – button under the text, not squeezing it */
+  .home-card { padding: 16px; }
+  .home-card .card-head { flex-wrap: wrap; }
+  .next { flex-wrap: wrap; align-items: flex-start; }
+  .next .grow { flex: 1 1 calc(100% - 64px); min-width: 0; }
+  .next .grow b { display: block; overflow-wrap: anywhere; }
+  .next > .btn { margin-left: auto; }
+  .prog-wrap { gap: 16px; justify-content: center; }
+  .pstats { min-width: 0; flex: 1 1 220px; }
+
+  /* save bars: a clear bar, not a fog over the text */
+  .sticky-save { background: var(--bg); border-top: 1px solid var(--line); padding: 10px 0 8px; margin-top: 12px; }
+}

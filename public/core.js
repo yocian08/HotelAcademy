@@ -96,6 +96,40 @@ document.addEventListener('focusin', e => { const el = e.target; if (el.dataset 
 function mountWidgets(root) {
   $$('[data-widget="freiplatz"]', root).forEach(freiplatzCalc);
 }
+
+/* ---------- tables on phones ----------
+   Plain lists (people, audit log, results …) become one card per row on small screens: every cell gets the
+   column name as a label. Grids that only make sense as a grid (competencies, compliance, permissions,
+   practice) stay a grid you swipe sideways, with the first column pinned and a hint above it. */
+const GRID_TABLES = '.matrix, .perm-tbl, .cp-tbl, .pr-team table, .md table';
+function fitTables(root) {
+  $$('table.tbl', root).forEach(tb => {
+    if (tb.matches(GRID_TABLES)) { tb.classList.add('tbl-grid'); return; }
+    tb.classList.add('tbl-stack');
+    const heads = $$('thead th', tb).map(th => th.textContent.trim());
+    $$('tbody tr', tb).forEach(tr => {
+      let col = 0;
+      [...tr.cells].forEach(td => {
+        if (!td.hasAttribute('data-label')) td.setAttribute('data-label', heads[col] || '');
+        if (!td.textContent.trim() && !td.querySelector('button, a, input, select, img, svg')) td.classList.add('tbl-empty');
+        col += td.colSpan || 1;
+      });
+    });
+  });
+  $$('table.tbl-grid', root).forEach(tb => {
+    const wrap = tb.closest('.tbl-wrap, .pr-team'); if (!wrap) return;
+    const wide = wrap.scrollWidth > wrap.clientWidth + 4;
+    const prev = wrap.previousElementSibling, hint = prev && prev.classList.contains('tbl-hint') ? prev : null;
+    if (wide && !hint) wrap.insertAdjacentHTML('beforebegin', `<div class="tbl-hint">${esc(t('Swipe sideways to see all columns'))} →</div>`);
+    if (!wide && hint) hint.hidden = true; else if (hint) hint.hidden = false;
+  });
+}
+let fitQueued = false;
+new MutationObserver(() => {
+  if (fitQueued) return; fitQueued = true;
+  requestAnimationFrame(() => { fitQueued = false; const p = document.getElementById('page'); if (p) fitTables(p); });
+}).observe(document.documentElement, { childList: true, subtree: true });
+addEventListener('resize', () => { const p = document.getElementById('page'); if (p) fitTables(p); });
 /** Free place calculator: accommodation share and meals, per person and night, and the Way B totals. */
 function freiplatzCalc(host) {
   const P = { b: 9.5, l: 12, d: 14, q: 7.5 };

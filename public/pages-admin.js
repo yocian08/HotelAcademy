@@ -315,7 +315,7 @@ async function embedSettings(host) {
     allow="clipboard-write" loading="lazy"></iframe>
 </div>`;
   host.innerHTML = `
-    <label class="toggle"><input type="checkbox" id="em-demo" ${cfg.demo ? 'checked' : ''}> <b>Public demo on</b> – anyone with the link can try it at <a href="${demoUrl}" target="_blank">${esc(demoUrl)}</a></label>
+    <label class="toggle"><input type="checkbox" id="em-demo" ${cfg.demo ? 'checked' : ''}> <span class="toggle-txt"><b>Public demo on</b> – anyone with the link can try it at <a href="${demoUrl}" target="_blank">${esc(demoUrl)}</a></span></label>
     <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Websites allowed to embed it</span><div id="em-origins"></div>
       <small class="muted">The exact address of your website, e.g. https://www.jufahotels.com (also add the version without www if you use it). Other websites can't show the platform in a frame.</small></div>
     <label class="f"><span>Reset the demo every … hours</span><input type="number" id="em-hours" min="1" max="720" value="${cfg.resetHours || 24}" style="width:100px"></label>
