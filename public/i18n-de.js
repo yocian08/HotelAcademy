@@ -242,7 +242,7 @@ Object.assign(DE, { 'Learn': 'Lernen', 'Insights': 'Auswertung', 'Shift': 'Schic
   '{0} page': '{0} Seite', '{0} pages': '{0} Seiten', 'No pages in this category': 'Keine Seiten in dieser Kategorie', 'Wiki areas': 'Wiki-Bereiche',
   'Group the wiki categories into a few areas. The wiki start page shows one tile per area. Categories without an area appear under “More”.': 'Fasse die Wiki-Kategorien zu wenigen Bereichen zusammen. Die Wiki-Startseite zeigt pro Bereich eine Kachel. Kategorien ohne Bereich erscheinen unter „Weitere“.',
   '+ Add area': '+ Bereich hinzufügen', 'Area name': 'Name des Bereichs', 'Remove': 'Entfernen', 'No areas yet – the wiki shows one flat list of categories.': 'Noch keine Bereiche – das Wiki zeigt eine einfache Liste der Kategorien.' });
-Object.assign(EN, { 'Erste Schritte & Einarbeitung': 'Getting started & onboarding', 'Shiji / Daylight – Anleitungen': 'Shiji / Daylight – how-to guides', 'SOPs nach Abteilung': 'SOPs by department', 'JUFA Academy, Recht & Leitung': 'JUFA Academy, law & management', 'Für Trainer:innen': 'For trainers' });
+Object.assign(EN, { 'Rezeption-SOPs (Shiji)': 'Reception SOPs (Shiji)', 'SOP B – Check-in, Schlüssel, VIP & Zimmerplan': 'SOP B – Check-in, keys, VIP & room plan', 'SOP C – Gruppen, M&E & Raumplaner': 'SOP C – Groups, M&E & room planner', 'Erste Schritte & Einarbeitung': 'Getting started & onboarding', 'Shiji / Daylight – Anleitungen': 'Shiji / Daylight – how-to guides', 'SOPs nach Abteilung': 'SOPs by department', 'JUFA Academy, Recht & Leitung': 'JUFA Academy, law & management', 'Für Trainer:innen': 'For trainers' });
 
 /* plan assignment */
 Object.assign(DE, { '{0} people': '{0} Personen', '{0} person': '{0} Person', 'Assigned by hand': 'Manuell zugewiesen', 'Who gets this plan': 'Wer bekommt diesen Plan',
@@ -1215,7 +1215,7 @@ Object.assign(DE, {
   'Do it again': 'Nochmal machen',
   'No exercises yet': 'Noch keine Übungen',
   'Add the starter exercises or write your own.': 'Füge die Start-Übungen hinzu oder schreib eigene.',
-  '{0} starter exercises added': '{0} Start-Übungen hinzugefügt', '{0} starter exercises added, {1} updated': '{0} Start-Übungen hinzugefügt, {1} aktualisiert',
+  '{0} starter exercises added': '{0} Start-Übungen hinzugefügt', '{0} starter exercises added, {1} updated': '{0} Start-Übungen hinzugefügt, {1} aktualisiert', 'Exam: keep these questions out of the daily 2 minutes': 'Prüfung: diese Fragen nicht in „Täglich 2 Minuten“ verwenden',
   'All starter exercises are already there': 'Alle Start-Übungen sind schon da',
   'Show me where': 'Zeig mir, wo',
   'Task completed. Well done!': 'Aufgabe erledigt. Gut gemacht!',
