@@ -693,7 +693,7 @@ async function courseView(page, cid, lid) {
       ${hasExam ? `<li><a class="lx-mod exam ${passed ? 'done' : !nextLesson ? 'next' : ''}" href="#/learning/${cid}/exam" data-tour="course-exam">
           <span class="lx-thumb">${obxArt(c.id + 'x', 'task')}<b>?</b></span>
           <span class="grow"><span class="lx-st">${passed ? `<span class="ok">${OB_TICK}${t('Passed')} · ${best}%</span>` : !nextLesson ? `<span class="nx">${t('Up next')}</span>` : t('After the lessons')}</span>
-            <b>${t('Final exam')}</b><small>${t('{0} questions · you need {1}% to pass. You can retake it as often as you like.', c.exam.drawCount || c.exam.questions.length, c.exam.passMark)}</small></span><span class="lx-go" aria-hidden="true">→</span></a></li>` : ''}</ol>
+            <b>${t('Final exam')}</b><small>${t('{0} questions · you need {1}% to pass.', c.exam.drawCount || c.exam.questions.length, c.exam.passMark)} ${c.retryAt ? t('You can try again {0}.', esc(whenText(c.retryAt))) : c.exam.retakeWaitMins ? t('If you do not pass, you can try again after {0}.', waitText(c.exam.retakeWaitMins)) : t('You can retake it as often as you like.')}</small></span><span class="lx-go" aria-hidden="true">→</span></a></li>` : ''}</ol>
     </div>`;
     return;
   }
@@ -758,11 +758,29 @@ async function courseDone(page, c, { passed, p }) {
   obConfetti();
 }
 
+/** "in 25 minutes" / "today at 14:30" / "on 14 Dec at 09:00" */
+function whenText(iso) {
+  const d = new Date(iso), mins = Math.ceil((d - Date.now()) / 60000);
+  if (mins <= 60) return t('in {0} minutes', Math.max(1, mins));
+  const time = d.toLocaleTimeString(LANG() === 'de' ? 'de-AT' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? t('today at {0}', time) : t('on {0} at {1}', d.toLocaleDateString(LANG() === 'de' ? 'de-AT' : 'en-GB', { day: 'numeric', month: 'short' }), time);
+}
+const waitText = m => m >= 1440 && m % 1440 === 0 ? (m === 1440 ? t('1 day') : m === 10080 ? t('1 week') : t('{0} days', m / 1440)) : m >= 60 && m % 60 === 0 ? (m === 60 ? t('1 hour') : t('{0} hours', m / 60)) : t('{0} minutes', m);
 async function courseExam(page, cid) {
   const c = await GET('/api/courses/' + cid + '?exam=1');
+  const crumbs = `<div class="crumbs"><a href="#/learning">${t('Training')}</a> / <a href="#/learning/${cid}">${esc(L(c.title))}</a> / ${t('Exam')}</div>`;
+  if (c.retryAt) {
+    page.innerHTML = `<div class="page narrow">${crumbs}
+      <div class="card ex-wait"><h1>${t('Take a break first')}</h1>
+        <p>${t('You can try the exam again {0}.', `<b>${esc(whenText(c.retryAt))}</b>`)} ${t('Use the time to read the lessons again – that is what helps most.')}</p>
+        <div class="row">${c.lessons.length ? `<a class="btn primary" href="#/learning/${cid}/${c.lessons[0].id}">${t('Read the lessons again')} →</a>` : ''}<a class="btn" href="#/learning/${cid}">${t('Back to the course')}</a></div></div></div>`;
+    return;
+  }
+  const wait = c.exam.retakeWaitMins || 0;
+  const rule = wait ? t('If you do not pass, you can try again after {0}.', waitText(wait)) : t('You can retake it as often as you like.');
   page.innerHTML = `<div class="page narrow">
-    <div class="crumbs"><a href="#/learning">Training</a> / <a href="#/learning/${cid}">${esc(L(c.title))}</a> / ${t('Exam')}</div>
-    <div class="page-head"><div><h1>Final exam</h1><p>${t('{0} questions · you need {1}% to pass. You can retake it as often as you like.', c.exam.questions.length, c.exam.passMark)}</p></div></div>
+    ${crumbs}
+    <div class="page-head"><div><h1>${t('Final exam')}</h1><p>${t('{0} questions · you need {1}% to pass.', c.exam.questions.length, c.exam.passMark)} ${rule}</p></div></div>
     <div id="qs">${c.exam.questions.map((q, i) => `<div class="q" data-q="${q.id}"><div class="muted small">${t('Question {0}', i + 1)}${q.type === 'multi' ? ' · ' + t('select all that apply') : ''}</div><h3 style="margin-top:4px">${esc(L(q.text))}</h3>
       ${q.options.map((o, k) => `<label class="opt" data-k="${k}"><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="${q.id}" value="${k}"> <span>${esc(L(o))}</span></label>`).join('')}</div>`).join('')}</div>
     <div id="res"></div>
@@ -777,15 +795,20 @@ async function courseExam(page, cid) {
       const box = $(`[data-q="${res.id}"]`);
       $$('.opt', box).forEach(o => {
         const k = +o.dataset.k;
-        if (res.answer.includes(k)) o.classList.add('right'); else if (res.given.includes(k)) o.classList.add('wrong');
+        if (r.secret) { if (res.given.includes(k)) o.classList.add(res.correct ? 'right' : 'wrong'); }
+        else if (res.answer.includes(k)) o.classList.add('right'); else if (res.given.includes(k)) o.classList.add('wrong');
         $('input', o).disabled = true;
       });
-      if (L(res.explain)) box.insertAdjacentHTML('beforeend', `<div class="explain ${res.correct ? 'ok' : 'bad'}"><b>${res.correct ? t('Correct.') : t('Not quite.')}</b> ${esc(L(res.explain))}</div>`);
+      if (r.secret) box.insertAdjacentHTML('beforeend', `<div class="explain ${res.correct ? 'ok' : 'bad'}"><b>${res.correct ? t('Correct.') : t('Not right yet.')}</b></div>`);
+      else if (L(res.explain)) box.insertAdjacentHTML('beforeend', `<div class="explain ${res.correct ? 'ok' : 'bad'}"><b>${res.correct ? t('Correct.') : t('Not quite.')}</b> ${esc(L(res.explain))}</div>`);
     });
+    const wrongN = r.results.filter(x => !x.correct).length;
+    const again = r.passed ? '' : r.retryAt ? `<p class="muted">${t('You can try again {0}.', esc(whenText(r.retryAt)))}</p>` : '';
     $('#res').innerHTML = `<div class="card" style="margin-top:18px;text-align:center;padding:28px">
-      <h2 style="margin:8px 0">${r.passed ? 'You passed!' : 'Not quite yet'}</h2>
-      <p class="muted">${t('You scored {0}% (pass mark {1}%).', `<b>${r.score}</b>`, c.exam.passMark)} ${r.passed ? t('Great work.') : t('Correct answers are shown in green above — review them and try again.')}</p>
-      <div class="row" style="justify-content:center">${r.passed ? '<span id="ex-next"></span><a class="btn" href="#/learning">Back to training</a>' : `<button class="btn primary" onclick="router()">Try again</button><a class="btn" href="#/learning/${cid}">Review lessons</a>`}</div></div>`;
+      <h2 style="margin:8px 0">${r.passed ? t('You passed!') : t('Not quite yet')}</h2>
+      <p class="muted">${t('You scored {0}% (pass mark {1}%).', `<b>${r.score}</b>`, c.exam.passMark)} ${r.passed ? t('Great work.') : r.secret ? t('{0} question(s) were not right – they are marked red above. Read the lessons again, then try once more.', wrongN) : t('Correct answers are shown in green above — review them and try again.')}</p>
+      ${again}
+      <div class="row" style="justify-content:center;flex-wrap:wrap">${r.passed ? `<span id="ex-next"></span><a class="btn" id="ex-cert" target="_blank" href="${fileUrl('/api/certificates/' + cid)}">${t('Certificate (PDF)')}</a><a class="btn" href="#/learning">${t('Back to training')}</a>` : `${r.retryAt ? '' : `<button class="btn primary" onclick="router()">${t('Try again')}</button>`}<a class="btn ${r.retryAt ? 'primary' : ''}" href="#/learning/${cid}">${t('Review lessons')}</a>`}</div></div>`;
     $('#sub').remove();
     $('#res').scrollIntoView({ behavior: 'smooth' });
     if (r.passed) { obConfetti(); const nx = await lxNext(cid); if (nx && $('#ex-next')) $('#ex-next').outerHTML = `<a class="btn primary" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>`; }
@@ -810,10 +833,10 @@ async function courseEdit(page, cid) {
       <label class="toggle"><input type="checkbox" id="cpub" ${c.published ? 'checked' : ''}> Published (visible to staff)</label>
       <div class="row" style="gap:18px"><label class="toggle"><input type="checkbox" id="cman" ${c.mandatory ? 'checked' : ''}> Mandatory for the departments above</label>
         <label class="row small">Valid for <input type="number" id="cval" min="0" max="120" value="${c.validMonths || 0}" style="width:70px"> months <span class="muted">(0 = no expiry, e.g. 12 = retake yearly)</span></label></div>
-      <label class="toggle"><input type="checkbox" id="cnd" ${c.noDaily ? 'checked' : ''}> ${t('Exam: keep these questions out of the daily 2 minutes')}</label>
+      <label class="toggle"><input type="checkbox" id="cnd" ${c.noDaily ? 'checked' : ''}> <span class="toggle-txt"><b>${t('Real exam')}</b> – ${t('questions stay secret: not in the daily 2 minutes, and after an attempt people only see which answers were wrong, not the right ones')}</span></label>
     </div>
     <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Lessons</h2><button class="btn sm" id="addL">+ Add lesson</button></div><div id="ls"></div></div>
-    <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Exam</h2><div class="row"><label class="row small">Pass mark <input type="number" id="pm" min="0" max="100" value="${c.exam.passMark}" style="width:70px"> %</label><label class="row small" title="0 = all questions">Questions per attempt <input type="number" id="dc" min="0" value="${c.exam.drawCount || 0}" style="width:70px"></label><button class="btn sm" id="addQ">+ Add question</button></div></div><div id="qs"></div></div>
+    <div class="section"><div class="row between" style="margin-bottom:10px"><h2>Exam</h2><div class="row"><label class="row small">Pass mark <input type="number" id="pm" min="0" max="100" value="${c.exam.passMark}" style="width:70px"> %</label><label class="row small" title="0 = all questions">Questions per attempt <input type="number" id="dc" min="0" value="${c.exam.drawCount || 0}" style="width:70px"></label><label class="row small" title="${esc(t('0 = straight away. After a failed attempt the exam opens again after this time.'))}">${t('Wait before a retake')} <input type="number" id="rw" min="0" max="10080" step="5" value="${c.exam.retakeWaitMins || 0}" style="width:80px"> ${t('min')}</label><button class="btn sm" id="addQ">+ Add question</button></div></div><div id="qs"></div></div>
     <div class="sticky-save">${cid ? '<button class="btn danger" id="del">Delete course</button>' : ''}<a class="btn" href="#/learning${cid ? '/' + cid : ''}">Cancel</a><button class="btn primary" id="save">Save course</button></div></div>`;
   const deps = chipSelect($('#cdp'), S.settings.departments, c.departments);
   let cover = c.cover || '';
@@ -865,7 +888,7 @@ async function courseEdit(page, cid) {
     syncLessons(); syncQs();
     const bad = draft.exam.questions.findIndex(q => L(q.text) && !q.answer.length);
     if (bad >= 0) throw new Error(t('Question {0} has no correct answer ticked', bad + 1));
-    const body = { title: setL(c.title, $('#ct').value), description: setL(c.description, $('#cd').value), departments: deps.value, published: $('#cpub').checked, mandatory: $('#cman').checked, validMonths: +$('#cval').value, noDaily: $('#cnd').checked, cover, lessons: draft.lessons, exam: { passMark: +$('#pm').value, drawCount: +$('#dc').value, questions: draft.exam.questions } };
+    const body = { title: setL(c.title, $('#ct').value), description: setL(c.description, $('#cd').value), departments: deps.value, published: $('#cpub').checked, mandatory: $('#cman').checked, validMonths: +$('#cval').value, noDaily: $('#cnd').checked, cover, lessons: draft.lessons, exam: { passMark: +$('#pm').value, drawCount: +$('#dc').value, retakeWaitMins: +$('#rw').value, questions: draft.exam.questions } };
     const r = cid ? await PUT('/api/courses/' + cid, body) : await POST('/api/courses', body);
     toast('Course saved'); location.hash = '#/learning/' + r.id;
   });

@@ -779,7 +779,9 @@ app.get('/api/courses/:id', auth('training.view', 'content.edit'), (req, res) =>
   if (!c || (!c.published && !canEdit(req.user))) return bad(res, 'Course not found', 404);
   const p = look(db()).progress(req.user.id, c.id) || { lessonsDone: [], attempts: [] };
   const out = JSON.parse(JSON.stringify(c));
+  const retryAt = retryAtFor(c, p);
   if (!(canEdit(req.user) && req.query.edit)) {
+    if (retryAt && req.query.exam) { out.exam.questions = []; return res.json({ ...out, retryAt, progress: { lessonsDone: p.lessonsDone, attempts: p.attempts.map(a => ({ score: a.score, passed: a.passed, at: a.at })) } }); }
     // Question bank: draw a random set for this attempt and remember it, so grading uses exactly these questions.
     const n = c.exam.drawCount;
     if (n && n < out.exam.questions.length && req.query.exam) {
@@ -791,8 +793,15 @@ app.get('/api/courses/:id', auth('training.view', 'content.edit'), (req, res) =>
     }
     out.exam.questions.forEach(q => { delete q.answer; delete q.explain; });
   }
-  res.json({ ...out, progress: { lessonsDone: p.lessonsDone, attempts: p.attempts.map(a => ({ score: a.score, passed: a.passed, at: a.at })) } });
+  res.json({ ...out, retryAt, progress: { lessonsDone: p.lessonsDone, attempts: p.attempts.map(a => ({ score: a.score, passed: a.passed, at: a.at })) } });
 });
+// Retake wait: after a failed attempt, the next one opens only after the course's waiting time (0 = straight away).
+function retryAtFor(c, p) {
+  const wait = c.exam && c.exam.retakeWaitMins || 0, last = p && p.attempts && p.attempts[p.attempts.length - 1];
+  if (!wait || !last || last.passed) return null;
+  const at = new Date(Date.parse(last.at) + wait * 60000);
+  return at > new Date() ? at.toISOString() : null;
+}
 function courseFields(b) {
   const lessons = (b.lessons || []).map(l => ({ id: l.id || id('l'), title: hasText(l.title) ? tx(l.title, 200) : 'Lesson', body: tx(l.body, 200000) }));
   const questions = (b.exam?.questions || []).map(q => {
@@ -801,7 +810,7 @@ function courseFields(b) {
     return { id: q.id || id('q'), text: tx(q.text, 1000), type, options, answer: (q.answer || []).map(Number).filter(i => i >= 0 && i < options.length), explain: tx(q.explain, 1000) };
   }).filter(q => hasText(q.text) && q.options.length >= 2);
   return { title: hasText(b.title) ? tx(b.title, 200) : 'Untitled course', description: tx(b.description, 2000), departments: (b.departments || []).map(x => str(x, 80)), published: !!b.published,
-    lessons, exam: { passMark: Math.min(100, Math.max(0, Number(b.exam?.passMark) || 70)), drawCount: Math.max(0, Math.min(questions.length, Number(b.exam?.drawCount) || 0)), questions },
+    lessons, exam: { passMark: Math.min(100, Math.max(0, Number(b.exam?.passMark) || 70)), drawCount: Math.max(0, Math.min(questions.length, Number(b.exam?.drawCount) || 0)), retakeWaitMins: Math.max(0, Math.min(10080, Math.round(Number(b.exam?.retakeWaitMins) || 0))), questions },
     mandatory: !!b.mandatory, validMonths: Math.max(0, Math.min(120, Number(b.validMonths) || 0)), cover: imgPath(b.cover), noDaily: !!b.noDaily };
 }
 app.post('/api/courses', auth('content.central'), (req, res) => {
@@ -825,14 +834,17 @@ app.post('/api/courses/:id/lessons/:lid', auth('training.view'), (req, res) => {
 });
 app.post('/api/courses/:id/exam', auth('training.view'), (req, res) => {
   const c = db().courses.find(x => x.id === req.params.id);
-  if (!c) return bad(res, 'Not found', 404);
-  const answers = req.body?.answers || {};
+  if (!c || (!c.published && !canEdit(req.user))) return bad(res, 'Not found', 404);
+  if (!c.exam.questions.length) return bad(res, 'This course has no exam');
+  const answers = req.body?.answers && typeof req.body.answers === 'object' ? req.body.answers : {};
   const prog = progressFor(req.user.id, c.id);
+  const wait = retryAtFor(c, prog);
+  if (wait) return res.status(429).json({ error: 'You can try again later', retryAt: wait });
   const drawn = c.exam.drawCount && prog.pendingDraw ? c.exam.questions.filter(q => prog.pendingDraw.includes(q.id)) : null;
   if (c.exam.drawCount && c.exam.drawCount < c.exam.questions.length && !drawn?.length) return bad(res, 'Please open the exam again');
   delete prog.pendingDraw;
   const results = (drawn || c.exam.questions).map(q => {
-    const given = [...new Set((answers[q.id] || []).map(Number))].sort();
+    const given = [...new Set((Array.isArray(answers[q.id]) ? answers[q.id] : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < q.options.length))].sort();
     const correct = [...q.answer].sort();
     return { id: q.id, correct: given.length === correct.length && given.every((v, i) => v === correct[i]), answer: q.answer, given, explain: q.explain || '' };
   });
@@ -840,7 +852,11 @@ app.post('/api/courses/:id/exam', auth('training.view'), (req, res) => {
   const attempt = { score, passed: score >= c.exam.passMark, at: now(), results };
   progressFor(req.user.id, c.id).attempts.push(attempt);
   save();
-  res.json(attempt);
+  // Real exams (kept out of the daily 2 minutes): say which questions were wrong, never the right answers –
+  // otherwise the answers could simply be copied for the next attempt or passed on to colleagues.
+  const secret = !!c.noDaily;
+  res.json({ score, passed: attempt.passed, at: attempt.at, secret, retryAt: retryAtFor(c, prog),
+    results: secret ? results.map(r => ({ id: r.id, correct: r.correct, given: r.given })) : results });
 });
 
 // ---------- threads ----------
