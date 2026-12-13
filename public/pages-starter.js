@@ -82,6 +82,7 @@ route('glossary', async page => {
         + (q.trim() ? `<p class="center"><a class="btn" href="#/wiki?q=${encodeURIComponent(q.trim())}">${t('Search the wiki for "{0}"', esc(q.trim()))} →</a></p>` : '');
       return;
     }
+    $('#gl-list').classList.toggle('gl-compact', !searching && !mine);
     if (searching) { $('#gl-list').innerHTML = `<div class="gl-grid">${shown.map(g => glossCard(g, { edit: mayEdit })).join('')}</div>`; }
     else {
       const by = {}; shown.forEach(g => (by[glossLetter(g)] = by[glossLetter(g)] || []).push(g));
@@ -90,6 +91,8 @@ route('glossary', async page => {
     wire();
   };
   const wire = () => {
+    // compact list on phones: tap a word to see its example and wiki link
+    $$('#gl-list.gl-compact .gl-card').forEach(c => c.onclick = e => { if (!e.target.closest('button, a')) c.classList.toggle('is-open'); });
     $$('#gl-list [data-star]').forEach(b => b.onclick = act(async () => {
       const g = data.terms.find(x => x.id === b.dataset.star);
       await POST(`/api/glossary/${g.id}/star`, { on: !g.starred });
