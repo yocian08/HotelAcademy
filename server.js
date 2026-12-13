@@ -105,6 +105,16 @@ app.use('/api', (req, res, next) => {
   });
   next();
 });
+// Install on the phone (web app manifest) and the offline helper. The helper must always be fresh.
+app.get('/sw.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); res.sendFile(path.join(__dirname, 'public', 'sw.js')); });
+app.get(['/manifest.webmanifest', '/demo/manifest.webmanifest'], (req, res) => {
+  const demo = req.path.startsWith('/demo'), s = (demo ? demoStore() : main).data?.settings || {};
+  const name = String(s.hotelName || 'HotelHub').slice(0, 60), accent = /^#[0-9a-f]{6}$/i.test(s.accent || '') ? s.accent : '#f9c51b';
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.json({ name: demo ? name + ' Demo' : name, short_name: name.length > 12 ? name.split(/\s+/)[0].slice(0, 12) : name, start_url: demo ? '/demo/' : '/',
+    scope: demo ? '/demo/' : '/', display: 'standalone', background_color: '#f7f5f0', theme_color: accent, lang: s.defaultLang || 'de',
+    icons: [{ src: '/img/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] });
+});
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/vendor/marked.js', (req, res) => res.sendFile(path.join(__dirname, 'node_modules', 'marked', 'lib', 'marked.umd.js')));
 
