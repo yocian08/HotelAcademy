@@ -7,12 +7,19 @@ const Tours = (() => {
   function invalidate() { list = null; }
   const audienceOk = t => t.audience === 'all' || (t.audience === 'manager' ? isEditor() : !isEditor());
 
+  const START = ['home', 'first-week', 'today'];
   async function afterRender(routeName) {
     if (picking) return startPicker();
     // wait while the sign-in pop-ups (daily information, shift takeover) are open
+    // the person went to another page in the middle of a tour: close it and don't push it again until next sign-in
+    if (active && !active.preview && active.route !== routeName) { stop(); try { sessionStorage.setItem('hh-tour-later', '1'); } catch {} }
     if (!S.settings.modules.tours || active || window.hhStartupBusy) return;
+    let later = false; try { later = sessionStorage.getItem('hh-tour-later') === '1'; } catch {}
+    if (later) return;
     const tours = await load();
-    const t = tours.find(t => t.autoStart && t.route === routeName && audienceOk(t) && !S.toursSeen.includes(t.id));
+    // a Home tour also starts on the other start pages (new staff land on "My first week" or "Today", not Home)
+    const onRoute = t => t.route === routeName || (t.route === 'home' && START.includes(routeName));
+    const t = tours.find(t => t.autoStart && onRoute(t) && audienceOk(t) && !S.toursSeen.includes(t.id));
     if (t) setTimeout(() => start(t), 350);
   }
 
@@ -27,7 +34,7 @@ const Tours = (() => {
   function start(tour, { preview = false } = {}) {
     stop();
     if (!tour.steps.length) return;
-    active = { tour, i: 0, preview };
+    active = { tour, i: 0, preview, route: currentRoute()[0] };
     const spot = document.createElement('div'); spot.className = 'tour-spot';
     const card = document.createElement('div'); card.className = 'tour-card';
     document.body.append(spot, card);
@@ -54,6 +61,12 @@ const Tours = (() => {
     try { el = step.selector ? document.querySelector(step.selector) : null; } catch { el = null; }
     const grp = el && el.closest('details');
     if (grp && !grp.open) grp.open = true;
+    // phone: menu items sit in the closed slide-in menu – open it for this step, close it again when the step is elsewhere
+    const inSide = !!(el && el.closest('#side')), side = $('#side');
+    if (side && inSide && !side.classList.contains('open') && side.getBoundingClientRect().right <= 1) {
+      setSide(true); active.openedSide = true; return setTimeout(() => active && show(), 260);
+    }
+    if (side && !inSide && active.openedSide) { setSide(false); active.openedSide = false; }
     if (el) el.scrollIntoView({ block: 'center', behavior: 'instant' });
     const last = i === tour.steps.length - 1;
     card.innerHTML = `<h3>${esc(L(step.title))}</h3><p>${esc(L(step.body))}</p>
@@ -86,6 +99,7 @@ const Tours = (() => {
 
   function stop() {
     if (!active) return;
+    if (active.openedSide) setSide(false);
     active.spot.remove(); active.card.remove();
     window.removeEventListener('keydown', active.onKey);
     window.removeEventListener('resize', active.onResize);
