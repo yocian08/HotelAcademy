@@ -127,7 +127,7 @@ function obxCard(s, { dayNow = 1, dateOf, feature = false } = {}) {
   const when = s.day === 0 ? t('Before day 1') : t('Day {0}', s.day) + (dateOf ? ' · ' + dateOf(s.day).toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' }) : '');
   const size = s.type === 'wiki' && s.mins ? t('~{0} min read', s.mins) : s.type === 'course' && s.count ? t('{0} lessons', s.count) : s.type === 'checklist' && s.count ? t('{0} points', s.count) : '';
   const desc = L(s.desc || '');
-  const top = `<div class="obx-art">${s.cover ? `<div class="obx-photo" style="background-image:url('${esc(s.cover)}')"></div>` : obxArt(s.id, s.type)}</div>
+  const top = `<div class="obx-art">${s.cover ? `<div class="obx-photo" style="background-image:url('${coverUrl(s.cover)}')"></div>` : obxArt(s.id, s.type)}</div>
     <span class="obx-badge ob-${s.type}">${s.done ? OB_TICK : navIcon(ico)}</span>
     ${late ? `<span class="obx-flag bad">${t('Overdue')}</span>` : now ? `<span class="obx-flag">${t('Today')}</span>` : s.done ? `<span class="obx-flag ok">${t('Done')}</span>` : ''}`;
   const body = `<div class="obx-body"><h3>${esc(L(s.title))}</h3>
@@ -334,7 +334,7 @@ route('wiki', async (page, pid, sub) => {
     const readN = list.filter(p => p.read).length;
     $('#wl').innerHTML = (cat === '*' ? head(t('All pages'), t(list.length === 1 ? '{0} page' : '{0} pages', list.length), 'wiki')
       : head(cat, t(list.length === 1 ? '{0} page' : '{0} pages', list.length) + (list.length ? ' · ' + t('{0} of {1} read', readN, list.length) : ''), kbIcon(cat),
-        area && areas.length > 1 ? `<a class="kb-crumb" href="javascript:void 0" data-c="area:${esc(area.name)}">${esc(area.name)}</a>` : ''))
+        area && areas.length > 1 && area.name !== cat ? `<a class="kb-crumb" href="javascript:void 0" data-c="area:${esc(area.name)}">${esc(area.name)}</a>` : ''))
       + (list.length ? `<div class="kb-rows">${list.map(p => kbRow(p, { showCat: cat === '*' })).join('')}</div>`
         : emptyState(pages.length ? 'No pages in this category' : 'The wiki is empty', pages.length ? '' : 'Create your first page to get started.'));
     $$('#wl [data-c]').forEach(x => x.onclick = () => setCat(x.dataset.c));
@@ -433,7 +433,7 @@ async function wikiView(page, pid) {
   const nextHref = next ? `#/wiki/${next.id}` : p.requireRead && nextMust ? `#/wiki/${nextMust.id}` : '#/wiki';
   const nextLabel = next ? t('Next article') : p.requireRead && nextMust ? t('Next required page') : t('Back to the wiki');
   page.innerHTML = `<div class="page kb kb-article">
-    <div class="crumbs"><a href="#/wiki" data-gocat="">${t('Wiki')}</a>${area ? ` / <a ${goCat('area:' + area.name)}>${esc(area.name)}</a>` : ''}${p.category ? ` / <a ${goCat(p.category)}>${esc(p.category)}</a>` : ''}</div>
+    <div class="crumbs"><a href="#/wiki" data-gocat="">${t('Wiki')}</a>${area && area.name !== p.category ? ` / <a ${goCat('area:' + area.name)}>${esc(area.name)}</a>` : ''}${p.category ? ` / <a ${goCat(p.category)}>${esc(p.category)}</a>` : ''}</div>
     ${isFallback(p.body) ? `<div class="help" style="margin-bottom:14px">${t('This page is not translated yet – showing the other language.')}</div>` : ''}
     <header class="kb-head">
       <div class="kb-head-art">${img ? `<div class="obx-photo" style="background-image:url('${esc(img)}')"></div>` : obxArt(p.id, KB_TYPES[obxHash(p.category || '') % 4])}<span class="obx-badge ob-wiki">${navIcon(kbIcon(p.category))}</span></div>
@@ -575,7 +575,7 @@ route('learning', async (page, cid, a, b) => {
     <div class="page-head"><div><h1>Training</h1><p>${t('Learn. Grow. Deliver the best guest experience.')}</p></div>
       ${can('content.central') ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
     ${cont ? (() => { const cp = pct(cont.lessonsDone, cont.lessonCount + (cont.questionCount ? 1 : 0)); return `<a class="lx-cont" href="#/learning/${cont.id}">
-      <div class="lx-cont-art">${cont.cover ? `<div class="obx-photo" style="background-image:url('${esc(cont.cover)}')"></div>` : obxArt(cont.id, 'course')}<span class="obx-badge ob-course">${ic(coverIcon(cont))}</span></div>
+      <div class="lx-cont-art">${cont.cover ? `<div class="obx-photo" style="background-image:url('${coverUrl(cont.cover)}')"></div>` : obxArt(cont.id, 'course')}<span class="obx-badge ob-course">${ic(coverIcon(cont))}</span></div>
       <div class="lx-cont-txt"><p class="obx-kicker">${cont.lessonsDone ? t('Continue learning') : t('Your next course')}</p><h2>${esc(L(cont.title))}</h2>${L(cont.description) ? `<p>${esc(mdPlain(L(cont.description), 150))}</p>` : ''}
         <div class="lx-prog"><div class="obx-bar"><i style="width:${cp}%"></i></div><span>${t('{0}% complete', cp)}</span></div>
         <span class="btn primary">${cont.lessonsDone ? t('Continue course') : t('Start course')} →</span></div></a>`; })() : ''}
@@ -590,7 +590,7 @@ route('learning', async (page, cid, a, b) => {
           <div class="pstats"><div class="pstat"><span class="pstat-ico">${ic('learning')}</span><span>${t('Passed')}</span><b>${passedN} / ${visible.length}</b></div>
             ${me?.qualification ? `<div class="pstat"><span class="pstat-ico">${ic('competencies')}</span><span>${t('Mandatory')}</span><b>${me.qualification.coursesDone} / ${me.qualification.coursesTotal}</b></div>` : ''}
             <div class="pstat"><span class="pstat-ico">${ic('daily')}</span><span>${t('Lessons read')}</span><b>${visible.reduce((n, c) => n + c.lessonsDone, 0)}</b></div></div></div></div>
-        ${todo.length ? `<div class="card home-card"><div class="card-head"><h2 class="hc-title">${t('Up next')}</h2></div><div class="up-list">${todo.slice(0, 4).map(c => `<a class="up" href="#/learning/${c.id}"><span class="up-thumb" ${c.cover ? `style="background-image:url('${esc(c.cover)}')"` : ''}>${c.cover ? '' : ic(coverIcon(c))}</span><span class="grow"><b>${esc(L(c.title))}</b><span>${c.mandatory && mine(c) ? t('Mandatory') + ' · ' : ''}${t('{0} lessons', c.lessonCount)}</span></span></a>`).join('')}</div></div>
+        ${todo.length ? `<div class="card home-card"><div class="card-head"><h2 class="hc-title">${t('Up next')}</h2></div><div class="up-list">${todo.slice(0, 4).map(c => `<a class="up" href="#/learning/${c.id}"><span class="up-thumb" ${c.cover ? `style="background-image:url('${coverUrl(c.cover)}')"` : ''}>${c.cover ? '' : ic(coverIcon(c))}</span><span class="grow"><b>${esc(L(c.title))}</b><span>${c.mandatory && mine(c) ? t('Mandatory') + ' · ' : ''}${t('{0} lessons', c.lessonCount)}</span></span></a>`).join('')}</div></div>
         <a class="keep" href="#/learning/${todo[0].id}"><span class="keep-ico">${ic('competencies')}</span><span class="grow"><b>${t('Keep going!')}</b><span>${t('Next: {0}', esc(L(todo[0].title)))}</span></span><span class="tile-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>` : `<div class="keep done"><span class="keep-ico">${ic('competencies')}</span><span class="grow"><b>${t('All done!')}</b><span>${t('You have passed every course.')}</span></span></div>`}
       </aside></div>` : emptyState('No courses yet', isEditor() ? 'Build your first course: lessons + an exam.' : 'Your manager hasn’t published any courses yet.', isEditor() ? '<a class="btn primary" href="#/learning/new">Create a course</a>' : '')}
   </div>`;
@@ -603,7 +603,7 @@ route('learning', async (page, cid, a, b) => {
       const prog = c.passed ? 100 : pct(c.lessonsDone, c.lessonCount + (c.questionCount ? 1 : 0));
       const exp = c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : ''; })() : '';
       return `<a class="ccard" href="#/learning/${c.id}">
-        <div class="ccover ${c.cover ? 'photo' : ''}" ${c.cover ? `style="background-image:url('${esc(c.cover)}')"` : ''}>${c.cover ? '' : obxArt(c.id, 'course') + `<span class="obx-badge ob-course ccover-ico">${ic(coverIcon(c))}</span>`}<div class="pills">${badge(c)}${exp}${!c.published ? '<span class="pill bad">Draft</span>' : ''}</div></div>
+        <div class="ccover ${c.cover ? 'photo' : ''}" ${c.cover ? `style="background-image:url('${coverUrl(c.cover)}')"` : ''}>${c.cover ? '' : obxArt(c.id, 'course') + `<span class="obx-badge ob-course ccover-ico">${ic(coverIcon(c))}</span>`}<div class="pills">${badge(c)}${exp}${!c.published ? '<span class="pill bad">Draft</span>' : ''}</div></div>
         <div class="cbody"><h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
           <div class="cmeta"><span>${ic('learning')}${t('{0} lessons', c.lessonCount)}</span>${c.questionCount ? `<span>${ic('checklists')}${t('{0} questions', c.questionCount)}</span>` : ''}${c.departments.length ? `<span class="cdep">${esc(c.departments.slice(0, 2).join(', '))}${c.departments.length > 2 ? ' +' + (c.departments.length - 2) : ''}</span>` : ''}</div>
           <div class="cfoot">${prog && !c.passed ? `<div class="cprog">${progressBar(prog)}<span>${prog}%</span></div>` : '<span></span>'}<span class="btn primary sm">${t(c.passed ? 'Review' : prog ? 'Continue' : 'Start course')} →</span></div></div></a>`;
@@ -671,7 +671,7 @@ async function courseView(page, cid, lid) {
     page.innerHTML = `<div class="page lx">
       <div class="crumbs"><a href="#/learning">${t('Training')}</a> / ${esc(L(c.title))}</div>
       <section class="lx-hero">
-        <div class="lx-hero-art">${c.cover ? `<div class="obx-photo" style="background-image:url('${esc(c.cover)}')"></div>` : obxArt(c.id, 'course')}<span class="obx-badge ob-course">${navIcon('learning')}</span></div>
+        <div class="lx-hero-art">${c.cover ? `<div class="obx-photo" style="background-image:url('${coverUrl(c.cover)}')"></div>` : obxArt(c.id, 'course')}<span class="obx-badge ob-course">${navIcon('learning')}</span></div>
         <div class="lx-hero-txt">
           <p class="obx-kicker">${passed ? t('Passed – well done!') : doneN ? t('Welcome back, {0}!', (S.me.name || '').split(' ')[0]) : t('Hello and welcome, {0}!', (S.me.name || '').split(' ')[0])}</p>
           <h1>${esc(L(c.title))}</h1>
