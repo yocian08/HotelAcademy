@@ -37,7 +37,11 @@ const IS_DEMO = BASE === '/demo';
 const EMBEDDED = window.top !== window;
 const TOKEN_KEY = 'hh_token' + BASE;
 const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
-const setToken = tok => { try { tok ? localStorage.setItem(TOKEN_KEY, tok) : localStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ } };
+const setToken = tok => {
+  try { tok ? localStorage.setItem(TOKEN_KEY, tok) : localStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ }
+  // signed out: remove what was kept on this phone for offline use (shared front-desk phones)
+  if (!tok) { try { navigator.serviceWorker?.controller?.postMessage('clear'); } catch { /* no offline helper */ } }
+};
 /** URL for links to files (PDFs, exports). Adds the sign-in token so it also works inside an embedded frame. */
 const HOTEL_KEY = 'hh-hotel' + BASE;
 const getHotel = () => { try { return localStorage.getItem(HOTEL_KEY) || ''; } catch { return ''; } };
@@ -50,13 +54,74 @@ async function api(method, url, body) {
   const headers = body ? { 'Content-Type': 'application/json' } : {};
   if (getToken()) headers.Authorization = 'Bearer ' + getToken();
   if (S.hotel || getHotel()) headers['X-Hotel'] = S.hotel || getHotel();
-  const r = await fetch(url.startsWith('/api') ? BASE + url : url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  let r;
+  try { r = await fetch(url.startsWith('/api') ? BASE + url : url, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
+  catch { setOffline(true); throw new Error(t(method === 'GET' ? 'No connection. This page was not saved on your phone yet.' : 'No connection – nothing was saved. Please try again when you are online.')); }
   const data = await r.json().catch(() => ({}));
+  if (r.status === 503 && data.offline) { setOffline(true); throw new Error(t(method === 'GET' ? 'No connection. This page was not saved on your phone yet.' : 'No connection – nothing was saved. Please try again when you are online.')); }
+  setOffline(r.headers.get('X-HH-Offline') === '1');
   if (r.status === 401 && !url.includes('/login')) { setToken(''); S.me = null; renderAuth(); throw new Error('Please sign in'); }
   // the hotel requires two-step sign-in and it isn't set up yet
   if (r.status === 403 && data.code === '2fa_required') { setTimeout(boot); throw new Error(data.error); }
   if (!r.ok) throw new Error(data.error || 'Something went wrong');
   return data;
+}
+/* ---------- offline: notice, saving for offline, installing the app ---------- */
+let isOffline = false;
+function setOffline(on) {
+  on = !!on || navigator.onLine === false;
+  if (on === isOffline && $('#offline-bar')?.hidden === !on) return;
+  isOffline = on;
+  const bar = $('#offline-bar'); if (bar) bar.hidden = !on;
+}
+addEventListener('online', () => setOffline(false));
+addEventListener('offline', () => setOffline(true));
+function registerOffline() {
+  if (!('serviceWorker' in navigator) || EMBEDDED) return;
+  if (location.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+let installPrompt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+/** Save the wiki (SOPs) and checklists, with their pictures, so they open without a connection. */
+async function saveForOffline(progress = () => {}) {
+  const urls = [], m = S.settings.modules;
+  if (m.wiki && can('wiki.view')) urls.push(...(await GET('/api/wiki')).map(w => '/api/wiki/' + w.id));
+  if (m.checklists && can('checklists.use', 'content.edit')) urls.push(...(await GET('/api/checklists')).map(c => '/api/checklists/' + c.id));
+  for (const u of ['/api/contacts', '/api/oncall', '/api/glossary', '/api/phrases', '/api/survival']) urls.push(u);
+  let done = 0; const pics = new Set();
+  const step = async u => {
+    const d = await GET(u).catch(() => null);
+    if (d && typeof d.body === 'object') for (const v of Object.values(d.body || {})) for (const x of String(v).matchAll(/\/api\/(?:sopimg|files)\/[\w.-]+/g)) pics.add(x[0]);
+    progress(++done, urls.length);
+  };
+  for (let i = 0; i < urls.length; i += 6) await Promise.all(urls.slice(i, i + 6).map(step));
+  const list = [...pics];
+  for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map(p => fetch(fileUrl(p)).catch(() => null)));
+  try { localStorage.setItem('hh-offline-at' + BASE, new Date().toISOString()); } catch { /* storage blocked */ }
+  return { pages: urls.length, pictures: list.length };
+}
+function phoneSection(host) {
+  if (!host) return;
+  const at = (() => { try { return localStorage.getItem('hh-offline-at' + BASE); } catch { return null; } })();
+  const sw = 'serviceWorker' in navigator && !EMBEDDED;
+  host.innerHTML = `<h3>${t('On your phone')}</h3>
+    ${isStandalone() ? `<p class="muted small" style="margin:0">${t('The app is installed on this phone.')}</p>`
+      : installPrompt ? `<button type="button" class="btn sm" id="pwa-install" style="align-self:flex-start">${t('Install the app')}</button>`
+      : isIOS() ? `<p class="muted small" style="margin:0">${t('Install: tap the share button in Safari, then “Add to Home Screen”.')}</p>`
+      : `<p class="muted small" style="margin:0">${t('Install: open the browser menu and choose “Install app” or “Add to Home screen”.')}</p>`}
+    ${sw ? `<div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn sm" id="pwa-save">${t('Save wiki & checklists for offline')}</button><span class="muted small" id="pwa-st">${at ? t('Last saved: {0}', fmtDate(at)) : ''}</span></div>
+      <p class="muted small" style="margin:0">${t('Without a connection you can still read what is saved. Saving and sending needs a connection.')}</p>` : ''}`;
+  $('#pwa-install', host) && ($('#pwa-install', host).onclick = async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => null); installPrompt = null; phoneSection(host); });
+  $('#pwa-save', host) && ($('#pwa-save', host).onclick = act(async () => {
+    const st = $('#pwa-st', host), b = $('#pwa-save', host); b.disabled = true;
+    try {
+      const r = await saveForOffline((n, all) => { st.textContent = t('Saving… {0} of {1}', n, all); });
+      st.textContent = t('Saved: {0} pages and {1} pictures', r.pages, r.pictures); toast(t('Saved for offline'));
+    } finally { b.disabled = false; }
+  }));
 }
 const GET = u => api('GET', u), POST = (u, b = {}) => api('POST', u, b), PUT = (u, b) => api('PUT', u, b), DEL = u => api('DELETE', u);
 
@@ -670,7 +735,7 @@ function renderShell() {
           <button class="btn ghost sm top-btn" id="lang-btn" data-notr title="Deutsch / English">${LANG() === 'de' ? 'EN' : 'DE'}</button>
           ${m.tours ? '<button class="btn ghost sm top-btn" id="help-btn" title="Show the guided tour for this page">?</button>' : ''}
         </div>
-      </header><div id="notice-bar" class="notice-bar"></div><div id="page"></div></div>
+      </header><div id="offline-bar" class="offline-bar" role="status" ${isOffline ? '' : 'hidden'}>${t('Offline – you are seeing the version saved on this phone.')}</div><div id="notice-bar" class="notice-bar"></div><div id="page"></div></div>
   </div>`;
   $('#menu-btn').onclick = () => setSide(!$('#side').classList.contains('open'));
   $('#side-close').onclick = () => setSide(false);
@@ -696,6 +761,7 @@ function renderShell() {
 function accountMenu() {
   modal('Your account', `<div class="stack">
     <p class="muted" style="margin:0">Signed in as <b>${esc(S.me.username)}</b> · ${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</p>
+    <div id="pwa-box" class="stack"></div>
     <h3>${t('Email reminders')}</h3>
     <label class="f"><span>${t('Email address')}</span><input type="text" id="pf-mail" value="${esc(S.me.email || '')}" placeholder="name@jufa.eu"></label>
     <label class="toggle"><input type="checkbox" id="pf-on" ${S.me.mailOff ? '' : 'checked'}> ${t('Send me a short email each morning when something is due')}</label>
@@ -710,6 +776,7 @@ function accountMenu() {
       { label: 'Save password', primary: true, onClick: async b => { await POST('/api/me/password', { current: $('#pw-cur', b).value, next: $('#pw-new', b).value }); toast('Password changed'); } },
     ] });
   if (BASE !== '/demo') twoFactorSection($('#tf-box')).catch(() => {});
+  phoneSection($('#pwa-box'));
   $('#pf-save').onclick = act(async () => { const u = await PUT('/api/me/prefs', { email: $('#pf-mail').value, mailOff: !$('#pf-on').checked }); S.me.email = u.email; S.me.mailOff = u.mailOff; toast(t('Saved')); });
 }
 
@@ -744,7 +811,7 @@ async function router() {
     await fn(page, ...parts.slice(1));
     if (my === routeToken) { pageHero(page, name, parts); mountWidgets(page); }
   } catch (e) {
-    if (my === routeToken) page.innerHTML = `<div class="page">${emptyState('Something went wrong', e.message)}</div>`;
+    if (my === routeToken) page.innerHTML = `<div class="page">${emptyState(isOffline ? t('No connection') : 'Something went wrong', e.message)}</div>`;
   }
   if (my === routeToken) { window.scrollTo(0, 0); Tours.afterRender(name); refreshBell(); }
 }
@@ -754,15 +821,26 @@ window.addEventListener('hashchange', router);
 let dirtyGuard = null;
 window.addEventListener('beforeunload', e => { if (dirtyGuard) { e.preventDefault(); e.returnValue = ''; } });
 
+function renderOfflineStart() {
+  $('#app').innerHTML = `<div class="auth"><div class="card stack" style="max-width:420px">
+    <h2 style="margin:0">${t('No connection')}</h2>
+    <p class="muted" style="margin:0">${t('This phone has nothing saved yet. Open the app once with a connection – after that the wiki and checklists also open offline.')}</p>
+    <button class="btn primary" id="off-retry">${t('Try again')}</button></div></div>`;
+  $('#off-retry').onclick = () => boot();
+}
 async function boot() {
+  registerOffline();
   // invite link for a new starter: works without signing in
   const join = /^#\/join\/([\w-]{20,80})/.exec(location.hash);
   if (join && typeof renderJoin === 'function') return renderJoin(join[1]);
   try {
     const hdr = getToken() ? { Authorization: 'Bearer ' + getToken() } : {};
     if (getHotel()) hdr['X-Hotel'] = getHotel();
-    const me = await fetch(BASE + '/api/me', { headers: hdr }).then(r => r.ok ? r.json() : null);
+    const res = await fetch(BASE + '/api/me', { headers: hdr }).catch(() => null);
+    if ((!res || res.status === 503) && getToken()) return renderOfflineStart();
+    const me = res.ok ? await res.json() : null;
     if (!me) return renderAuth();
+    setOffline(res.headers.get('X-HH-Offline') === '1');
     S.me = me.user; S.settings = me.settings; S.toursSeen = me.toursSeen; S.hotel = me.hotel; S.hotels = me.hotels || [];
     if (S.me.must2fa) { applyTheme(S.settings); return renderForce2fa(); }
     S.groups = (await GET('/api/groups')).groups; refreshGroupNames();
