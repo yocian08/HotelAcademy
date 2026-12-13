@@ -2206,3 +2206,10 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
 .kb-modes button { flex: 1 1 auto; text-align: center; background: none; border: 0; color: rgba(255,255,255,.82); font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
 .kb-modes button.on { background: var(--accent); color: var(--on-accent, #1c1c1c); font-weight: 600; }
 .kb-modes button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+/* word list on phones: short cards (word + 2 lines), tap to open the example and the wiki link */
+@media (max-width: 700px) {
+  .gl-compact .gl-card { cursor: pointer; padding: 12px 14px 10px; gap: 6px; }
+  .gl-compact .gl-card:not(.is-open) .gl-mean { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .gl-compact .gl-card:not(.is-open) .gl-ex, .gl-compact .gl-card:not(.is-open) .gl-foot, .gl-compact .gl-card:not(.is-open) .gl-alias { display: none; }
+  .gl-compact .gl-card:not(.is-open) h3::after { content: ' ›'; color: var(--muted, #888); font-weight: 400; }
+}
