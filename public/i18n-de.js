@@ -1458,3 +1458,20 @@ Object.assign(DE, {
   'Search all words instead': 'Stattdessen alle Wörter suchen', 'No page has exactly this phrase.': 'Keine Seite enthält genau diesen Ausdruck.',
   'No page has this as its main subject.': 'Keine Seite hat das als Hauptthema.', 'exact phrase': 'genauer Ausdruck', 'main subject': 'Hauptthema',
 });
+// Today, people first
+Object.assign(DE, {
+  '{0} left you a handover – start there.': '{0} hat dir eine Übergabe hinterlassen – fang dort an.',
+  'Another team needs something from you – see below.': 'Ein anderes Team braucht etwas von euch – siehe unten.',
+  'Here is what your team needs today.': 'Das braucht dein Team heute.',
+  'change': 'ändern', 'Who is here for you': 'Wer heute für dich da ist', 'Your buddy': 'Deine Ansprechperson',
+  'is already working today': 'ist heute schon da', 'are already working today': 'sind heute schon da', 'For your first weeks': 'Für deine ersten Wochen',
+  'Unsure? That is normal. Three things to remember:': 'Unsicher? Das ist normal. Drei Dinge zum Merken:',
+  'Read the whole page': 'Ganze Seite lesen', 'Ask {0}': 'Frag {0}', 'Ask your trainers': 'Frag deine Trainer:innen',
+  'no question is too small': 'keine Frage ist zu klein', 'Type your question …': 'Deine Frage …', 'Send': 'Senden',
+  'From your colleagues': 'Von deinen Kolleg:innen', 'handover': 'Übergabe', 'From the management': 'Von der Leitung',
+  'Other teams ask us': 'Andere Teams fragen uns', 'What we do today': 'Das machen wir heute',
+  'Morning shift': 'Frühschicht', 'Evening shift': 'Spätschicht', 'All done – thank you!': 'Alles erledigt – danke!',
+  'Tell your team': 'Sag es deinem Team', 'Message to my team': 'Nachricht an mein Team', 'Ask another team': 'Anderes Team bitten',
+  'What we asked other teams': 'Worum wir andere Teams gebeten haben', 'Practise a little': 'Ein bisschen üben',
+  '3 short questions from your work · about 2 minutes': '3 kurze Fragen aus deiner Arbeit · ca. 2 Minuten',
+});
