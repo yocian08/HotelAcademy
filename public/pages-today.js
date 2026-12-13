@@ -31,7 +31,7 @@ route('today', async (page, sub) => {
       ${(n.files || []).length ? `<div class="stack" style="gap:6px">${fileBtns(n.files)}</div>` : ''}
       <div class="today-upd-foot">${n.readByMe ? `<span class="pill ok">✓ ${t('Got it')} · ${hm(n.readAt)}</span>` : `<button class="btn primary" data-got="${n.id}">✓ ${t('Got it')}</button>`}</div></div>`;
   const task = x => `<label class="today-task ${x.done ? 'done' : ''}"><input type="checkbox" data-task="${x.id}" ${x.done ? 'checked' : ''}>
-      <span class="grow"><span class="tt">${esc(L(x.text))}</span>${x.done ? `<span class="muted small">✓ ${esc(x.done.name)} · ${hm(x.done.at)}</span>` : ''}</span></label>`;
+      <span class="grow"><span class="tt">${esc(L(x.text))}</span>${x.done ? `<span class="muted small">${esc(x.done.name)} · ${hm(x.done.at)}</span>` : ''}</span>${x.done ? `<span class="td-face sm" title="${esc(x.done.name)}">${esc(initials(x.done.name))}</span>` : ''}</label>`;
   const reqCard = (p, incoming) => `<div class="today-req ${p.doneAt ? 'done' : ''} ${p.urgent && !p.doneAt ? 'urgent' : ''}">
       <div class="row between" style="gap:6px;flex-wrap:wrap"><span class="today-route">${incoming ? `${esc(p.team)} → <b>${t('us')}</b>` : `${t('us')} → <b>${esc(p.toTeam)}</b>`}</span>
         <span class="row" style="gap:6px">${p.room ? `<span class="pill">${t('Room')} ${esc(p.room)}</span>` : ''}${p.by ? `<span class="pill warn">${t('by {0}', esc(p.by))}</span>` : ''}${p.urgent ? `<span class="pill bad">${t('Urgent')}</span>` : ''}</span></div>
@@ -40,50 +40,79 @@ route('today', async (page, sub) => {
         <span class="row" style="gap:6px">${incoming ? (p.doneAt ? `<button class="btn ghost sm" data-undo="${p.id}">${t('Reopen')}</button>` : `<button class="btn primary sm" data-done="${p.id}">✓ ${t('Done')}</button>`) : (p.doneAt ? `<span class="pill ok">✓ ${t('Done')}</span>` : `<span class="pill">${t('Open')}</span>`)}
         ${p.mayDelete ? `<button class="btn ghost sm" data-del="${p.id}" aria-label="${esc(t('Delete'))}">✕</button>` : ''}</span></div></div>`;
 
+  // a person as a small round face with initials – the page is about the people you work with
+  const face = (n, cls = '') => `<span class="td-face ${cls}" aria-hidden="true">${esc(initials(n))}</span>`;
+  const greet = () => { const h = new Date().getHours(); return h < 11 ? t('Good morning, {0}') : h < 18 ? t('Good afternoon, {0}') : t('Good evening, {0}'); };
   const draw = () => {
     const c = r.checklist[shift] || [];
     const done = c.filter(x => x.done).length;
     const openIn = r.requestsIn.filter(p => !p.doneAt).length;
-    page.innerHTML = `<div class="page today">
-      <div class="today-head"><div><div class="muted small">${esc(dayName)}</div><h1>${t('Today')}</h1></div>
-        ${can('info.manage', 'people.manage') ? `<a class="btn" href="#/today/overview">${t('Manager overview')}</a>` : ''}</div>
-      <div class="today-teams ${firstVisit ? 'ask' : ''}">${firstVisit ? `<p><b>${t('Which team are you in?')}</b> ${t('We remember it on this device.')}</p>` : ''}
-        ${picking ? `<div class="bubbles">${r.teams.map(x => `<button class="bubble ${x === team && !firstVisit ? 'on' : ''}" data-team="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
-          : `<div class="bubbles"><span class="bubble on">${esc(team)}</span><button class="btn ghost sm" id="td-switch">${t('Switch team')}</button></div>`}</div>
+    const first = S.me.name.split(/\s+/)[0];
+    const lastHo = r.handovers[0];
+    // colleagues' words first: handovers and notes from the team, newest first
+    // handovers first (that is where a shift starts), then notes; newest first in each
+    const fromTeam = [...r.handovers.map(x => ({ ho: true, ...x })), ...r.notes].sort((a, b) => !!b.ho - !!a.ho || b.createdAt.localeCompare(a.createdAt));
+    const people = [
+      ...(ak?.buddy ? [{ name: ak.buddy.name, role: t('Your buddy'), href: '#/ask' }] : []),
+      ...(r.onDuty || []).map(x => ({ name: x.name, role: x.duty, tel: x.phone })),
+    ];
+    const here = (r.here || []).filter(n => !people.some(p => p.name === n));
+    page.innerHTML = `<div class="page today td-human">
+      <header class="td-hello">
+        <div class="muted small">${esc(dayName)}</div>
+        <h1>${esc(greet().replace('{0}', first))}</h1>
+        <p class="td-sub">${lastHo ? t('{0} left you a handover – start there.', esc(lastHo.authorName)) : openIn ? t('Another team needs something from you – see below.') : t('Here is what your team needs today.')}</p>
+        <div class="td-team">${picking ? `${firstVisit ? `<p><b>${t('Which team are you in?')}</b> ${t('We remember it on this device.')}</p>` : ''}<div class="bubbles">${r.teams.map(x => `<button class="bubble ${x === team && !firstVisit ? 'on' : ''}" data-team="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
+          : `<span>${t('Team')} <b>${esc(team)}</b></span> <button class="linkish" id="td-switch">${t('change')}</button>`}
+          ${can('info.manage', 'people.manage') ? `<a class="linkish" href="#/today/overview">${t('Manager overview')}</a>` : ''}</div>
+      </header>
 
-      ${qz?.available ? `<a class="today-qz ${qz.doneToday ? 'done' : ''}" href="#/quiz">${qzFlame(qz.streak)}
-        <span class="grow"><b>${t('Daily 2 minutes')}</b><span class="muted small">${qz.doneToday ? t('Done for today – see you tomorrow!') : qz.answered ? t('{0} of {1} answered – keep going', qz.answered, qz.of) : qz.streak ? t('3 questions · keep your streak of {0} days', qz.streak) : t('3 questions · about 2 minutes')}</span></span>
-        <span class="today-qz-go">${qz.doneToday ? '✓' : t('Start') + ' →'}</span></a>` : ''}
-      ${sv ? `<a class="today-sv ${sv.read ? 'read' : ''}" href="#/survival"><span class="today-sv-ico">${navIcon('survival')}</span>
-        <span class="grow"><span class="obx-kicker">${t('Your first weeks')}</span><b>${t('First shift: what to do when you are unsure')}</b>
-        ${sv.read ? '' : `<span class="today-sv-rules">${sv.rules.slice(0, 3).map(x => `<span>• ${esc(L(x.title))}</span>`).join('')}</span>`}</span><span class="today-sv-go">${sv.read ? t('Open') : t('Read it')} →</span></a>` : ''}
-      ${ak ? `<form class="today-ask" id="td-ask"><label for="td-ask-t"><b>${t('Quick question')}</b> <span class="muted small">${ak.buddy ? t('to your buddy {0}', esc(ak.buddy.name)) : t('to the trainers')}</span></label>
-        <div class="row"><input type="text" id="td-ask-t" maxlength="1000" placeholder="${esc(t('Ask anything – no question is too small'))}"><button class="btn primary" type="submit">${t('Ask')}</button></div>
-        ${ak.mine.some(a => a.unseen > 0) ? `<a class="small" href="#/ask">💬 ${t('You have a new answer')} →</a>` : ak.mine.length ? `<a class="small muted" href="#/ask">${t('My questions')} (${ak.mine.length}) →</a>` : ''}</form>` : ''}
-      ${r.updates.length ? `<section class="today-sec"><h2>${t('Updates')} ${r.updates.filter(n => !n.readByMe).length ? `<span class="pill bad">${r.updates.filter(n => !n.readByMe).length}</span>` : ''}</h2>
+      ${people.length || here.length ? `<section class="td-people" aria-label="${esc(t('Who is here for you'))}">
+        <h2>${t('Who is here for you')}</h2>
+        <div class="td-people-row">${people.map(p => `<${p.href ? `a href="${p.href}"` : p.tel ? `a href="tel:${esc(p.tel.replace(/\s+/g, ''))}"` : 'div'} class="td-person">${face(p.name)}<span><b>${esc(p.name)}</b><small>${esc(p.role)}</small></span>${p.tel ? `<span class="td-call">${t('Call')}</span>` : ''}</${p.href || p.tel ? 'a' : 'div'}>`).join('')}
+          ${here.length ? `<div class="td-person td-here"><span class="td-faces">${here.slice(0, 4).map(n => face(n, 'sm')).join('')}</span><span><b>${esc(here.slice(0, 3).join(', '))}${here.length > 3 ? ' +' + (here.length - 3) : ''}</b><small>${t(here.length === 1 ? 'is already working today' : 'are already working today')}</small></span></div>` : ''}</div>
+      </section>` : ''}
+
+      ${sv && !sv.read ? `<a class="td-starter" href="#/survival"><span class="td-starter-k">${t('For your first weeks')}</span>
+        <b>${t('Unsure? That is normal. Three things to remember:')}</b>
+        <ul>${sv.rules.slice(0, 3).map(x => `<li>${esc(L(x.title))}</li>`).join('')}</ul><span class="td-more">${t('Read the whole page')} →</span></a>` : ''}
+      ${ak ? `<form class="td-ask" id="td-ask">${ak.buddy ? face(ak.buddy.name) : `<span class="td-face">?</span>`}
+        <div class="grow"><label for="td-ask-t"><b>${ak.buddy ? t('Ask {0}', esc(ak.buddy.name.split(/\s+/)[0])) : t('Ask your trainers')}</b> <span class="muted small">${t('no question is too small')}</span></label>
+        <div class="row"><input type="text" id="td-ask-t" maxlength="1000" placeholder="${esc(t('Type your question …'))}"><button class="btn primary" type="submit">${t('Send')}</button></div>
+        ${ak.mine.some(a => a.unseen > 0) ? `<a class="small" href="#/ask">${t('You have a new answer')} →</a>` : ak.mine.length ? `<a class="small muted" href="#/ask">${t('My questions')} (${ak.mine.length}) →</a>` : ''}</div></form>` : ''}
+
+      ${fromTeam.length ? `<section class="today-sec"><h2>${t('From your colleagues')}</h2><div class="td-msgs">${fromTeam.map(x => x.ho
+        ? `<a class="td-msg ho ${x.important ? 'imp' : ''}" href="#/handover">${face(x.authorName)}<div class="grow"><div class="td-msg-h"><b>${esc(x.authorName)}</b> <span class="muted small">${t('handover')}${x.shift ? ' · ' + esc(x.shift) : ''} · ${esc(ago(x.createdAt))}</span>${x.important ? ` <span class="pill warn">${t('Important')}</span>` : ''}</div><p>${esc(x.text.slice(0, 260))}${x.text.length > 260 ? '…' : ''}</p></div></a>`
+        : `<div class="td-msg">${face(x.authorName)}<div class="grow"><div class="td-msg-h"><b>${esc(x.authorName)}</b> <span class="muted small">${esc(ago(x.createdAt))}</span>${x.mayDelete ? `<button class="btn ghost sm" data-del="${x.id}" aria-label="${esc(t('Delete'))}">✕</button>` : ''}</div><p>${esc(x.text)}</p></div></div>`).join('')}</div></section>` : ''}
+
+      ${r.updates.length ? `<section class="today-sec"><h2>${t('From the management')} ${r.updates.filter(n => !n.readByMe).length ? `<span class="pill bad">${r.updates.filter(n => !n.readByMe).length}</span>` : ''}</h2>
         <div class="stack">${r.updates.map(updateCard).join('')}</div></section>` : ''}
 
-      <section class="today-sec"><div class="row between"><h2>${t("Today's checklist")}</h2><span class="muted small">${t('Starts fresh every day')}</span></div>
-        <div class="seg" id="td-shift">${['morning', 'evening'].map(s => `<button data-s="${s}" class="${s === shift ? 'on' : ''}">${t(s === 'morning' ? 'Morning' : 'Evening')} <span class="muted small">${r.checklist[s].filter(x => x.done).length}/${r.checklist[s].length}</span></button>`).join('')}</div>
-        ${c.length ? `<div class="today-prog">${progressBar(pct(done, c.length), done === c.length)}<b>${done}/${c.length}</b></div><div class="today-tasks">${c.map(task).join('')}</div>`
+      ${r.requestsIn.length ? `<section class="today-sec"><h2>${t('Other teams ask us')} ${openIn ? `<span class="pill warn">${openIn}</span>` : ''}</h2><div class="stack">${r.requestsIn.map(p => reqCard(p, true)).join('')}</div></section>` : ''}
+
+      <section class="today-sec"><h2>${t('What we do today')}</h2>
+        <div class="seg" id="td-shift">${['morning', 'evening'].map(s => `<button data-s="${s}" class="${s === shift ? 'on' : ''}">${t(s === 'morning' ? 'Morning shift' : 'Evening shift')} <span class="muted small">${r.checklist[s].filter(x => x.done).length}/${r.checklist[s].length}</span></button>`).join('')}</div>
+        ${c.length ? `<div class="today-prog">${progressBar(pct(done, c.length), done === c.length)}<b>${done === c.length ? t('All done – thank you!') : `${done}/${c.length}`}</b></div><div class="today-tasks">${c.map(task).join('')}</div>`
           : `<p class="muted">${t('No tasks for this shift yet.')} ${can('info.manage', 'people.manage') ? `<a href="#/today/overview">${t('Add tasks')}</a>` : ''}</p>`}</section>
 
-      <section class="today-sec"><h2>${t('Team board')} ${openIn ? `<span class="pill warn">${t('{0} open requests', openIn)}</span>` : ''}</h2>
+      <section class="today-sec"><h2>${t('Tell your team')}</h2>
         <form class="today-post card" id="td-post">
-          <div class="seg" id="td-type"><button type="button" data-k="note" class="on">📝 ${t('Note for my team')}</button><button type="button" data-k="request">📨 ${t('Request to another team')}</button></div>
+          <div class="seg" id="td-type"><button type="button" data-k="note" class="on">${t('Message to my team')}</button><button type="button" data-k="request">${t('Ask another team')}</button></div>
           <div class="today-req-fields" hidden><div class="form-grid">
             <label class="f"><span>${t('To team')}</span><select id="td-to">${r.teams.filter(x => x !== team).map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
             <label class="f"><span>${t('Room (optional)')}</span><input type="text" id="td-room" inputmode="numeric" maxlength="20"></label>
             <label class="f"><span>${t('By (time, optional)')}</span><input type="time" id="td-by"></label></div>
             <label class="toggle"><input type="checkbox" id="td-urgent"> ${t('Urgent')}</label></div>
           <textarea id="td-text" rows="2" placeholder="${esc(t('e.g. Room 214 first, guest arrives at 11:00'))}"></textarea>
-          <button class="btn primary" type="submit">${t('Post')}</button></form>
-        ${r.requestsIn.length ? `<h3>${t('Requests for us')}</h3><div class="stack">${r.requestsIn.map(p => reqCard(p, true)).join('')}</div>` : ''}
-        ${r.notes.length ? `<h3>${t('Notes')}</h3><div class="stack">${r.notes.map(p => `<div class="today-note"><p>${esc(p.text)}</p><div class="row between"><span class="muted small">${esc(p.authorName)} · ${esc(fmtDate(p.createdAt))} ${hm(p.createdAt)}</span>${p.mayDelete ? `<button class="btn ghost sm" data-del="${p.id}">✕</button>` : ''}</div></div>`).join('')}</div>` : ''}
-        ${r.handovers.length ? `<h3>${t('Shift handovers')}</h3><div class="stack">${r.handovers.map(x => `<a class="today-note ho" href="#/handover"><div class="row between"><b>${esc(x.shift || t('Handover'))}${x.important ? ' ⚠' : ''}</b><span class="muted small">${esc(x.authorName)} · ${hm(x.createdAt)}</span></div><p>${esc(x.text.slice(0, 220))}${x.text.length > 220 ? '…' : ''}</p></a>`).join('')}</div>` : ''}
-        ${r.requestsOut.length ? `<h3>${t('Our requests to other teams')}</h3><div class="stack">${r.requestsOut.map(p => reqCard(p, false)).join('')}</div>` : ''}
-        ${!r.requestsIn.length && !r.notes.length && !r.handovers.length && !r.requestsOut.length ? `<p class="muted">${t('Nothing on the board yet.')}</p>` : ''}
-      </section></div>`;
+          <button class="btn primary" type="submit">${t('Send')}</button></form>
+        ${r.requestsOut.length ? `<h3>${t('What we asked other teams')}</h3><div class="stack">${r.requestsOut.map(p => reqCard(p, false)).join('')}</div>` : ''}
+      </section>
+
+      ${qz?.available ? `<a class="td-practice ${qz.doneToday ? 'done' : ''}" href="#/quiz"><span class="grow"><b>${t('Practise a little')}</b>
+        <span class="muted small">${qz.doneToday ? t('Done for today – see you tomorrow!') : qz.answered ? t('{0} of {1} answered – keep going', qz.answered, qz.of) : t('3 short questions from your work · about 2 minutes')}${qz.streak > 1 ? ' · ' + t('{0} days in a row', qz.streak) : ''}</span></span>
+        <span class="td-more">${qz.doneToday ? '✓' : t('Start') + ' →'}</span></a>` : ''}
+      ${sv && sv.read ? `<p class="small"><a href="#/survival">${t('First shift: what to do when you are unsure')} →</a></p>` : ''}
+    </div>`;
     wire();
   };
   const reload = async () => { await load(); draw(); };
