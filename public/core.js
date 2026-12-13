@@ -45,6 +45,8 @@ const setToken = tok => {
 /** URL for links to files (PDFs, exports). Adds the sign-in token so it also works inside an embedded frame. */
 const HOTEL_KEY = 'hh-hotel' + BASE;
 const getHotel = () => { try { return localStorage.getItem(HOTEL_KEY) || ''; } catch { return ''; } };
+// a cover picture: signed-in pictures (/api/…) need the access token, like any picture in a page
+const coverUrl = p => esc(/^\/api\//.test(p || '') ? fileUrl(p) : p || '');
 function fileUrl(p) {
   const tok = getToken(), h = S.hotel || getHotel();
   return BASE + p + (tok ? (p.includes('?') ? '&' : '?') + 'access=' + tok : '') + (h && p.startsWith('/api/') ? ((tok || p.includes('?')) ? '&' : '?') + 'hotel=' + encodeURIComponent(h) : '');

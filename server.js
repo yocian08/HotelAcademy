@@ -723,11 +723,15 @@ app.get('/api/picture-cards', auth('wiki.view'), (req, res) => {
   for (const p of db().wiki.filter(p => canSeePage(p, req.user))) {
     const body = String(pick(p.body, lang) || ''), title = pick(p.title, lang);
     let n = 0;
-    for (const m of body.matchAll(PIC_RE)) out.push({ id: p.id + '-' + n++, pageId: p.id, page: title, category: p.category || '', src: m[2], caption: m[1].trim() });
+    for (const m of body.matchAll(PIC_RE)) out.push({ id: p.id + '-' + n++, pageId: p.id, page: title, category: p.category || '', src: m[2], caption: m[1].trim(), _o: p.order });
   }
-  // SOP order: by page title (A1, A2 … B1 …), pictures in page order
+  // the order of the wiki: category as listed in Settings, then the page order, then the title (numbers in order);
+  // pictures of one page stay in page order (the sort is stable)
+  const cats = (db().settings?.wikiCategories || []), ci = c => { const i = cats.indexOf(c); return i < 0 ? cats.length : i; };
   const key = s => String(s).replace(/(\d+)/g, d => d.padStart(4, '0'));
-  res.json(out.sort((a, b) => key(a.page).localeCompare(key(b.page)) || a.id.localeCompare(b.id, undefined, { numeric: true })));
+  const ord = x => Number.isFinite(x._o) ? x._o : 1e9;
+  out.sort((a, b) => ci(a.category) - ci(b.category) || ord(a) - ord(b) || key(a.page).localeCompare(key(b.page)));
+  res.json(out.map(({ _o, ...r }) => r));
 });
 app.get('/api/wiki/:id', auth('wiki.view'), (req, res) => {
   const p = db().wiki.find(x => x.id === req.params.id);
@@ -1071,7 +1075,7 @@ function teaserRaw(v, n = 150) {
   const cut = x => { const s = one(x); return s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + ' …' : s; };
   return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : cut(v);
 }
-const firstImage = textMemo(v => { const m = JSON.stringify(v || '').match(/!\[[^\]]*\]\((\/(?:brand|img)\/[\w./-]{1,200}\.(?:png|jpe?g|webp))\)/i); return m && !m[1].includes('..') ? m[1] : ''; });
+const firstImage = textMemo(v => { const m = JSON.stringify(v || '').match(/!\[[^\]]*\]\((\/(?:brand|img|api\/sopimg)\/[\w./-]{1,200}\.(?:png|jpe?g|webp))\)/i); return m && !m[1].includes('..') ? m[1] : ''; });
 const wordCount = textMemo(v => String((v && typeof v === 'object' ? (v.de || Object.values(v)[0]) : v) || '').split(/\s+/).filter(Boolean).length);
 function onboardingFor(u) {
   const p = pathForUser(u);
