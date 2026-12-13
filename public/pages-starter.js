@@ -48,7 +48,7 @@ route('glossary', async page => {
   let q = '', cat = '', mine = false;
   page.innerHTML = `<div class="page kb gl">
     <section class="kb-hero gl-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'glossar')}</div>
       <div class="kb-hero-txt">
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · {0} words', data.terms.length)}</p>
           ${mayEdit ? `<span class="row" style="gap:6px"><button class="btn sm" id="gl-starter">${t('Add starter words')}</button><button class="btn sm primary" id="gl-new">+ ${t('New word')}</button></span>` : ''}</div>
@@ -231,7 +231,7 @@ route('phrases', async (page, sub) => {
   const done = () => data.cards.filter(c => c.practised).length;
   page.innerHTML = `<div class="page kb ph">
     <section class="kb-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'phrase')}</div>
       <div class="kb-hero-txt">
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · {0} situations', data.cards.length)}</p>
           ${mayEdit ? `<span class="row" style="gap:6px"><button class="btn sm" id="ph-starter">${t('Add starter cards')}</button><button class="btn sm primary" id="ph-new">+ ${t('New situation')}</button></span>` : ''}</div>
@@ -353,7 +353,7 @@ route('scenarios', async (page, sid, sub) => {
   const done = data.list.filter(s => s.best != null).length;
   page.innerHTML = `<div class="page kb sc">
     <section class="kb-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'situation')}</div>
       <div class="kb-hero-txt">
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · {0} stories', data.list.length)}</p>
           ${mayEdit ? `<span class="row" style="gap:6px"><button class="btn sm" id="sc-starter">${t('Add starter stories')}</button><a class="btn sm primary" href="#/scenarios/new">+ ${t('New story')}</a></span>` : ''}</div>
@@ -364,7 +364,7 @@ route('scenarios', async (page, sid, sub) => {
     </section>
     ${data.list.length ? `<div class="sc-grid">${data.list.map((s, i) => `
       <a class="sc-card" href="#/scenarios/${s.id}">
-        <div class="sc-art obx-art">${obxArt(s.id, KB_TYPES[(i + 1) % 4])}${s.best != null ? `<span class="sc-best">${scStars(s.best)}<b>${s.best} %</b></span>` : ''}</div>
+        <div class="sc-art obx-art">${obxArt(s.id, KB_TYPES[(i + 1) % 4], L(s.title), { hint: 'guest situation' })}${s.best != null ? `<span class="sc-best">${scStars(s.best)}<b>${s.best} %</b></span>` : ''}</div>
         <div class="sc-b"><span class="obx-kicker">${esc(L(data.cats.find(c => c.key === s.category)?.label))}</span><h3>${esc(L(s.title))}</h3><p>${esc(mdPlain(L(s.intro), 120))}</p>
           <div class="sc-meta">${scLevel(s.level)}<span>${OBX_I.clock}${t('~{0} min', s.mins)}</span>${s.team ? `<span class="sc-team" data-res="${s.id}">${t('Team: {0} people · avg {1}', s.team.people, s.team.avg == null ? '–' : s.team.avg + ' %')}</span>` : ''}</div></div>
         <span class="sc-go">${s.best != null ? t('Try again') : t('Start')} →</span></a>`).join('')}</div>` : emptyState(t('No stories yet'), mayEdit ? t('Add the starter stories or write your own.') : '')}
@@ -381,7 +381,7 @@ async function scPlay(page, sid) {
     <span class="row" style="gap:8px">${sc.mayEdit ? `<a class="btn ghost sm" href="#/scenarios/${sc.id}/edit">${t('Edit')}</a>` : ''}${sc.team ? `<a class="btn ghost sm" href="#/scenarios/${sc.id}/results">${t('Team results')}</a>` : ''}</span></div>`;
   const intro = () => {
     page.innerHTML = `<div class="page sc-play">${head()}
-      <div class="sc-stage"><div class="sc-stage-art obx-art">${obxArt(sc.id, 'course')}</div>
+      <div class="sc-stage"><div class="sc-stage-art obx-art">${obxArt(sc.id, 'course', L(sc.title), { hint: 'guest situation' })}</div>
         <div class="sc-stage-b"><span class="obx-kicker">${scLevel(sc.level)} · ${t('~{0} min', sc.mins)}</span><h1>${esc(L(sc.title))}</h1>
           <div class="sc-scene"><b>${t('The situation')}</b><p>${esc(L(sc.intro))}</p></div>
           ${sc.best != null ? `<p class="muted small">${t('Your best so far: {0} %', sc.best)} ${scStars(sc.best)}</p>` : ''}
@@ -504,7 +504,7 @@ route('survival', async (page, sub) => {
   const gaps = svGaps(s);
   page.innerHTML = `<div class="page kb sv">
     <section class="kb-hero sv-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', '5-star quality')}</div>
       <div class="kb-hero-txt">
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · keep it open on your first shifts')}</p>
           ${s.mayEdit ? `<a class="btn sm primary" href="#/survival/edit">${t('Edit')}</a>` : ''}</div>
@@ -586,7 +586,7 @@ route('ask', async page => {
   const open = d.forMe.filter(a => a.waiting).length;
   page.innerHTML = `<div class="page ask">
     <section class="kb-hero ask-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'question')}</div>
       <div class="kb-hero-txt">
         <p class="obx-kicker">${t('Starter kit · no question is too small')}</p>
         <h1>${t('Ask a question')}</h1>
@@ -642,7 +642,7 @@ route('fivestar', async (page, sub, mid) => {
   const m = d.mine, weekN = m.weeks.at(-1).n;
   page.innerHTML = `<div class="page kb fs">
     <section class="kb-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'first shift')}</div>
       <div class="kb-hero-txt">
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · 1 minute after a guest moment')}</p>
           <span class="row" style="gap:6px">${d.mayTeam ? `<a class="btn sm" href="#/fivestar/team">${t('Team trends')}</a>` : ''}${d.mayEdit ? `<a class="btn sm primary" href="#/fivestar/edit">${t('Edit standards')}</a>` : ''}</span></div>
@@ -834,7 +834,7 @@ route('pictures', async page => {
   if (!cats.includes(cat)) cat = '';
   page.innerHTML = `<div class="page kb pc">
     <section class="kb-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'picture click')}</div>
       <div class="kb-hero-txt">
         <p class="obx-kicker">${t('Starter kit · {0} pictures', cards.length)}</p>
         <h1>${t('Where do I click?')}</h1>

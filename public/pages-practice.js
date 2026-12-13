@@ -61,7 +61,7 @@ route('practice', async (page, a, b, c) => {
   const simDone = PRACTICE.filter(p => done[p.id]).length, drDone = dr.list.filter(x => x.done).length;
   page.innerHTML = `<div class="page pr">
     <section class="kb-hero pr-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'shiji practice')}</div>
       <div class="kb-hero-txt">
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · Shiji')}</p>
           ${can('people.view') ? `<a class="btn sm" href="#/practice/team">${t('Team overview')}</a>` : ''}</div>
@@ -82,7 +82,7 @@ route('practice', async (page, a, b, c) => {
       ${dr.mayEdit ? `<span class="row" style="gap:6px"><button class="btn sm" id="dr-starter">${t('Add starter exercises')}</button><a class="btn sm primary" href="#/practice/drill/new">+ ${t('New exercise')}</a></span>` : ''}</div>
     <p class="muted pr-note">${S.settings.shijiUrl ? t('Open the Shiji test system next to this page and follow the steps. At the end there is one question to check yourself.') : t('Your hotel has not added a link to the Shiji test system yet. Ask your trainer – you can still read the steps.')}</p>
     ${dr.list.length ? `<div class="sc-grid">${dr.list.map((x, i) => `<a class="sc-card" href="#/practice/drill/${x.id}">
-      <div class="sc-art obx-art">${obxArt(x.id, KB_TYPES[(i + 2) % 4])}${x.stars ? `<span class="sc-best">${prStars(x.stars)}</span>` : ''}</div>
+      <div class="sc-art obx-art">${obxArt(x.id, KB_TYPES[(i + 2) % 4], L(x.title), { hint: 'shiji practice' })}${x.stars ? `<span class="sc-best">${prStars(x.stars)}</span>` : ''}</div>
       <div class="sc-b"><span class="obx-kicker">${t('Shiji test system')}</span><h3>${esc(L(x.title))}</h3><p>${esc(mdPlain(L(x.goal), 120))}</p>
         <div class="sc-meta">${scLevel(x.level)}<span>${OBX_I.clock}${t('~{0} min', x.mins)}</span><span>${t('{0} steps', x.steps)}</span></div></div>
       <span class="sc-go">${x.done ? t('Do it again') : x.tries ? t('Try again') : t('Start')} →</span></a>`).join('')}</div>` : emptyState(t('No exercises yet'), dr.mayEdit ? t('Add the starter exercises or write your own.') : '')}
@@ -209,7 +209,7 @@ async function drPlay(page, did) {
     <span class="row" style="gap:6px">${url ? `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">${t('Open Shiji test system')} ↗</a>` : ''}${dr.mayEdit ? `<a class="btn sm ghost" href="#/practice/drill/${dr.id}/edit">${t('Edit')}</a>` : ''}</span></div>`;
   const intro = () => {
     page.innerHTML = `<div class="page sc-play dr">${head()}
-      <div class="sc-stage"><div class="sc-stage-art obx-art">${obxArt(dr.id, 'course')}</div>
+      <div class="sc-stage"><div class="sc-stage-art obx-art">${obxArt(dr.id, 'course', L(dr.title), { hint: 'shiji practice' })}</div>
         <div class="sc-stage-b"><span class="obx-kicker">${scLevel(dr.level)} · ${t('~{0} min', dr.mins)} · ${t('{0} steps', dr.steps.length)}</span><h1>${esc(L(dr.title))}</h1>
           <div class="sc-scene"><b>${t('Your goal')}</b><p>${esc(L(dr.goal))}</p></div>
           <p class="muted">${url ? t('Open the Shiji test system in a second window and log in with your training user. Do each step there, then tap "Done".') : t('Your hotel has not added a link to the Shiji test system yet. Ask your trainer – you can still read the steps.')}</p>

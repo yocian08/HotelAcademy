@@ -109,7 +109,9 @@ const OBX_SHAPES = [
   [['0,120 150,0 150,120', 3], ['0,120 96,40 150,120', 1], ['300,0 300,84 216,0', 2], ['242,112 256,88 270,112', 1]],
 ];
 const obxHash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-function obxArt(seed, type) {
+/** Artwork for a card: the picture made from the title (public/illus.js); words: false for small thumbnails. */
+function obxArt(seed, type, title, { hint = '', words = true } = {}) {
+  if (title && window.titleArt) return titleArt(title, { hint: hint || type, words });
   const pal = OBX_PAL[type] || OBX_PAL.task, shapes = OBX_SHAPES[obxHash(seed) % OBX_SHAPES.length];
   return `<svg class="obx-svg" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="120" style="fill:${pal[0]}"/>${shapes.map(([p, c]) => `<polygon points="${p}" style="fill:${pal[c]}"/>`).join('')}</svg>`;
 }
@@ -127,7 +129,7 @@ function obxCard(s, { dayNow = 1, dateOf, feature = false } = {}) {
   const when = s.day === 0 ? t('Before day 1') : t('Day {0}', s.day) + (dateOf ? ' · ' + dateOf(s.day).toLocaleDateString(LOCALE(), { weekday: 'short', day: 'numeric', month: 'short' }) : '');
   const size = s.type === 'wiki' && s.mins ? t('~{0} min read', s.mins) : s.type === 'course' && s.count ? t('{0} lessons', s.count) : s.type === 'checklist' && s.count ? t('{0} points', s.count) : '';
   const desc = L(s.desc || '');
-  const top = `<div class="obx-art">${s.cover ? `<div class="obx-photo" style="background-image:url('${coverUrl(s.cover)}')"></div>` : obxArt(s.id, s.type)}</div>
+  const top = `<div class="obx-art">${ownPhoto(s.cover) ? `<div class="obx-photo" style="background-image:url('${coverUrl(s.cover)}')"></div>` : obxArt(s.id, s.type, L(s.title))}</div>
     <span class="obx-badge ob-${s.type}">${s.done ? OB_TICK : navIcon(ico)}</span>
     ${late ? `<span class="obx-flag bad">${t('Overdue')}</span>` : now ? `<span class="obx-flag">${t('Today')}</span>` : s.done ? `<span class="obx-flag ok">${t('Done')}</span>` : ''}`;
   const body = `<div class="obx-body"><h3>${esc(L(s.title))}</h3>
@@ -141,7 +143,8 @@ function obxCard(s, { dayNow = 1, dateOf, feature = false } = {}) {
     : `<a class="${cls}" href="${esc(s.link)}" data-step="${esc(s.id)}"><div class="obx-top">${top}</div><div class="obx-main">${body}${foot}</div></a>`;
 }
 /** Cover artwork for the page head: a photo (Settings → Page photos → My onboarding) or triangles. */
-function obxCoverArt(photo) {
+function obxCoverArt(photo, hint = '') {
+  if (!photo && hint && window.titleArt) return titleArt(hint, { words: false });
   const tri = photo
     ? '<polygon points="0,300 0,170 130,300" style="fill:var(--accent)"/><polygon points="60,300 150,210 240,300" style="fill:#2b2b2b"/><polygon points="326,76 344,44 362,76" style="fill:#fff"/>'
     : '<rect width="400" height="300" style="fill:var(--accent)"/><polygon points="0,300 170,130 340,300" style="fill:#2b2b2b"/><polygon points="210,0 400,0 400,190" style="fill:#fff"/><polygon points="290,300 400,190 400,300" style="fill:color-mix(in srgb, var(--accent) 70%, #c47a00)"/><polygon points="92,84 112,48 132,84" style="fill:#2b2b2b"/><polygon points="298,126 312,100 326,126" style="fill:#2b2b2b"/>';
@@ -218,7 +221,7 @@ route('onboarding', async page => {
           <div class="obx-prog"><div class="obx-bar"><i style="width:${p}%"></i></div><span><b>${p}%</b> · ${t('{0} of {1} steps', done, total)}</span></div>
           <div class="obx-types">${Object.keys(OB_TYPE).map(k => [k, steps.filter(s => s.type === k)]).filter(([, l]) => l.length).map(([k, l]) => `<span><i class="ob-${k}">${navIcon(OB_TYPE[k][0])}</i>${t(OB_TYPE[k][1])} <b>${l.filter(s => s.done).length}/${l.length}</b></span>`).join('')}</div>
         </div>
-        <div class="obx-cover-art">${obxCoverArt(photo)}</div>
+        <div class="obx-cover-art">${obxCoverArt(photo, 'welcome')}</div>
       </section>
       ${book.length > 1 ? `<section class="obx-book"><h2>${t('Your handbook')}</h2><ol>${book.map(([href, ic, label, sub], i) => `<li><a href="${esc(href)}"><span class="obx-n">${String(i + 1).padStart(2, '0')}</span><span class="obx-bi">${navIcon(ic)}</span><span class="grow"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="obx-dots" aria-hidden="true"></span><span aria-hidden="true">→</span></a></li>`).join('')}</ol></section>` : ''}
       <nav class="obx-tabs" role="tablist">${tabs.map(([k, label, n]) => `<button type="button" role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${esc(label)}${n ? ` <span class="obx-count ${k === 'late' ? 'bad' : ''}">${n}</span>` : ''}</button>`).join('')}</nav>
@@ -246,7 +249,7 @@ const KB_TYPES = ['wiki', 'course', 'checklist', 'task'];
 /** One article as a row: icon, title, preview, reading time, status. */
 function kbRow(p, { showCat = false } = {}) {
   return `<a class="kb-row ${p.read ? 'read' : ''}" href="#/wiki/${p.id}">
-    <span class="kb-ico">${p.read ? OB_TICK : navIcon(kbIcon(p.category))}</span>
+    <span class="kb-thumb">${obxArt(p.id, 'wiki', L(p.title), { hint: p.category, words: false })}${p.read ? `<i class="kb-tick">${OB_TICK}</i>` : ''}</span>
     <span class="grow"><b>${esc(L(p.title))}</b>${p.excerpt ? `<small>${esc(p.excerpt.slice(0, 130))}${p.excerpt.length > 130 ? ' …' : ''}</small>` : ''}
       <span class="kb-meta">${OBX_I.clock}${t('~{0} min', p.mins || 1)}${showCat && p.category ? ` · ${esc(p.category)}` : ''}${p.reads ? ` · ${t('read by {0}', p.reads)}` : ''}</span></span>
     <span class="kb-pills">${hotelPill(p.hotels)}${p.managersOnly ? `<span class="pill accent">${t('Trainers only')}</span>` : ''}${p.requireRead ? (p.read ? `<span class="pill ok">${t('Read')}</span>` : `<span class="pill warn">${t('Must read')}</span>`) : ''}</span></a>`;
@@ -266,7 +269,7 @@ route('wiki', async (page, pid, sub) => {
   const topCats = cats.map(c => [c, pages.filter(p => p.category === c).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 6);
   page.innerHTML = `<div class="page kb">
     <section class="kb-hero">
-      <div class="kb-hero-art">${obxCoverArt('')}</div>
+      <div class="kb-hero-art">${obxCoverArt('', 'wiki handbook')}</div>
       <div class="kb-hero-txt">
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Wiki · {0} articles', pages.length)}</p>${isEditor() ? `<a class="btn sm kb-new" href="#/wiki/new" data-tour="wiki-new">+ ${t('New page')}</a>` : ''}</div>
         <h1>${t('How can we help?')}</h1>
@@ -382,7 +385,7 @@ function wikiOverview(pages, areas) {
       const count = pages.filter(p => a.cats.includes(p.category)).length;
       const key = areas.length > 1 ? 'area:' + a.name : '*';
       return `<div class="kb-area">
-        <a class="kb-area-top" href="javascript:void 0" data-c="${esc(key)}"><div class="obx-art">${obxArt(a.name || 'all', KB_TYPES[i % 4])}</div><span class="obx-badge ob-wiki">${navIcon(kbIcon(a.name || a.cats[0]))}</span></a>
+        <a class="kb-area-top" href="javascript:void 0" data-c="${esc(key)}"><div class="obx-art">${obxArt(a.name || 'all', KB_TYPES[i % 4], L(a.name) || t('Overview'), { hint: (a.cats || []).join(' ') })}</div><span class="obx-badge ob-wiki">${navIcon(kbIcon(a.name || a.cats[0]))}</span></a>
         <div class="kb-area-b"><a href="javascript:void 0" data-c="${esc(key)}"><h3>${esc(a.name || t('All pages'))}</h3></a>
           ${L(a.desc) ? `<p>${esc(L(a.desc))}</p>` : ''}
           <div class="kb-area-cats">${a.cats.filter(c => pages.some(p => p.category === c)).slice(0, 4).map(c => `<a href="javascript:void 0" data-c="${esc(c)}">${esc(c)}</a>`).join('')}${a.cats.length > 4 ? `<span class="muted small">+${a.cats.length - 4}</span>` : ''}</div></div>
@@ -428,7 +431,7 @@ async function wikiView(page, pid) {
   const i = sib.findIndex(x => x.id === p.id), prev = sib[i - 1], next = sib[i + 1];
   const nextMust = all.filter(x => x.requireRead && !x.read && x.id !== p.id).sort(kbSort)[0];
   const me = all.find(x => x.id === p.id) || {};
-  const body = lxBody(L(p.body), L(p.title)), img = lxImg(body);
+  const body = lxBody(L(p.body), L(p.title)), img = lxImg(L(p.body));
   const goCat = c => `href="#/wiki" data-gocat="${esc(c)}"`;
   const nextHref = next ? `#/wiki/${next.id}` : p.requireRead && nextMust ? `#/wiki/${nextMust.id}` : '#/wiki';
   const nextLabel = next ? t('Next article') : p.requireRead && nextMust ? t('Next required page') : t('Back to the wiki');
@@ -436,7 +439,7 @@ async function wikiView(page, pid) {
     <div class="crumbs"><a href="#/wiki" data-gocat="">${t('Wiki')}</a>${area && area.name !== p.category ? ` / <a ${goCat('area:' + area.name)}>${esc(area.name)}</a>` : ''}${p.category ? ` / <a ${goCat(p.category)}>${esc(p.category)}</a>` : ''}</div>
     ${isFallback(p.body) ? `<div class="help" style="margin-bottom:14px">${t('This page is not translated yet – showing the other language.')}</div>` : ''}
     <header class="kb-head">
-      <div class="kb-head-art">${img ? `<div class="obx-photo" style="background-image:url('${esc(img)}')"></div>` : obxArt(p.id, KB_TYPES[obxHash(p.category || '') % 4])}<span class="obx-badge ob-wiki">${navIcon(kbIcon(p.category))}</span></div>
+      <div class="kb-head-art">${ownPhoto(img) ? `<div class="obx-photo" style="background-image:url('${coverUrl(img)}')"></div>` : obxArt(p.id, KB_TYPES[obxHash(p.category || '') % 4], L(p.title), { hint: p.category })}<span class="obx-badge ob-wiki">${navIcon(kbIcon(p.category))}</span></div>
       <div class="kb-head-txt">
         ${p.category ? `<span class="kb-cat-pill">${esc(p.category)}</span>` : ''}
         <h1>${esc(L(p.title))}</h1>
@@ -575,7 +578,7 @@ route('learning', async (page, cid, a, b) => {
     <div class="page-head"><div><h1>Training</h1><p>${t('Learn. Grow. Deliver the best guest experience.')}</p></div>
       ${can('content.central') ? '<a class="btn primary" href="#/learning/new" data-tour="course-new">+ New course</a>' : ''}</div>
     ${cont ? (() => { const cp = pct(cont.lessonsDone, cont.lessonCount + (cont.questionCount ? 1 : 0)); return `<a class="lx-cont" href="#/learning/${cont.id}">
-      <div class="lx-cont-art">${cont.cover ? `<div class="obx-photo" style="background-image:url('${coverUrl(cont.cover)}')"></div>` : obxArt(cont.id, 'course')}<span class="obx-badge ob-course">${ic(coverIcon(cont))}</span></div>
+      <div class="lx-cont-art">${ownPhoto(cont.cover) ? `<div class="obx-photo" style="background-image:url('${coverUrl(cont.cover)}')"></div>` : obxArt(cont.id, 'course', L(cont.title))}<span class="obx-badge ob-course">${ic(coverIcon(cont))}</span></div>
       <div class="lx-cont-txt"><p class="obx-kicker">${cont.lessonsDone ? t('Continue learning') : t('Your next course')}</p><h2>${esc(L(cont.title))}</h2>${L(cont.description) ? `<p>${esc(mdPlain(L(cont.description), 150))}</p>` : ''}
         <div class="lx-prog"><div class="obx-bar"><i style="width:${cp}%"></i></div><span>${t('{0}% complete', cp)}</span></div>
         <span class="btn primary">${cont.lessonsDone ? t('Continue course') : t('Start course')} →</span></div></a>`; })() : ''}
@@ -590,7 +593,7 @@ route('learning', async (page, cid, a, b) => {
           <div class="pstats"><div class="pstat"><span class="pstat-ico">${ic('learning')}</span><span>${t('Passed')}</span><b>${passedN} / ${visible.length}</b></div>
             ${me?.qualification ? `<div class="pstat"><span class="pstat-ico">${ic('competencies')}</span><span>${t('Mandatory')}</span><b>${me.qualification.coursesDone} / ${me.qualification.coursesTotal}</b></div>` : ''}
             <div class="pstat"><span class="pstat-ico">${ic('daily')}</span><span>${t('Lessons read')}</span><b>${visible.reduce((n, c) => n + c.lessonsDone, 0)}</b></div></div></div></div>
-        ${todo.length ? `<div class="card home-card"><div class="card-head"><h2 class="hc-title">${t('Up next')}</h2></div><div class="up-list">${todo.slice(0, 4).map(c => `<a class="up" href="#/learning/${c.id}"><span class="up-thumb" ${c.cover ? `style="background-image:url('${coverUrl(c.cover)}')"` : ''}>${c.cover ? '' : ic(coverIcon(c))}</span><span class="grow"><b>${esc(L(c.title))}</b><span>${c.mandatory && mine(c) ? t('Mandatory') + ' · ' : ''}${t('{0} lessons', c.lessonCount)}</span></span></a>`).join('')}</div></div>
+        ${todo.length ? `<div class="card home-card"><div class="card-head"><h2 class="hc-title">${t('Up next')}</h2></div><div class="up-list">${todo.slice(0, 4).map(c => `<a class="up" href="#/learning/${c.id}"><span class="up-thumb" ${ownPhoto(c.cover) ? `style="background-image:url('${coverUrl(c.cover)}')"` : ''}>${ownPhoto(c.cover) ? '' : obxArt(c.id, 'course', L(c.title), { words: false })}</span><span class="grow"><b>${esc(L(c.title))}</b><span>${c.mandatory && mine(c) ? t('Mandatory') + ' · ' : ''}${t('{0} lessons', c.lessonCount)}</span></span></a>`).join('')}</div></div>
         <a class="keep" href="#/learning/${todo[0].id}"><span class="keep-ico">${ic('competencies')}</span><span class="grow"><b>${t('Keep going!')}</b><span>${t('Next: {0}', esc(L(todo[0].title)))}</span></span><span class="tile-go"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>` : `<div class="keep done"><span class="keep-ico">${ic('competencies')}</span><span class="grow"><b>${t('All done!')}</b><span>${t('You have passed every course.')}</span></span></div>`}
       </aside></div>` : emptyState('No courses yet', isEditor() ? 'Build your first course: lessons + an exam.' : 'Your manager hasn’t published any courses yet.', isEditor() ? '<a class="btn primary" href="#/learning/new">Create a course</a>' : '')}
   </div>`;
@@ -603,7 +606,7 @@ route('learning', async (page, cid, a, b) => {
       const prog = c.passed ? 100 : pct(c.lessonsDone, c.lessonCount + (c.questionCount ? 1 : 0));
       const exp = c.passedAt && c.validMonths ? (() => { const e = new Date(c.passedAt); e.setMonth(e.getMonth() + c.validMonths); return e < new Date() ? `<span class="pill bad">${t('Expired')}</span>` : ''; })() : '';
       return `<a class="ccard" href="#/learning/${c.id}">
-        <div class="ccover ${c.cover ? 'photo' : ''}" ${c.cover ? `style="background-image:url('${coverUrl(c.cover)}')"` : ''}>${c.cover ? '' : obxArt(c.id, 'course') + `<span class="obx-badge ob-course ccover-ico">${ic(coverIcon(c))}</span>`}<div class="pills">${badge(c)}${exp}${!c.published ? '<span class="pill bad">Draft</span>' : ''}</div></div>
+        <div class="ccover ${ownPhoto(c.cover) ? 'photo' : ''}" ${ownPhoto(c.cover) ? `style="background-image:url('${coverUrl(c.cover)}')"` : ''}>${ownPhoto(c.cover) ? '' : obxArt(c.id, 'course', L(c.title)) + `<span class="obx-badge ob-course ccover-ico">${ic(coverIcon(c))}</span>`}<div class="pills">${badge(c)}${exp}${!c.published ? '<span class="pill bad">Draft</span>' : ''}</div></div>
         <div class="cbody"><h3>${esc(L(c.title))}</h3><p>${esc(L(c.description))}</p>
           <div class="cmeta"><span>${ic('learning')}${t('{0} lessons', c.lessonCount)}</span>${c.questionCount ? `<span>${ic('checklists')}${t('{0} questions', c.questionCount)}</span>` : ''}${c.departments.length ? `<span class="cdep">${esc(c.departments.slice(0, 2).join(', '))}${c.departments.length > 2 ? ' +' + (c.departments.length - 2) : ''}</span>` : ''}</div>
           <div class="cfoot">${prog && !c.passed ? `<div class="cprog">${progressBar(prog)}<span>${prog}%</span></div>` : '<span></span>'}<span class="btn primary sm">${t(c.passed ? 'Review' : prog ? 'Continue' : 'Start course')} →</span></div></div></a>`;
@@ -635,10 +638,11 @@ function lxBody(body, title) {
   while (i < lines.length && !lines[i].trim()) i++;
   const h = lines[i] && lines[i].match(/^#{1,3}\s+(.*)$/);
   if (h && norm(title).includes(norm(h[1]))) lines.splice(i, 1);
+  // a title picture (no caption) is shown in the header, not again in the text
   return lines.filter(l => !/^\s*⏱/.test(l)).join('\n');
 }
-const lxImg = s => { const m = String(s || '').match(/!\[[^\]]*\]\((\/(?:brand|img)\/[\w./-]+\.(?:png|jpe?g|webp))\)/i); return m ? m[1] : ''; };
-const lxThumb = (img, seed, i) => img ? `<div class="obx-photo" style="background-image:url('${esc(img)}')"></div>` : obxArt(seed, LX_TYPES[i % 4]);
+const lxImg = s => { const m = String(s || '').match(/!\[[^\]]*\]\((\/(?:brand|img|api\/sopimg)\/[\w./-]+\.(?:png|jpe?g|webp))\)/i); return m ? m[1] : ''; };
+const lxThumb = (img, seed, i, title) => ownPhoto(img) ? `<div class="obx-photo" style="background-image:url('${coverUrl(img)}')"></div>` : obxArt(seed, LX_TYPES[i % 4], title, { words: false });
 /** What to do after a course: the next open onboarding step, else the next course. */
 async function lxNext(cid) {
   const ob = await GET('/api/onboarding').catch(() => null);
@@ -671,7 +675,7 @@ async function courseView(page, cid, lid) {
     page.innerHTML = `<div class="page lx">
       <div class="crumbs"><a href="#/learning">${t('Training')}</a> / ${esc(L(c.title))}</div>
       <section class="lx-hero">
-        <div class="lx-hero-art">${c.cover ? `<div class="obx-photo" style="background-image:url('${coverUrl(c.cover)}')"></div>` : obxArt(c.id, 'course')}<span class="obx-badge ob-course">${navIcon('learning')}</span></div>
+        <div class="lx-hero-art">${ownPhoto(c.cover) ? `<div class="obx-photo" style="background-image:url('${coverUrl(c.cover)}')"></div>` : obxArt(c.id, 'course', L(c.title))}<span class="obx-badge ob-course">${navIcon('learning')}</span></div>
         <div class="lx-hero-txt">
           <p class="obx-kicker">${passed ? t('Passed – well done!') : doneN ? t('Welcome back, {0}!', (S.me.name || '').split(' ')[0]) : t('Hello and welcome, {0}!', (S.me.name || '').split(' ')[0])}</p>
           <h1>${esc(L(c.title))}</h1>
@@ -685,13 +689,13 @@ async function courseView(page, cid, lid) {
       <ol class="lx-mods">${c.lessons.map((l, i) => {
         const st = done.has(l.id) ? 'done' : l === nextLesson ? 'next' : '';
         return `<li><a class="lx-mod ${st}" href="#/learning/${cid}/${l.id}">
-          <span class="lx-thumb">${lxThumb(lxImg(L(l.body)), l.id, i)}<b>${i + 1}</b></span>
+          <span class="lx-thumb">${lxThumb(lxImg(L(l.body)), l.id, i, L(l.title))}<b>${i + 1}</b></span>
           <span class="grow"><span class="lx-st">${st === 'done' ? `<span class="ok">${OB_TICK}${t('Done')}</span>` : st === 'next' ? `<span class="nx">${t('Up next')}</span>` : t('Lesson {0}', i + 1)} · ${t('~{0} min', lxMins(L(l.body)))}</span>
             <b>${esc(L(l.title))}</b><small>${esc(mdPlain(lxBody(L(l.body), L(l.title)), 110))}</small><span class="lx-mini"><i style="width:${st === 'done' ? 100 : 0}%"></i></span></span>
           <span class="lx-go" aria-hidden="true">→</span></a></li>`;
       }).join('')}
       ${hasExam ? `<li><a class="lx-mod exam ${passed ? 'done' : !nextLesson ? 'next' : ''}" href="#/learning/${cid}/exam" data-tour="course-exam">
-          <span class="lx-thumb">${obxArt(c.id + 'x', 'task')}<b>?</b></span>
+          <span class="lx-thumb">${obxArt(c.id + 'x', 'task', t('Final exam'), { words: false })}<b>?</b></span>
           <span class="grow"><span class="lx-st">${passed ? `<span class="ok">${OB_TICK}${t('Passed')} · ${best}%</span>` : !nextLesson ? `<span class="nx">${t('Up next')}</span>` : t('After the lessons')}</span>
             <b>${t('Final exam')}</b><small>${t('{0} questions · you need {1}% to pass.', c.exam.drawCount || c.exam.questions.length, c.exam.passMark)} ${c.retryAt ? t('You can try again {0}.', esc(whenText(c.retryAt))) : c.exam.retakeWaitMins ? t('If you do not pass, you can try again after {0}.', waitText(c.exam.retakeWaitMins)) : t('You can retake it as often as you like.')}</small></span><span class="lx-go" aria-hidden="true">→</span></a></li>` : ''}</ol>
     </div>`;
@@ -717,7 +721,7 @@ async function courseView(page, cid, lid) {
         ${c.lessons.map((l, i) => `<a href="#/learning/${cid}/${l.id}" class="${l === lesson ? 'on' : ''}"><span class="dot ${done.has(l.id) ? 'ok' : ''}">${done.has(l.id) ? '✓' : i + 1}</span>${esc(L(l.title))}</a>`).join('')}
         ${hasExam ? `<a href="#/learning/${cid}/exam"><span class="dot ${passed ? 'ok' : ''}">${passed ? '✓' : '?'}</span>${t('Final exam')}</a>` : ''}</div>${edit}</aside>
       <main class="lx-main">
-        <div class="lx-cover">${img ? '' : obxArt(lesson.id, LX_TYPES[idx % 4])}<span class="lx-tag">${t('Lesson {0}', idx + 1)} · ${t('~{0} min', lxMins(body))}</span>${isDone ? `<span class="obx-flag ok">${t('Done')}</span>` : ''}</div>
+        <div class="lx-cover">${ownPhoto(img) ? `<div class="obx-photo" style="background-image:url('${coverUrl(img)}')"></div>` : obxArt(lesson.id, LX_TYPES[idx % 4], L(lesson.title), { hint: L(c.title) })}<span class="lx-tag">${t('Lesson {0}', idx + 1)} · ${t('~{0} min', lxMins(body))}</span>${isDone ? `<span class="obx-flag ok">${t('Done')}</span>` : ''}</div>
         <h1 class="lx-title">${esc(L(lesson.title))}</h1>
         <article class="md">${md(lxBody(body, L(lesson.title)))}</article>
         <div class="lx-end ${isDone ? 'is-done' : ''}">
@@ -750,7 +754,7 @@ async function courseDone(page, c, { passed, p }) {
   const nx = await lxNext(c.id);
   page.innerHTML = `<div class="page narrow lx">
     <div class="lx-finish card">
-      <div class="lx-finish-art">${obxArt(c.id + 'f', 'course')}<span class="ob-medal">${OB_TICK}</span></div>
+      <div class="lx-finish-art">${obxArt(c.id + 'f', 'course', L(c.title))}<span class="ob-medal">${OB_TICK}</span></div>
       <h1>${passed ? t('Course passed!') : t('All lessons done!')}</h1>
       <p class="muted">${esc(L(c.title))} · ${t('{0}% complete', p)}</p>
       <div class="row lx-cta">${nx ? `<a class="btn primary lg" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>` : ''}<a class="btn" href="#/learning">${t('Back to training')}</a>${passed ? `<a class="btn" target="_blank" href="${fileUrl('/api/certificates/' + c.id)}">${t('Certificate (PDF)')}</a>` : ''}</div>
