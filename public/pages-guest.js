@@ -155,17 +155,41 @@ route('feedback', async page => {
 
 function gxImport(m) {
   modal(t('Import guest feedback'), `<div class="stack">
-    <p class="muted" style="margin:0">${t('CSV from a survey tool or a review export. The first row needs column names. Recognised: Date, Rating (1–5 or 1–10), Text / Comment, Title, Platform, ID, Department, Type, Reservation. Rows with the same platform and ID are updated, not added twice.')}</p>
-    <label class="btn" style="align-self:flex-start;cursor:pointer"><input type="file" accept=".csv,text/csv,.txt" id="gi-f" hidden>${t('Choose CSV file')}</label>
+    <p class="muted" style="margin:0">${t('Choose the CSV file exactly as you downloaded it (Booking.com, Google, a survey tool or your own list). The columns are recognised automatically – you see them before importing. Rows with the same platform and ID are updated, not added twice.')}</p>
+    <label class="btn" style="align-self:flex-start;cursor:pointer"><input type="file" accept=".csv,text/csv,.txt,.tsv" id="gi-f" hidden>${t('Choose CSV file')}</label>
+    <div id="gi-cols" class="small"></div>
     <textarea id="gi-t" rows="7" placeholder="Datum;Bewertung;Plattform;ID;Kommentar&#10;2026-11-02;2;Booking.com;r-881;Check-in hat 30 Minuten gedauert"></textarea>
     ${m.hotels.length > 1 ? `<label class="f"><span>${t('Hotel')}</span><select id="gi-h">${opts(m.hotels.map(h => [h.id, h.name]), m.home)}</select></label>` : ''}
     <p class="muted small" style="margin:0">${t('Only import data you are allowed to use (your own surveys, review exports from your accounts).')}</p>
   </div>`, { actions: [{ label: 'Cancel' }, { label: t('Import'), primary: true, onClick: async b => {
-    const r = await POST('/api/feedback/import', { csv: $('#gi-t', b).value, hotelId: $('#gi-h', b) ? $('#gi-h', b).value : m.home });
+    const r = await POST('/api/feedback/import', { csv: $('#gi-t', b).value, fileName, hotelId: $('#gi-h', b) ? $('#gi-h', b).value : m.home });
     toast(t('{0} added, {1} updated, {2} skipped', r.added, r.updated, r.skipped)); router();
   } }] });
   const b = modal.last || document;
-  $('#gi-f', b).onchange = async e => { const f = e.target.files[0]; if (!f) return; const buf = await f.arrayBuffer(); let txt = new TextDecoder('utf-8').decode(buf); if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf); $('#gi-t', b).value = txt; };
+  let fileName = '', timer = 0;
+  // shows what each column of the file will be used for, so nothing has to be renamed by hand
+  const preview = async () => {
+    const box = $('#gi-cols', b), csv = $('#gi-t', b).value;
+    if (!csv.trim()) { box.innerHTML = ''; return; }
+    try {
+      const r = await POST('/api/feedback/import', { csv, fileName, preview: true });
+      const used = r.columns.filter(c => c.field), unused = r.columns.filter(c => !c.field);
+      box.innerHTML = `<div class="card gi-map" style="padding:10px 14px"><b>${t('{0} reviews found', r.rows)}${r.platform ? ' · ' + esc(r.platform) : ''}</b>
+        <ul style="margin:6px 0;padding-left:18px">${used.map(c => `<li>${esc(c.name)} → <b>${esc(t(c.field))}</b></li>`).join('')}</ul>
+        ${unused.length ? `<p class="muted">${t('Not used')}: ${unused.map(c => esc(c.name)).join(', ')}</p>` : ''}</div>`;
+    } catch (e) { box.innerHTML = `<p style="color:var(--bad, #c0392b);margin:0">${esc(e.message)}</p>`; }
+  };
+  $('#gi-t', b).oninput = () => { clearTimeout(timer); timer = setTimeout(preview, 400); };
+  $('#gi-f', b).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (/\.xlsx?$/i.test(f.name)) return toast(t('This is an Excel file. In Excel choose “Save as” → “CSV UTF-8”, then choose that file.'), true);
+    fileName = f.name;
+    const buf = await f.arrayBuffer(), u8 = new Uint8Array(buf.slice(0, 2));
+    // Excel's "Unicode text" is UTF-16; most exports are UTF-8; older Windows exports are Windows-1252
+    let txt = u8[0] === 0xFF && u8[1] === 0xFE ? new TextDecoder('utf-16le').decode(buf) : u8[0] === 0xFE && u8[1] === 0xFF ? new TextDecoder('utf-16be').decode(buf) : new TextDecoder('utf-8').decode(buf);
+    if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(buf);
+    $('#gi-t', b).value = txt; preview();
+  };
 }
 
 /* ---------- Guest Experience Intelligence ---------- */

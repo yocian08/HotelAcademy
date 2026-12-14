@@ -1514,3 +1514,17 @@ Object.assign(DE, {
   'Try another word, or look in the wiki.': 'Versuch ein anderes Wort oder schau im Wiki nach.', 'Pictures with a caption in the wiki appear here.': 'Bilder mit Bildunterschrift im Wiki erscheinen hier.',
   'Open the picture to zoom in': 'Bild öffnen zum Vergrößern', 'Open the SOP step': 'SOP-Schritt öffnen',
 });
+
+/* guest feedback import */
+Object.assign(DE, {
+  "Choose the CSV file exactly as you downloaded it (Booking.com, Google, a survey tool or your own list). The columns are recognised automatically – you see them before importing. Rows with the same platform and ID are updated, not added twice.": "Wähle die CSV-Datei genau so, wie du sie heruntergeladen hast (Booking.com, Google, ein Umfrage-Tool oder deine eigene Liste). Die Spalten werden automatisch erkannt – du siehst sie vor dem Import. Zeilen mit gleicher Plattform und ID werden aktualisiert, nicht doppelt angelegt.",
+  "{0} reviews found": "{0} Bewertungen gefunden",
+  "Not used": "Nicht verwendet",
+  "This is an Excel file. In Excel choose “Save as” → “CSV UTF-8”, then choose that file.": "Das ist eine Excel-Datei. Wähle in Excel „Speichern unter“ → „CSV UTF-8“ und dann diese Datei.",
+  "No column with guest comments found. The file needs a column with the review text (e.g. \"Text\", \"Kommentar\", \"Positive review\").": "Keine Spalte mit Gästekommentaren gefunden. Die Datei braucht eine Spalte mit dem Bewertungstext (z. B. „Text“, „Kommentar“, „Positive Bewertung“).",
+  "Text (positive)": "Text (positiv)",
+  "Text (negative)": "Text (negativ)",
+  "Reservation": "Reservierung",
+  "Platform": "Plattform",
+  "ID": "ID",
+});
