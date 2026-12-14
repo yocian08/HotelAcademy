@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { db: getDb, save, id, now, pdfDir, uploadDir, currentStore, isDemo, main, demoStore, runIn, dataVer } = require('./lib/db');
 const { submissionPdf, blankPdf } = require('./lib/pdf');
 const { defaultSettings, starterContent } = require('./lib/starter');
+const { seedDemo } = require('./lib/demo-seed');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -59,6 +60,7 @@ app.use((req, res, next) => {
     req.isDemo = true;
     const store = demoStore();
     if (!store.data.settings) resetDemo();
+    if (!store.data.settings.demoSeeded) seedDemoOnce();
     return runIn(store, next);
   }
   runIn(main, next);
@@ -73,9 +75,25 @@ function resetDemo() {
     const sys = { id: id('u'), name: 'JUFA Academy', username: '__system', pass: '', role: 'admin', department: '', createdAt: now(), active: false };
     d.users.push(sys);
     applyTemplate('jufa', sys.id);
-    Object.assign(d.settings, { hotelName: m.hotelName || d.settings.hotelName, logo: m.logo || d.settings.logo, accent: m.accent || d.settings.accent, demoCreatedAt: now() });
+    // the sample manager writes the demo's notices, events and feedback (no password: nobody signs in as her directly)
+    d.users.push({ id: id('u'), name: 'Maria Huber', username: '__demo_manager', pass: '', role: 'admin', department: 'Hausleitung', startDate: now().slice(0, 10), createdAt: now(), active: true });
+    Object.assign(d.settings, { hotelName: m.hotelName || d.settings.hotelName, logo: m.logo || d.settings.logo, accent: m.accent || d.settings.accent, demoCreatedAt: now(), demoSeeded: false });
     store.flush();
   });
+}
+// Sample team and activity are added through the demo's own API once the demo is reachable (lib/demo-seed.js).
+let seeding = null;
+function seedDemoOnce() {
+  if (seeding) return seeding;
+  const store = demoStore(), created = store.data.settings?.demoCreatedAt;
+  const mgr = store.data.users.find(u => u.username === '__demo_manager');
+  const newSession = userId => { const t = crypto.randomBytes(32).toString('hex'); store.data.sessions[t] = { userId, exp: Date.now() + 36e5 }; return t; };
+  seeding = new Promise(r => setImmediate(r))
+    .then(() => mgr && seedDemo(`http://127.0.0.1:${server.address().port}/demo`, newSession, mgr.id))
+    .catch(e => console.error('Demo sample data:', e.message))
+    // tried once per reset, also after an error (no endless retries)
+    .finally(() => { if (store.data.settings?.demoCreatedAt === created) { store.data.settings.demoSeeded = true; store.save(); } seeding = null; });
+  return seeding;
 }
 setInterval(() => {
   const cfg = embedCfg(), store = demoStore();
@@ -311,11 +329,13 @@ app.post('/api/demo/start', (req, res) => {
   if (!req.isDemo) return bad(res, 'Not found', 404);
   const d = db();
   if (d.users.length > 500) { resetDemo(); return res.status(409).json({ error: 'The demo was just reset – please try again.' }); }
-  const trainer = req.body?.as === 'trainer';
+  // three ways in: new employee, trainer, manager (the manager sees the sample team, feedback and settings that are safe in the demo)
+  const as = ['trainer', 'manager'].includes(req.body?.as) ? req.body.as : 'staff';
   const n = String(Math.floor(1000 + Math.random() * 9000));
   const lang = LANGS.includes(req.body?.lang) ? req.body.lang : d.settings.defaultLang;
-  const u = { id: id('u'), name: (trainer ? 'Demo-Trainer:in ' : 'Demo-Gast ') + n, username: 'demo' + n + id(), pass: '', role: trainer ? 'trainer' : 'trainee',
-    department: 'Rezeption', startDate: now().slice(0, 10), createdAt: now(), active: true, lang, demo: true };
+  const NAME = { staff: 'Demo-Gast ', trainer: 'Demo-Trainer:in ', manager: 'Demo-Leitung ' }, ROLE = { staff: 'trainee', trainer: 'trainer', manager: 'admin' };
+  const u = { id: id('u'), name: NAME[as] + n, username: 'demo' + n + id(), pass: '', role: ROLE[as],
+    department: as === 'manager' ? 'Hausleitung' : 'Rezeption', startDate: now().slice(0, 10), createdAt: now(), active: true, lang, demo: true };
   d.users.push(u);
   res.json({ ok: true, token: login(req, res, u) });
 });

@@ -317,6 +317,9 @@ async function embedSettings(host) {
 </div>`;
   host.innerHTML = `
     <label class="toggle"><input type="checkbox" id="em-demo" ${cfg.demo ? 'checked' : ''}> <span class="toggle-txt"><b>Public demo on</b> – anyone with the link can try it at <a href="${demoUrl}" target="_blank">${esc(demoUrl)}</a></span></label>
+    <div class="f" id="em-links"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Direct demo links')}</span>
+      <small class="muted">${t('Send one of these links – it opens the demo straight away in that role, with a sample team, events and guest feedback.')}</small>
+      <div class="list" style="margin-top:6px">${[['staff', t('New employee')], ['trainer', t('Trainer')], ['manager', t('Manager')]].map(([as, label]) => `<div class="li"><div class="grow"><div class="t">${label}</div><div class="s" data-notr>${esc(demoUrl + '?as=' + as)}</div></div><button type="button" class="btn sm" data-copy="${esc(demoUrl + '?as=' + as)}">${t('Copy link')}</button></div>`).join('')}</div></div>
     <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Websites allowed to embed it</span><div id="em-origins"></div>
       <small class="muted">The exact address of your website, e.g. https://www.jufahotels.com (also add the version without www if you use it). Other websites can't show the platform in a frame.</small></div>
     <label class="f"><span>Reset the demo every … hours</span><input type="number" id="em-hours" min="1" max="720" value="${cfg.resetHours || 24}" style="width:100px"></label>
@@ -327,6 +330,7 @@ async function embedSettings(host) {
       <div class="row" style="margin-top:6px"><button class="btn sm" id="em-copy">Copy code</button><a class="btn sm" href="/embed-test.html" target="_blank">Preview how it looks embedded</a></div></div>
     <div class="help"><b>For your web developer:</b> paste the code where the platform should appear. The platform must be reachable on the internet over <b>https</b> (e.g. https://academy.your-hotel.com) – a website on https cannot show a page from http or from localhost. Staff can also sign in to the real platform inside a frame: replace <code>/demo/</code> with <code>/</code> in the code.</div>`;
   const origins = tagEditor($('#em-origins'), cfg.origins || [], 'https://www.your-website.com');
+  $$('[data-copy]', host).forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('Link copied')); } catch { prompt(t('Copy link'), b.dataset.copy); } });
   $('#em-save').onclick = act(async () => {
     await PUT('/api/embed', { demo: $('#em-demo').checked, origins: origins.value, resetHours: +$('#em-hours').value });
     toast(t('Saved')); embedSettings(host);
