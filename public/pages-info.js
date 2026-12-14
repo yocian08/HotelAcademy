@@ -22,7 +22,7 @@ async function refreshNotices() {
       <span class="notice-lvl">⚠ ${esc(levelLabel(n.level))}</span><span class="notice-title">${esc(n.title)}</span>
       ${n.printRequired && !n.printedByMe ? `<span class="notice-tag">🖨 ${t('Print out')}</span>` : ''}
       <span class="notice-go">${n.readByMe ? '✓ ' + t('Read') : t('Read now')} ›</span></button>`).join('')
-    + (urgent.length > 3 ? `<a class="notice-more" href="#/info">${t('{0} more', urgent.length - 3)} ›</a>` : '');
+    + (urgent.length > 3 ? `<a class="notice-more" href="#/today/info">${t('{0} more', urgent.length - 3)} ›</a>` : '');
   $$('[data-notice]', bar).forEach(b => b.onclick = () => openNotice(noticeCache.find(n => n.id === b.dataset.notice)));
 }
 

@@ -7,9 +7,22 @@ const myTeam = () => { try { return localStorage.getItem(TEAM_KEY) || ''; } catc
 const setMyTeam = v => { try { localStorage.setItem(TEAM_KEY, v); } catch { /* storage blocked */ } };
 let todayTimer = null;
 
-route('today', async (page, sub) => {
+/** Tabs at the top of Today: the shift page plus daily information, events and the contact book. */
+const todayTabs = cur => `<nav class="td-tabs" aria-label="${esc(t('Today'))}">${[['', t('Today')], ['info', t('Daily information')], ['events', t('Events')],
+  ...(can('contacts.view', 'contacts.manage') ? [['contacts', t('Contact book')]] : [])]
+  .map(([k, label]) => `<a href="#/today${k ? '/' + k : ''}" class="${k === cur ? 'on' : ''}" ${k === cur ? 'aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>`;
+
+route('today', async (page, sub, ...rest) => {
   const mgrView = sub === 'overview' && can('info.manage', 'people.manage');
   if (mgrView) return todayOverview(page);
+  if (TODAY_TABS.includes(sub)) {
+    clearInterval(todayTimer);
+    if (sub === 'contacts' && !can('contacts.view', 'contacts.manage')) { page.innerHTML = `<div class="page">${todayTabs(sub)}${emptyState(t('Not available for your group'), t('Ask your manager if you need access.'))}</div>`; return; }
+    await ROUTES[sub](page, ...rest);
+    // the tabs go inside the page, above its heading (the sub-pages draw their lists inside, so they stay)
+    const box = $('.page', page); if (box && !$('.td-tabs', box)) box.insertAdjacentHTML('afterbegin', todayTabs(sub));
+    return;
+  }
   let team = myTeam() || S.me.department || '';
   let shift = sessionStorage.getItem('hh-shift') || (new Date().getHours() < 14 ? 'morning' : 'evening');
   let r;
@@ -58,7 +71,7 @@ route('today', async (page, sub) => {
       ...(r.onDuty || []).map(x => ({ name: x.name, role: x.duty, tel: x.phone })),
     ];
     const here = (r.here || []).filter(n => !people.some(p => p.name === n));
-    page.innerHTML = `<div class="page today td-human">
+    page.innerHTML = `<div class="page today td-human">${todayTabs('')}
       <header class="td-hello">
         <div class="muted small">${esc(dayName)}</div>
         <h1>${esc(greet().replace('{0}', first))}</h1>
@@ -167,7 +180,7 @@ async function todayOverview(page) {
       <a class="small" href="#/today" data-go="${esc(x.team)}">${t('Open team view')} ›</a></div>`).join('')}</div>
 
     <div class="grid c2 section">
-      <div class="card"><div class="card-head"><h3>${t('Updates today')}</h3><a class="small" href="#/info">${t('All information')} ›</a></div>
+      <div class="card"><div class="card-head"><h3>${t('Updates today')}</h3><a class="small" href="#/today/info">${t('All information')} ›</a></div>
         ${o.updates.length ? `<div class="list">${o.updates.map(n => `<div class="li" style="display:block"><div class="row between" style="gap:8px">${levelPill(n)}<b class="small">${t('{0} of {1} read', n.readCount, n.audience)}</b></div>
           <div class="t" style="margin:6px 0 4px">${esc(n.title)}</div>
           ${n.unread.length ? `<div class="small"><span class="muted">${t('Not read yet:')}</span> ${n.unread.map(esc).join(', ')}</div>` : `<div class="small ok-text">✓ ${t('Everyone has read it')}</div>`}

@@ -49,7 +49,7 @@ route('home', async page => {
         <div class="next-list">${next.map(s => `<div class="next"><span class="next-ico">${navIcon(stepIco[s.type])}</span><div class="grow"><span class="pill accent">${s.day === 0 ? t('Before day 1') : t('Day {0}', s.day)}</span><b>${esc(stepTitle(s))}</b></div><a class="btn primary sm" href="${s.link || '#/onboarding'}">${t('Start')} →</a></div>`).join('')}</div></div>` : ''}
     </div>` : ''}
     ${quick.length ? `<div class="home-row quick-row"><div class="card home-card"><h2 class="hc-title" style="margin-bottom:12px"><span class="hc-ico">${navIcon('live')}</span>${t('Quick links')}</h2>
-      <div class="quick">${quick.map(([id, label]) => `<a href="#/${id}">${navIcon(id)}<span>${esc(t(label))}</span></a>`).join('')}</div></div>
+      <div class="quick">${quick.map(([id, label]) => `<a href="#/${TODAY_TABS.includes(id) ? 'today/' + id : id}">${navIcon(id)}<span>${esc(t(label))}</span></a>`).join('')}</div></div>
       <div class="promo"><b>${t('Together. Learning. Growing.')}</b><span>${esc(L(S.settings.welcome))}</span></div></div>` : ''}
     <div class="grid c2" style="margin-top:18px">
       ${m.wiki && d.mustRead.length ? `<div class="card"><div class="card-head"><h3>Please read</h3><span class="pill warn">${d.mustRead.length}</span></div>
