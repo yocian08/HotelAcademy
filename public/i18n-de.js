@@ -1528,4 +1528,13 @@ Object.assign(DE, {
   "Platform": "Plattform",
   "ID": "ID",
   "printed": "gedruckt",
+  "Welcome! One quick question": "Willkommen! Eine kurze Frage",
+  "How sure are you with computers and phones? Then we can set up the app to suit you. You can change this at any time under My account.": "Wie sicher bist du am Computer und Handy? Dann stellen wir die App passend für dich ein. Du kannst das jederzeit unter Mein Konto ändern.",
+  "I am a beginner": "Ich bin Anfänger:in",
+  "I am confident": "Ich komme gut zurecht",
+  "Short menu with only the most important pages and big buttons.": "Kurzes Menü mit nur den wichtigsten Seiten und großen Schaltflächen.",
+  "Full menu straight away. I find my way around myself.": "Gleich das ganze Menü. Ich finde mich selbst zurecht.",
+  "Ask me later": "Später fragen",
+  "Computer experience": "Erfahrung mit Computer und Handy",
+  "Beginners get the short menu with only the most important pages.": "Anfänger:innen bekommen das kurze Menü mit nur den wichtigsten Seiten.",
 });
