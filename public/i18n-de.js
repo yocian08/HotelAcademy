@@ -1160,7 +1160,7 @@ Object.assign(DE, {
   'What do I say?': 'Was sage ich?', 'Please give the situation a title': 'Bitte gib der Situation einen Titel', 'Please add at least one sentence to say': 'Bitte mindestens einen Satz zum Sagen eintragen',
   'Listen': 'Anhören', 'Say it like this': 'So klingt es gut', 'Better not': 'Lieber nicht', 'Starter kit · {0} situations': 'Starthilfe · {0} Situationen',
   'Add starter cards': 'Startkarten ergänzen', 'New situation': 'Neue Situation',
-  'The right words for the moments that feel difficult at first – in German and English. Tap 🔊 to hear a sentence.': 'Die passenden Worte für Momente, die am Anfang schwierig sind – auf Deutsch und Englisch. Tippe auf 🔊, um einen Satz zu hören.',
+  'The right words for the moments that feel difficult at first – in German and English. Tap the speaker to hear a sentence.': 'Die passenden Worte für Momente, die am Anfang schwierig sind – auf Deutsch und Englisch. Tippe auf den Lautsprecher, um einen Satz zu hören.',
   'Practise now': 'Jetzt üben', '{0} of {1} practised': '{0} von {1} geübt', 'Search, e.g. complaint, phone, card …': 'Suchen, z. B. Beschwerde, Telefon, Karte …', 'Practised': 'Geübt',
   'I can say this': 'Kann ich sagen', 'No situation matches': 'Keine passende Situation', 'Try another word – or ask the assistant.': 'Versuch ein anderes Wort – oder frag den Assistenten.',
   'All situations practised – great!': 'Alle Situationen geübt – super!', '{0} starter cards added': '{0} Startkarten ergänzt', 'All starter cards are already there': 'Alle Startkarten sind schon da',
@@ -1527,4 +1527,5 @@ Object.assign(DE, {
   "Reservation": "Reservierung",
   "Platform": "Plattform",
   "ID": "ID",
+  "printed": "gedruckt",
 });

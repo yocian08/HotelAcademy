@@ -111,7 +111,7 @@ route('handover', async page => {
       <div class="row ho-range"><label class="f"><span>${t('From')}</span><input type="date" id="ho-from"></label><label class="f"><span>${t('To')}</span><input type="date" id="ho-to"></label></div>
     </div>
     <div class="row between ho-tools"><input type="search" id="ho-q" placeholder="${esc(t('Search handovers…'))}" style="flex:1;min-width:180px">
-      <div class="row"><button class="btn" id="ho-print">🖨 ${t('Print')}</button><button class="btn" id="ho-dl">⬇ ${t('Download PDF')}</button></div></div>
+      <div class="row"><button class="btn" id="ho-print">${t('Print')}</button><button class="btn" id="ho-dl">${t('Download PDF')}</button></div></div>
     <p class="muted small" id="ho-count" style="margin:4px 0 10px"></p>
     <div id="ho-list"></div></div>`;
   const deps = ['', ...S.settings.departments];
@@ -130,7 +130,7 @@ route('handover', async page => {
   const card = x => `<div class="ho card ${x.important ? 'important' : ''} ${!x.mine && !x.readByMe ? 'unread' : ''}" data-id="${x.id}">
     <div class="ho-head"><div class="ho-when"><b>${esc(fmtDate(x.date))}</b>${x.shift ? `<span class="pill accent">${esc(x.shift)}</span>` : ''}${x.department ? `<span class="pill">${esc(x.department)}</span>` : ''}${x.important ? `<span class="pill bad">${t('Important')}</span>` : ''}${S.hotel === '*' ? `<span class="pill">${navIcon('hotel')}${esc(x.hotelName)}</span>` : ''}</div>
       <span class="row" style="gap:6px"><span class="muted small">${esc(x.authorName)} · ${ago(x.createdAt)}</span>
-        <a class="btn ghost sm" href="${fileUrl(`/api/handovers/pdf?id=${x.id}&lang=${LANG()}`)}" target="_blank" title="${esc(t('Print'))}">🖨</a>
+        <a class="btn ghost sm" href="${fileUrl(`/api/handovers/pdf?id=${x.id}&lang=${LANG()}`)}" target="_blank" title="${esc(t('Print'))}">PDF</a>
         <a class="btn ghost sm" href="${fileUrl(`/api/handovers/pdf?id=${x.id}&lang=${LANG()}&download=1`)}" title="${esc(t('Download PDF'))}">⬇</a></span></div>
     <div class="ho-body">${HO_SECTIONS.filter(([k]) => x.sections[k]).map(([k, l]) => `<div class="ho-sec"><span class="ho-l">${navIcon({ open: 'checklists', arrivals: 'people', rooms: 'home', cash: 'daily', other: 'threads' }[k])}${t(l)}</span><div class="ho-t">${esc(x.sections[k]).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
     <div class="ho-foot"><span class="muted small">${x.reads.length ? t('Confirmed by {0}', x.reads.map(r => esc(r.name)).join(', ')) : t('Not confirmed yet')}</span>

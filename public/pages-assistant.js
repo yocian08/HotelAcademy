@@ -21,7 +21,7 @@ function asOncall(list) {
 function asCard(r) {
   const a = r.answer;
   const rate = r.rated != null ? `<span class="muted small">${r.rated ? t('Thanks – marked as helpful.') : t('Thanks – your feedback goes to the people who write the SOPs.')}</span>`
-    : `<span class="muted small">${t('Did this help?')}</span><button type="button" class="btn sm ghost" data-rate="1" aria-label="${t('Helpful')}">👍</button><button type="button" class="btn sm ghost" data-rate="0" aria-label="${t('Not helpful')}">👎</button>`;
+    : `<span class="muted small">${t('Did this help?')}</span><button type="button" class="btn sm ghost" data-rate="1" aria-label="${t('Helpful')}">${t('Yes')}</button><button type="button" class="btn sm ghost" data-rate="0" aria-label="${t('Not helpful')}">${t('No')}</button>`;
   const body = a ? `
       <div class="as-src">${t('From')}: ${asSrc(a)}${a.otherLang ? ` <span class="pill warn">${a.lang === 'de' ? t('only in German') : t('only in English')}</span>` : ''}</div>
       ${a.goal ? `<p class="as-goal">${asInline(a.goal)}</p>` : ''}

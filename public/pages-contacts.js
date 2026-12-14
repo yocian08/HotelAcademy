@@ -119,7 +119,7 @@ function editContact(d, c) {
     <div class="form-grid"><label class="f"><span>${t('Mobile')}</span><input type="text" inputmode="tel" id="cf-m" value="${esc(x.mobile)}"></label>
     <label class="f"><span>${t('Email')}</span><input type="text" inputmode="email" id="cf-e" value="${esc(x.email)}"></label></div>
     <label class="f"><span>${t('Note')}</span><input type="text" id="cf-o" value="${esc(L(x.notes))}" placeholder="${esc(t('e.g. reachable 7–15, after that the night porter'))}"></label>
-    ${mayUpload ? `<div class="row" style="gap:10px"><span class="ct-av" id="cf-ph">${photo ? `<img src="${esc(photo)}" alt="">` : '👤'}</span><button type="button" class="btn sm" id="cf-up">${t('Photo')}</button></div>` : ''}
+    ${mayUpload ? `<div class="row" style="gap:10px"><span class="ct-av" id="cf-ph">${photo ? `<img src="${esc(photo)}" alt="">` : ''}</span><button type="button" class="btn sm" id="cf-up">${t('Photo')}</button></div>` : ''}
   </div>`, { actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async b => {
     const body = { kind: $('#cf-k', b).value, hotelId: $('#cf-h', b) ? $('#cf-h', b).value : x.hotelId, name: $('#cf-n', b).value, role: $('#cf-r', b).value, department: $('#cf-d', b).value,
       phone: $('#cf-p', b).value, ext: $('#cf-x', b).value, mobile: $('#cf-m', b).value, email: $('#cf-e', b).value, notes: $('#cf-o', b).value, photo };

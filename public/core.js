@@ -518,7 +518,7 @@ async function renderAuth() {
   }
   if (!st.setup) {
     app.innerHTML = `<div class="auth"><div class="card stack">
-      <div class="brand"><div class="logo">🏨</div><div>Welcome to HotelHub<small>Let's set up your hotel – takes 1 minute</small></div></div>
+      <div class="brand"><div class="logo">H</div><div>Welcome to HotelHub<small>Let's set up your hotel – takes 1 minute</small></div></div>
       ${st.setupKey ? `<label class="f"><span>${t('Setup key')}</span><input type="password" id="s-key" autocomplete="off"><small>${t('Protects a new installation. You find it in your hosting settings (SETUP_TOKEN).')}</small></label>` : ''}
       <label class="f"><span>Hotel name</span><input type="text" id="s-hotel" placeholder="e.g. Grand Harbour Hotel"></label>
       <label class="f"><span>Your name</span><input type="text" id="s-name" placeholder="e.g. Maria Lopez"></label>
@@ -558,7 +558,7 @@ async function renderAuth() {
 
 /** Logo: an image address (/img/…, https://…, data:…) or an emoji / letters. */
 const isImgLogo = v => /^(\/|https?:|data:image)/.test(String(v || ''));
-const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}" onerror="this.outerHTML='<div class=&quot;${cls}&quot;>${esc((s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>'">` : `<div class="${cls}">${esc(s.logo || '🏨')}</div>`;
+const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}" onerror="this.outerHTML='<div class=&quot;${cls}&quot;>${esc((s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>'">` : `<div class="${cls}">${esc(s.logo || (s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>`;
 function applyTheme(s) {
   if (s.accent) {
     const root = document.documentElement.style, h = s.accent.replace('#', '');

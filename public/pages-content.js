@@ -81,13 +81,6 @@ function obStep(s, { note = '' } = {}) {
     : `<a class="ob-step ${s.done ? 'done' : ''}" href="${esc(s.link)}" data-step="${esc(s.id)}">${inner}</a>`;
 }
 /** A short burst of confetti (skipped when the person prefers less motion). */
-function obConfetti() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const box = document.createElement('div'); box.className = 'ob-confetti'; box.setAttribute('aria-hidden', 'true');
-  const cols = ['var(--accent)', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
-  box.innerHTML = Array.from({ length: 36 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * .25}s;--x:${Math.round(Math.random() * 160 - 80)}px;--r:${Math.round(Math.random() * 720)}deg"></i>`).join('');
-  document.body.appendChild(box); setTimeout(() => box.remove(), 2200);
-}
 /** Tick a task; celebrate when that finishes a day or the whole plan. */
 async function obTick(id, steps) {
   const s = steps.find(x => x.id === id); if (!s) return;
@@ -95,8 +88,8 @@ async function obTick(id, steps) {
   s.done = r && typeof r.done === 'boolean' ? r.done : !s.done;
   if (s.done) {
     const all = steps.every(x => x.done), day = steps.filter(x => x.day === s.day).every(x => x.done);
-    if (all) { obConfetti(); toast(t('Onboarding complete – congratulations!')); }
-    else if (day) { obConfetti(); toast(s.day === 0 ? t('All set for your first day!') : t('Day {0} done – great work!', s.day)); }
+    if (all) { toast(t('Onboarding complete – congratulations!')); }
+    else if (day) { toast(s.day === 0 ? t('All set for your first day!') : t('Day {0} done – great work!', s.day)); }
   }
 }
 /* Card look: a cover per step (course photo, wiki photo, or geometric artwork in the house colours). */
@@ -460,7 +453,7 @@ async function wikiView(page, pid) {
         </div>
         <section class="kb-help" id="kb-help">${kbHelpBox(p)}</section>
         ${p.helpful ? `<details class="kb-fb"><summary class="muted small">${t('Feedback from readers: {0} helpful · {1} not helpful', p.helpful.up, p.helpful.down)}</summary>
-          <div class="kb-fb-list">${p.helpful.comments.map(c => `<div class="kb-fb-c"><span>${c.up ? '👍' : '👎'}</span><span class="grow">${esc(c.text)}</span><span class="muted small">${fmtDate(c.at.slice(0, 10))}</span></div>`).join('') || `<p class="muted small">${t('No comments yet.')}</p>`}</div></details>` : ''}
+          <div class="kb-fb-list">${p.helpful.comments.map(c => `<div class="kb-fb-c"><span>${c.up ? t('Yes') : t('No')}</span><span class="grow">${esc(c.text)}</span><span class="muted small">${fmtDate(c.at.slice(0, 10))}</span></div>`).join('') || `<p class="muted small">${t('No comments yet.')}</p>`}</div></details>` : ''}
         ${p.readers ? `<details class="kb-fb"><summary class="muted small">${t('Read by {0}', p.readCount)}</summary>
           <div class="list" style="margin-top:8px">${p.readers.map(r => `<div class="li"><div class="grow">${esc(r.name)}</div><span class="muted small">${fmtTime(r.at)}</span></div>`).join('') || `<div class="li muted">${t('Nobody yet')}</div>`}</div></details>` : ''}
         ${sib.length > 1 ? `<section class="kb-more-sec"><h2 class="obx-h">${t('More in {0}', esc(p.category || t('this category')))}</h2><div class="kb-rows">${sib.filter(x => x.id !== p.id).slice(Math.max(0, i - 1), Math.max(0, i - 1) + 4).map(x => kbRow(x)).join('')}</div></section>` : ''}
@@ -507,7 +500,7 @@ async function wikiView(page, pid) {
 }
 function kbHelpBox(p) {
   if (p.myVote) return `<div class="kb-help-done"><b>${t('Thank you for your feedback!')}</b><span class="muted small">${p.myVote === 'up' ? t('Glad it helped.') : t('The authors will use it to improve this page.')}</span><button type="button" class="btn ghost sm" data-revote>${t('Change')}</button></div>`;
-  return `<b>${t('Was this page helpful?')}</b><div class="row"><button type="button" class="btn kb-vote" data-vote="up">👍 ${t('Yes')}</button><button type="button" class="btn kb-vote" data-vote="down">👎 ${t('No')}</button></div>`;
+  return `<b>${t('Was this page helpful?')}</b><div class="row"><button type="button" class="btn kb-vote" data-vote="up">${t('Yes')}</button><button type="button" class="btn kb-vote" data-vote="down">${t('No')}</button></div>`;
 }
 function kbHelpWire(page, p) {
   const box = $('#kb-help', page); if (!box) return;
@@ -742,7 +735,6 @@ async function courseView(page, cid, lid) {
       await POST(`/api/courses/${cid}/lessons/${lesson.id}`);
       const end = $('.lx-end', page); end.classList.add('is-done', 'pop'); $('b', end).textContent = t('Lesson completed');
       toast(next ? t('Great! On to the next lesson.') : t('All lessons done – great work!'));
-      if (!next) obConfetti();
       await new Promise(r => setTimeout(r, 650));
     }
     location.hash = nextHref;
@@ -759,7 +751,6 @@ async function courseDone(page, c, { passed, p }) {
       <p class="muted">${esc(L(c.title))} · ${t('{0}% complete', p)}</p>
       <div class="row lx-cta">${nx ? `<a class="btn primary lg" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>` : ''}<a class="btn" href="#/learning">${t('Back to training')}</a>${passed ? `<a class="btn" target="_blank" href="${fileUrl('/api/certificates/' + c.id)}">${t('Certificate (PDF)')}</a>` : ''}</div>
     </div></div>`;
-  obConfetti();
 }
 
 /** "in 25 minutes" / "today at 14:30" / "on 14 Dec at 09:00" */
@@ -815,7 +806,7 @@ async function courseExam(page, cid) {
       <div class="row" style="justify-content:center;flex-wrap:wrap">${r.passed ? `<span id="ex-next"></span><a class="btn" id="ex-cert" target="_blank" href="${fileUrl('/api/certificates/' + cid)}">${t('Certificate (PDF)')}</a><a class="btn" href="#/learning">${t('Back to training')}</a>` : `${r.retryAt ? '' : `<button class="btn primary" onclick="router()">${t('Try again')}</button>`}<a class="btn ${r.retryAt ? 'primary' : ''}" href="#/learning/${cid}">${t('Review lessons')}</a>`}</div></div>`;
     $('#sub').remove();
     $('#res').scrollIntoView({ behavior: 'smooth' });
-    if (r.passed) { obConfetti(); const nx = await lxNext(cid); if (nx && $('#ex-next')) $('#ex-next').outerHTML = `<a class="btn primary" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>`; }
+    if (r.passed) { const nx = await lxNext(cid); if (nx && $('#ex-next')) $('#ex-next').outerHTML = `<a class="btn primary" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>`; }
   });
 }
 

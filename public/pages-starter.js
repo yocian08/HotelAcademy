@@ -210,12 +210,12 @@ function phSpeak(text, lang) {
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 const phLine = (l, i) => `<div class="ph-line">
-  ${['de', 'en'].map(lg => l[lg] ? `<div class="ph-say" lang="${lg}"><span class="ph-lang">${lg === 'de' ? 'DE' : 'EN'}</span><span class="grow">${esc(l[lg])}</span>${canSpeak() ? `<button type="button" class="ph-spk" data-say="${i}" data-lang="${lg}" title="${esc(t('Listen'))}" aria-label="${esc(t('Listen'))}">🔊</button>` : ''}</div>` : '').join('')}</div>`;
+  ${['de', 'en'].map(lg => l[lg] ? `<div class="ph-say" lang="${lg}"><span class="ph-lang">${lg === 'de' ? 'DE' : 'EN'}</span><span class="grow">${esc(l[lg])}</span>${canSpeak() ? `<button type="button" class="ph-spk" data-say="${i}" data-lang="${lg}" title="${esc(t('Listen'))}" aria-label="${esc(t('Listen'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>` : ''}</div>` : '').join('')}</div>`;
 function phBody(p) {
   return `<div class="ph-body">
     <h4 class="ph-h ok">${t('Say it like this')}</h4>${p.say.map(phLine).join('')}
     ${p.avoid.length ? `<h4 class="ph-h no">${t('Better not')}</h4><ul class="ph-avoid">${p.avoid.map(l => `<li>${esc(L(l))}</li>`).join('')}</ul>` : ''}
-    ${L(p.tip) ? `<p class="ph-tip">💡 ${esc(L(p.tip))}</p>` : ''}</div>`;
+    ${L(p.tip) ? `<p class="ph-tip">${esc(L(p.tip))}</p>` : ''}</div>`;
 }
 const phWireSpeak = (root, cards) => $$('[data-say]', root).forEach(b => b.onclick = e => {
   e.stopPropagation();
@@ -236,7 +236,7 @@ route('phrases', async (page, sub) => {
         <div class="row between kb-hero-top"><p class="obx-kicker">${t('Starter kit · {0} situations', data.cards.length)}</p>
           ${mayEdit ? `<span class="row" style="gap:6px"><button class="btn sm" id="ph-starter">${t('Add starter cards')}</button><button class="btn sm primary" id="ph-new">+ ${t('New situation')}</button></span>` : ''}</div>
         <h1>${t('What do I say?')}</h1>
-        <p>${t('The right words for the moments that feel difficult at first – in German and English. Tap 🔊 to hear a sentence.')}</p>
+        <p>${t('The right words for the moments that feel difficult at first – in German and English. Tap the speaker to hear a sentence.')}</p>
         <div class="ph-cta"><a class="btn primary lg" href="#/phrases/practice">${t('Practise now')} →</a>
           <div class="lx-prog ph-prog"><div class="obx-bar"><i style="width:${pct(done(), data.cards.length)}%"></i></div><span id="ph-n">${t('{0} of {1} practised', done(), data.cards.length)}</span></div></div>
         <label class="kb-search">${OBX_I.search}<input type="search" id="ph-q" placeholder="${esc(t('Search, e.g. complaint, phone, card …'))}" autocomplete="off"></label>
@@ -269,7 +269,7 @@ route('phrases', async (page, sub) => {
       draw(); open.forEach(id => { const d = $(`#ph-list details[data-id="${id}"]`); if (d) d.open = true; });
       $('#ph-n').textContent = t('{0} of {1} practised', done(), data.cards.length);
       $('.ph-prog i').style.width = pct(done(), data.cards.length) + '%';
-      if (p.practised && done() === data.cards.length) { obConfetti(); toast(t('All situations practised – great!')); }
+      if (p.practised && done() === data.cards.length) { toast(t('All situations practised – great!')); }
     }));
     $$('#ph-list [data-edit]').forEach(b => b.onclick = () => phForm(data.cards.find(x => x.id === b.dataset.edit), data.cats, () => router()));
   };
@@ -288,7 +288,6 @@ function phPractice(page, data) {
   let i = 0, known = 0;
   const show = () => {
     if (i >= deck.length) {
-      if (known) obConfetti();
       page.innerHTML = `<div class="page ph-pr"><div class="ph-pr-card ph-pr-end"><span class="lx-end-ico">${OB_TICK}</span>
         <h1>${t('Well done!')}</h1><p>${t('You went through {0} situations – {1} you can already say.', deck.length, known)}</p>
         <div class="row" style="justify-content:center"><a class="btn" href="#/phrases">${t('All situations')}</a><button class="btn primary" id="ph-again">${t('Practise again')}</button></div></div></div>`;
@@ -412,7 +411,6 @@ async function scPlay(page, sid) {
   };
   const finish = async () => {
     const r = await POST(`/api/scenarios/${sc.id}/run`, { path });
-    if (r.stars === 3) obConfetti();
     page.innerHTML = `<div class="page sc-play">${head()}
       <div class="sc-result"><div class="sc-score ${r.stars === 3 ? 'top' : ''}"><span>${r.score} %</span>${scStars(r.score)}</div>
         <h1>${r.stars === 3 ? t('Excellent – that is top service!') : r.stars === 2 ? t('Good job – a few things to polish.') : t('Good that you practised – try it once more.')}</h1>
@@ -475,7 +473,7 @@ async function scEdit(page, sid) {
         <label class="f"><span>${t('What happens / what the guest says')}</span><textarea data-f="text" rows="2">${esc(Lonly(n.text))}</textarea></label>
         ${n.choices.map((c, i) => `<div class="se-ch">
           <div class="se-ch-h"><b>${'ABCDE'[i]}</b><select data-f="q"><option value="2" ${c.q === 2 ? 'selected' : ''}>✓ ${t('Very good')}</option><option value="1" ${c.q === 1 ? 'selected' : ''}>~ ${t('Okay')}</option><option value="0" ${c.q === 0 ? 'selected' : ''}>✕ ${t('Better not')}</option></select>
-            <select data-f="next"><option value="">🏁 ${t('End of story')}</option>${keys().filter(o => o !== k).map(o => `<option value="${o}" ${c.next === o ? 'selected' : ''}>→ ${stepName(o)}</option>`).join('')}</select>
+            <select data-f="next"><option value="">${t('End of story')}</option>${keys().filter(o => o !== k).map(o => `<option value="${o}" ${c.next === o ? 'selected' : ''}>→ ${stepName(o)}</option>`).join('')}</select>
             ${n.choices.length > 2 ? `<button class="btn ghost sm" data-rmch="${k}:${i}" title="${esc(t('Remove'))}">✕</button>` : ''}</div>
           <input type="text" data-f="ctext" value="${esc(Lonly(c.text))}" placeholder="${esc(t('What you do or say'))}">
           <textarea data-f="fb" rows="2" placeholder="${esc(t('Feedback: why this is good or not'))}">${esc(Lonly(c.feedback))}</textarea></div>`).join('')}
@@ -514,7 +512,7 @@ route('survival', async (page, sub) => {
         <div class="kb-chips"><button type="button" data-jump="sv-rules">${t('If you are unsure')}</button><button type="button" data-jump="sv-qs">${t('Guests often ask')}</button></div>
       </div>
     </section>
-    ${s.mayEdit && gaps ? `<div class="help sv-help">⚠ ${t('{0} gaps are still open (marked yellow). Fill them in for your hotel.', gaps)} <a href="#/survival/edit">${t('Fill in now')} →</a></div>` : ''}
+    ${s.mayEdit && gaps ? `<div class="help sv-help">${t('{0} gaps are still open (marked yellow). Fill them in for your hotel.', gaps)} <a href="#/survival/edit">${t('Fill in now')} →</a></div>` : ''}
     <section class="sv-sec" id="sv-rules"><h2>${t('If you are unsure')}</h2>
       <div class="sv-rules">${s.rules.map((r, i) => `<article class="sv-rule" data-f="${esc(L(r.title) + ' ' + L(r.text))}"><span class="sv-n">${i + 1}</span><div><h3>${svText(r.title)}</h3>${L(r.text) ? `<p>${svText(r.text)}</p>` : ''}</div></article>`).join('')}</div></section>
     <section class="sv-sec" id="sv-qs"><h2>${t('Guests often ask')}</h2>
@@ -594,13 +592,13 @@ route('ask', async page => {
       </div>
     </section>
     <form class="card ask-new" id="ask-form">
-      <div class="seg" id="ask-to">${d.buddy ? `<button type="button" data-to="buddy">👋 ${t('My buddy: {0}', esc(d.buddy.name))}</button>` : ''}<button type="button" data-to="trainers">🎓 ${t('Trainers')}</button></div>
+      <div class="seg" id="ask-to">${d.buddy ? `<button type="button" data-to="buddy">${t('My buddy: {0}', esc(d.buddy.name))}</button>` : ''}<button type="button" data-to="trainers">🎓 ${t('Trainers')}</button></div>
       ${d.buddy ? '' : `<p class="muted small" style="margin:0">${t('You have no buddy yet. Your manager can choose one under People → First day.')}</p>`}
       <textarea id="ask-text" rows="3" maxlength="1000" placeholder="${esc(t('e.g. What do I do if a guest wants to pay in two currencies?'))}">${esc(pre)}</textarea>
       <div class="row between"><span class="muted small">${t('Tip: first look in the')} <a href="#/survival">${t('First shift')}</a> · <a href="#/glossary">${t('Hotel ABC')}</a></span>
-        ${d.buddy?.phone ? `<a class="btn sm" href="${telHref(d.buddy.phone)}">📞 ${t('Call')}</a>` : ''}<button class="btn primary" type="submit">${t('Send question')}</button></div>
+        ${d.buddy?.phone ? `<a class="btn sm" href="${telHref(d.buddy.phone)}">${t('Call')}</a>` : ''}<button class="btn primary" type="submit">${t('Send question')}</button></div>
     </form>
-    ${d.buddyFor.length ? `<div class="help ask-buddyfor">👋 ${t('You are the buddy of {0}. Their questions to you show up below.', d.buddyFor.map(x => `<b>${esc(x.name)}</b>`).join(', '))}</div>` : ''}
+    ${d.buddyFor.length ? `<div class="help ask-buddyfor">${t('You are the buddy of {0}. Their questions to you show up below.', d.buddyFor.map(x => `<b>${esc(x.name)}</b>`).join(', '))}</div>` : ''}
     ${d.forMe.length ? `<section class="ask-sec"><h2>${d.trainer ? t('Questions from the team') : t('Questions for you')} ${open ? `<span class="pill warn">${t('{0} waiting', open)}</span>` : ''}</h2><div class="ask-list">${d.forMe.map(a => thread(a, true)).join('')}</div></section>` : ''}
     <section class="ask-sec"><h2>${t('My questions')}</h2>
       ${d.mine.length ? `<div class="ask-list">${d.mine.map(a => thread(a, false)).join('')}</div>` : `<p class="muted">${t('You have not asked anything yet. Go ahead – everyone was new once.')}</p>`}</section>
@@ -630,7 +628,7 @@ const fsWeek = w => new Date(w + 'T00:00:00').toLocaleDateString(LANG() === 'de'
 /** weekly bars: average stars (0–5) per week, count below; empty weeks stay as a faint stub */
 const fsBars = weeks => `<div class="fs-bars" role="img" aria-label="${esc(t('Average stars per week'))}">${weeks.map(w => `
   <div class="fs-bar" title="${esc(t('Week of {0}', fsWeek(w.week)) + ': ' + (w.avg == null ? (w.hidden ? t('hidden – too few people') : t('no checks')) : t('{0} stars on average, {1} checks', w.avg.toLocaleString(LANG()), w.n)))}">
-    <b>${w.avg == null ? (w.hidden ? '🔒' : '') : w.avg.toLocaleString(LANG())}</b>
+    <b>${w.avg == null ? (w.hidden ? '–' : '') : w.avg.toLocaleString(LANG())}</b>
     <span class="fs-bar-col"><i class="${w.avg == null ? 'none' : ''}" style="height:${w.avg == null ? 3 : Math.max(4, w.avg / 5 * 100)}%"></i></span>
     <span class="fs-bar-n">${w.n || ''}</span><span class="fs-bar-w">${fsWeek(w.week)}</span></div>`).join('')}</div>`;
 
@@ -652,20 +650,20 @@ route('fivestar', async (page, sub, mid) => {
       </div>
     </section>
     <h2 class="obx-h">${t('Which moment was it?')}</h2>
-    <div class="fs-grid">${d.moments.map(x => `<a class="fs-mo" href="#/fivestar/check/${x.id}"><span class="fs-ico" aria-hidden="true">${esc(x.icon)}</span>
+    <div class="fs-grid">${d.moments.map(x => `<a class="fs-mo" href="#/fivestar/check/${x.id}">
       <span class="grow"><b>${esc(L(x.title))}</b><span class="muted small">${t('{0} standards', x.checks.length)}</span></span>${x.best ? fsStars(x.best) : `<span class="fs-go">${t('Start')} →</span>`}</a>`).join('')}</div>
     ${m.total ? `<div class="fs-two">
       <div class="card"><div class="card-head"><h3>${t('My trend')}</h3><span class="muted small">${t('last 8 weeks')}</span></div>${fsBars(m.weeks)}</div>
       <div class="card"><div class="card-head"><h3>${t('Work on this next')}</h3></div>
         ${m.weakest.length ? m.weakest.map(c => `<div class="fs-weak"><div class="row between"><b>${esc(L(c.text))}</b><span class="pill ${c.pct < 50 ? 'warn' : ''}">${c.pct} %</span></div>
-          <span class="muted small">${esc(c.icon)} ${esc(L(c.moment))} · ${t('met {0} of the last {1} times', Math.round(c.pct * c.n / 100), c.n)}</span>${L(c.tip) ? `<p class="fs-tip">💡 ${esc(L(c.tip))}</p>` : ''}</div>`).join('')
+          <span class="muted small">${esc(L(c.moment))} · ${t('met {0} of the last {1} times', Math.round(c.pct * c.n / 100), c.n)}</span>${L(c.tip) ? `<p class="fs-tip">${esc(L(c.tip))}</p>` : ''}</div>`).join('')
           : `<p class="muted">${t('Nothing stands out – you met your standards. Keep going!')}</p>`}</div>
     </div>
     <h2 class="obx-h">${t('My last checks')}</h2>
-    <div class="list card fs-recent">${m.recent.map(r => `<div class="li"><span class="fs-ico sm" aria-hidden="true">${esc(r.icon)}</span><div class="grow"><b>${esc(L(r.title))}</b>
+    <div class="list card fs-recent">${m.recent.map(r => `<div class="li"><div class="grow"><b>${esc(L(r.title))}</b>
       <span class="muted small"> ${fmtDate(r.at)} · ${t('{0} of {1} standards', r.yes, r.of)}</span>${r.note ? `<div class="muted small fs-note">“${esc(r.note)}”</div>` : ''}</div>
       ${fsStars(r.stars)}<button class="btn ghost sm" data-del="${r.id}" title="${esc(t('Delete'))}" aria-label="${esc(t('Delete'))}">✕</button></div>`).join('')}</div>`
-    : `<div class="help fs-first">⭐ ${t('Tip: do it right after the moment, while you still remember. Be honest – nobody sees your answers, and the tips only help when they fit.')}</div>`}
+    : `<div class="help fs-first">${t('Tip: do it right after the moment, while you still remember. Be honest – nobody sees your answers, and the tips only help when they fit.')}</div>`}
   </div>`;
   $$('[data-del]', page).forEach(b => b.onclick = act(async () => { if (await confirmBox(t('Delete this check?'), '')) { await DEL('/api/fivestar/' + b.dataset.del); router(); } }));
 });
@@ -677,7 +675,7 @@ async function fsCheck(page, mid) {
   const yes = new Set();
   page.innerHTML = `<div class="page fs-play">
     <a class="muted small" href="#/fivestar">← ${t('Was it 5-star?')}</a>
-    <div class="page-head"><div><h1><span aria-hidden="true">${esc(mo.icon)}</span> ${esc(L(mo.title))}</h1><p>${t('Tick what you really did. Leave it empty if you are not sure.')}</p></div></div>
+    <div class="page-head"><div><h1>${esc(L(mo.title))}</h1><p>${t('Tick what you really did. Leave it empty if you are not sure.')}</p></div></div>
     <form id="fs-form" class="stack">
       <div class="fs-list">${mo.checks.map((c, i) => `<div class="fs-item"><button type="button" class="fs-tick" data-c="${c.id}" aria-pressed="false"><span class="fs-box" aria-hidden="true"></span><span class="grow">${esc(L(c.text))}</span></button>
         ${L(c.tip) ? `<details class="fs-how"><summary>${t('How?')}</summary><p>${esc(L(c.tip))}</p></details>` : ''}</div>`).join('')}</div>
@@ -693,15 +691,14 @@ async function fsCheck(page, mid) {
   $('#fs-form').onsubmit = act(async e => {
     e.preventDefault();
     const r = await POST('/api/fivestar', { momentId: mo.id, yes: [...yes], note: $('#fs-note').value });
-    if (r.stars === 5) obConfetti();
     page.innerHTML = `<div class="page fs-play"><a class="muted small" href="#/fivestar">← ${t('Was it 5-star?')}</a>
       <div class="card fs-result">
-        <p class="obx-kicker">${esc(mo.icon)} ${esc(L(mo.title))}</p>
+        <p class="obx-kicker">${esc(L(mo.title))}</p>
         ${fsStars(r.stars, true)}
         <h1>${r.stars === 5 ? t('5 stars – that was a moment guests remember!') : r.stars >= 4 ? t('Very good – almost 5 stars.') : r.stars >= 3 ? t('Good start – a few things to add.') : t('Every check helps – here is what to try next time.')}</h1>
         <p class="muted">${t('{0} of {1} standards met.', r.yes, r.of)}${r.newBest ? ' ' + t('Your best so far for this moment!') : ''}</p>
       </div>
-      ${r.missed.length ? `<h2 class="obx-h">${t('Next time')}</h2><div class="stack">${r.missed.map(c => `<div class="card fs-miss"><b>${esc(L(c.text))}</b>${L(c.tip) ? `<p>💡 ${esc(L(c.tip))}</p>` : ''}</div>`).join('')}</div>` : ''}
+      ${r.missed.length ? `<h2 class="obx-h">${t('Next time')}</h2><div class="stack">${r.missed.map(c => `<div class="card fs-miss"><b>${esc(L(c.text))}</b>${L(c.tip) ? `<p>${esc(L(c.tip))}</p>` : ''}</div>`).join('')}</div>` : ''}
       <div class="row fs-after"><a class="btn primary" href="#/fivestar">${t('Done')}</a><a class="btn" href="#/phrases">${t('What do I say?')} →</a><a class="btn" href="#/scenarios">${t('Situation training')} →</a></div>
     </div>`;
     scrollTo(0, 0);
@@ -722,13 +719,13 @@ async function fsTeam(page, opt = {}) {
     </div>
     <div class="fs-kpis"><div class="card"><span class="muted small">${t('Self-checks')}</span><b>${r.total}</b></div><div class="card"><span class="muted small">${t('People taking part')}</span><b>${r.people}</b></div>
       <div class="card"><span class="muted small">${t('Average')}</span><b>${overall == null ? '–' : overall.toLocaleString(LANG()) + ' ★'}</b></div></div>
-    ${r.hidden ? `<div class="help">🔒 ${t('Fewer than {0} people took part, so the results are hidden – otherwise you could tell whose answers they are.', r.minGroup)}</div>` : ''}
+    ${r.hidden ? `<div class="help">${t('Fewer than {0} people took part, so the results are hidden – otherwise you could tell whose answers they are.', r.minGroup)}</div>` : ''}
     ${!r.total ? emptyState(t('No self-checks yet'), t('Show the team the page "Was it 5-star?" – one minute after a check-in or a call is enough.')) : `
     <div class="card"><div class="card-head"><h3>${t('Average stars per week')}</h3><span class="muted small">${t('number = checks that week')}</span></div>${fsBars(r.weeks)}</div>
     ${r.checks.length ? `<div class="card"><div class="card-head"><h3>${t('Standards the team misses most')}</h3><span class="muted small">${t('good topics for the next team briefing')}</span></div>
-      <div class="fs-rank">${r.checks.map(c => `<div class="fs-rank-r" title="${esc(t('met in {0} % of {1} checks', c.pct, c.n))}"><div class="fs-rank-t"><span>${esc(L(c.text))}</span><span class="muted small">${esc(c.icon)} ${esc(L(c.moment))} · ${t('{0} checks', c.n)}</span></div>
+      <div class="fs-rank">${r.checks.map(c => `<div class="fs-rank-r" title="${esc(t('met in {0} % of {1} checks', c.pct, c.n))}"><div class="fs-rank-t"><span>${esc(L(c.text))}</span><span class="muted small">${esc(L(c.moment))} · ${t('{0} checks', c.n)}</span></div>
         <span class="fs-rank-bar"><i style="width:${c.pct}%"></i></span><b>${c.pct} %</b></div>`).join('')}</div></div>` : ''}
-    ${r.moments.length ? `<div class="card"><div class="card-head"><h3>${t('By moment')}</h3></div><div class="list">${r.moments.map(m => `<div class="li"><span class="fs-ico sm" aria-hidden="true">${esc(m.icon)}</span><div class="grow"><b>${esc(L(m.title))}</b><span class="muted small"> ${t('{0} checks', m.n)}</span></div>${m.avg == null ? '<span class="muted">–</span>' : `<b>${m.avg.toLocaleString(LANG())} ★</b>`}</div>`).join('')}</div></div>` : ''}`}
+    ${r.moments.length ? `<div class="card"><div class="card-head"><h3>${t('By moment')}</h3></div><div class="list">${r.moments.map(m => `<div class="li"><div class="grow"><b>${esc(L(m.title))}</b><span class="muted small"> ${t('{0} checks', m.n)}</span></div>${m.avg == null ? '<span class="muted">–</span>' : `<b>${m.avg.toLocaleString(LANG())} ★</b>`}</div>`).join('')}</div></div>` : ''}`}
   </div>`;
   const re = () => fsTeam(page, { weeks: +$('#fs-weeks').value, department: $('#fs-dep')?.value || '' });
   $('#fs-weeks').onchange = re; $('#fs-dep') && ($('#fs-dep').onchange = re);
@@ -739,7 +736,7 @@ async function fsEdit(page) {
   if (!d.mayEdit) return (location.hash = '#/fivestar');
   const x = d.moments.map(m => ({ id: m.id, icon: m.icon, title: m.title, checks: m.checks.map(c => ({ ...c })) }));
   const read = () => $$('.fs-ed', page).forEach((box, i) => {
-    x[i].icon = $('[data-f=icon]', box).value.trim(); x[i].title = setL(x[i].title, $('[data-f=title]', box).value.trim());
+    x[i].title = setL(x[i].title, $('[data-f=title]', box).value.trim());
     $$('.sv-ed-row', box).forEach((row, j) => { const c = x[i].checks[j]; c.text = setL(c.text, $('[data-f=text]', row).value.trim()); c.tip = setL(c.tip, $('[data-f=tip]', row).value.trim()); });
   });
   const draw = () => {
@@ -747,7 +744,7 @@ async function fsEdit(page) {
       <div class="page-head"><div><h1>${t('Edit the standards')}</h1><p>${t('Write each standard so it can be answered with yes or no, right after the moment. Add a short tip for when it was missed.')}</p></div>
         <button class="btn sm" id="fs-starter">${t('Add missing starter moments')}</button></div>
       ${x.map((m, i) => `<div class="card stack fs-ed">
-        <div class="row fs-ed-head"><label class="f fs-ed-icon"><span>${t('Icon')}</span><input type="text" data-f="icon" maxlength="8" value="${esc(m.icon)}"></label>
+        <div class="row fs-ed-head">
           <label class="f grow"><span>${t('Moment')}</span><input type="text" data-f="title" maxlength="80" value="${esc(Lonly(m.title))}"></label>
           <div class="sv-ed-b"><button class="btn ghost sm" data-mup="${i}" ${i ? '' : 'disabled'} title="${esc(t('Move up'))}">↑</button><button class="btn ghost sm" data-mrm="${i}" title="${esc(t('Remove'))}">✕</button></div></div>
         ${m.checks.map((c, j) => `<div class="sv-ed-row"><div class="sv-ed-f"><label class="f"><span>${t('Standard {0}', j + 1)}</span><input type="text" data-f="text" maxlength="300" value="${esc(Lonly(c.text))}"></label>
@@ -761,14 +758,14 @@ async function fsEdit(page) {
     $$('[data-up]', page).forEach(b => b.onclick = () => { read(); const [i, j] = b.dataset.up.split(':').map(Number); const a = x[i].checks; [a[j - 1], a[j]] = [a[j], a[j - 1]]; draw(); });
     $$('[data-mup]', page).forEach(b => b.onclick = () => { read(); const i = +b.dataset.mup; [x[i - 1], x[i]] = [x[i], x[i - 1]]; draw(); });
     $$('[data-mrm]', page).forEach(b => b.onclick = act(async () => { read(); if (await confirmBox(t('Remove this moment?'), t('Past self-checks stay, but this moment can no longer be chosen.'))) { x.splice(+b.dataset.mrm, 1); draw(); } }));
-    $('#fs-addm').onclick = () => { read(); x.push({ icon: '⭐', title: '', checks: [{ text: '', tip: '' }] }); draw(); $$('.fs-ed', page).pop()?.querySelector('[data-f=title]')?.focus(); };
+    $('#fs-addm').onclick = () => { read(); x.push({ icon: '', title: '', checks: [{ text: '', tip: '' }] }); draw(); $$('.fs-ed', page).pop()?.querySelector('[data-f=title]')?.focus(); };
     $('#fs-save').onclick = act(async () => { read(); await PUT('/api/fivestar/moments', { moments: x }); toast(t('Saved')); location.hash = '#/fivestar'; });
     $('#fs-starter').onclick = act(async () => { const r = await POST('/api/fivestar/starter', {}); toast(r.added ? t('{0} starter moments added', r.added) : t('All starter moments are already there')); if (r.added) fsEdit(page); });
   };
   draw();
 }
 /* ---------------- daily 2 minutes (spaced repetition) ---------------- */
-const qzFlame = (n, big) => `<span class="qz-flame${big ? ' big' : ''}${n ? '' : ' off'}" aria-label="${esc(t('{0} days in a row', n))}"><span aria-hidden="true">🔥</span><b>${n}</b></span>`;
+const qzFlame = (n, big) => `<span class="qz-flame${big ? ' big' : ''}${n ? '' : ' off'}" aria-label="${esc(t('{0} days in a row', n))}"><b>${n}</b></span>`;
 const qzText = v => nl2br(L(v));
 
 route('quiz', async page => {
@@ -787,7 +784,7 @@ route('quiz', async page => {
     if (x) {
       const done = x.pick !== undefined;
       page.innerHTML = `<div class="page qz">${head}
-        <div class="card qz-card"><span class="pill">${x.kind === 'word' ? '📖 ' + t('Hotel ABC') : '🎓 ' + esc(L(x.source.title))}</span>
+        <div class="card qz-card"><span class="pill">${x.kind === 'word' ? t('Hotel ABC') : esc(L(x.source.title))}</span>
           <h2 class="qz-q">${qzText(x.text)}</h2>
           <div class="qz-opts" role="group">${x.options.map((o, i) => `<button class="qz-opt ${done ? (i === x.correct ? 'right' : i === x.pick ? 'wrong' : 'dim') : ''}" data-i="${i}" ${done ? 'disabled' : ''}>
             <span class="qz-letter" aria-hidden="true">${'ABCDEF'[i]}</span><span class="grow">${esc(L(o))}</span>${done && i === x.correct ? '<span aria-hidden="true">✓</span>' : done && i === x.pick ? '<span aria-hidden="true">✕</span>' : ''}</button>`).join('')}</div>
@@ -800,7 +797,7 @@ route('quiz', async page => {
         const r = await POST('/api/quiz/answer', { n, pick: +b.dataset.i });
         d = r; feedback = { n, finished: r.finished }; draw();
       }));
-      $('#qz-next') && ($('#qz-next').onclick = () => { if (feedback?.finished && d.streak > 1 && d.streak === d.best) obConfetti(); feedback = null; draw(); scrollTo(0, 0); });
+      $('#qz-next') && ($('#qz-next').onclick = () => { feedback = null; draw(); scrollTo(0, 0); });
       return;
     }
     page.innerHTML = `<div class="page qz">${head}

@@ -5,7 +5,7 @@ const COMP_STATUS = {
   not_started: { label: 'Not started', cls: '', ico: '○' },
   in_training: { label: 'In training', cls: 'accent', ico: '◔' },
   supervised: { label: 'Practised under supervision', cls: 'accent', ico: '◑' },
-  pending: { label: 'Assessment pending', cls: 'warn', ico: '⏳' },
+  pending: { label: 'Assessment pending', cls: 'warn', ico: '…' },
   approved: { label: 'Approved', cls: 'ok', ico: '✓' },
   retraining: { label: 'Retraining required', cls: 'bad', ico: '↺' },
 };
@@ -61,13 +61,13 @@ route('progress', async (page, uid) => {
     <div class="section"><h2 style="margin-bottom:12px">${t('Courses & exams')}</h2>${r.privacy ? `<p class="muted small">${t('Works-council mode: scores and attempts are only visible to the person.')}</p>` : ''}
       <div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t('Course')}</th><th>${t('Status')}</th><th>${t('Best score')}</th><th>${t('Attempts')}</th><th>${t('Passed on')}</th><th>${t('Valid until')}</th></tr></thead><tbody>
       ${r.courses.map(c => `<tr><td><a href="#/learning/${c.courseId}">${esc(L(c.title))}</a> ${c.required ? `<span class="pill accent">${t('Mandatory')}</span>` : ''}</td><td><span class="pill ${COURSE_STATUS[c.status][1]}">${t(COURSE_STATUS[c.status][0])}</span>${c.expiring ? ` <span class="pill warn">${t('Expires soon')}</span>` : ''}</td>
-        <td>${c.best == null ? '–' : c.best + ' %'}</td><td>${c.attempts ?? '–'}</td><td>${c.passedAt ? `${fmtDate(c.passedAt)} <a class="small no-print" target="_blank" href="${certUrl(c.courseId, self ? '' : r.user.id)}" title="${esc(t('Certificate (PDF)'))}">🎓</a>` : '–'}</td><td>${c.expiresAt ? fmtDate(c.expiresAt) : '–'}</td></tr>`).join('')}</tbody></table></div></div>
+        <td>${c.best == null ? '–' : c.best + ' %'}</td><td>${c.attempts ?? '–'}</td><td>${c.passedAt ? `${fmtDate(c.passedAt)} <a class="small no-print" target="_blank" href="${certUrl(c.courseId, self ? '' : r.user.id)}" title="${esc(t('Certificate (PDF)'))}">PDF</a>` : '–'}</td><td>${c.expiresAt ? fmtDate(c.expiresAt) : '–'}</td></tr>`).join('')}</tbody></table></div></div>
 
     <div class="grid c2 section">
       <div class="card"><div class="card-head"><h3>${t('Daily tasks')}</h3>${isTrainer() && !self ? `<a class="btn sm no-print" href="#/daily/new?u=${r.user.id}">+ ${t('New')}</a>` : ''}</div>
         ${r.dailyTasks.length ? `<div class="list">${r.dailyTasks.slice(0, 10).map(d => `<a class="li" href="#/daily/${d.id}"><div class="grow"><div class="t">${fmtDate(d.date)} · ${esc(d.objective.slice(0, 60) || t('Task list'))}</div><div class="s">${t('{0} of {1} done', d.tasks.filter(x => x.done).length, d.tasks.length)} · ${esc(d.trainerName)}</div></div>${d.approvedAt ? `<span class="pill ok">✓ ${t('Approved')}</span>` : d.submittedAt ? `<span class="pill warn">${t('Submitted')}</span>` : `<span class="pill">${t('Open')}</span>`}</a>`).join('')}</div>` : `<p class="muted">${t('No task lists yet.')}</p>`}</div>
       <div class="card"><div class="card-head"><h3>${t('Practical records & sign-offs')}</h3></div>
-        ${r.practical.length ? `<div class="list">${r.practical.slice(0, 12).map(p => `<a class="li" href="${fileUrl('/api/submissions/' + p.id + '/pdf')}" target="_blank"><div class="grow"><div class="t">${esc(p.title)}</div><div class="s">${fmtDate(p.date)} · ${esc(p.signedName)}</div></div>${p.trainer ? '<span class="pill warn">🎓</span>' : ''}<span class="pill">PDF</span></a>`).join('')}</div>` : `<p class="muted">${t('Nothing signed yet.')}</p>`}</div>
+        ${r.practical.length ? `<div class="list">${r.practical.slice(0, 12).map(p => `<a class="li" href="${fileUrl('/api/submissions/' + p.id + '/pdf')}" target="_blank"><div class="grow"><div class="t">${esc(p.title)}</div><div class="s">${fmtDate(p.date)} · ${esc(p.signedName)}</div></div>${p.trainer ? `<span class="pill warn">${t('Trainer')}</span>` : ''}<span class="pill">PDF</span></a>`).join('')}</div>` : `<p class="muted">${t('Nothing signed yet.')}</p>`}</div>
     </div>
     <div class="section"><h2 style="margin-bottom:12px">${t('Practice screen')}</h2>
       ${(r.drills || []).length ? `<div class="list">${r.drills.map(x => `<div class="li"><div class="grow"><div class="t">${esc(L(x.title))}</div><div class="s">${x.last.ref ? `${esc(prRefLabel(x.ref))}: <code>${esc(x.last.ref)}</code> · ` : ''}${fmtTime(x.last.at)}${x.last.review?.note ? ' · ' + esc(x.last.review.note) : ''}</div></div>${prReview(x.last)}</div>`).join('')}</div>${can('people.view') ? `<p class="small"><a href="#/practice/team">${t('Check the team')} →</a></p>` : ''}` : `<p class="muted">${t('No exercises done yet.')}</p>`}</div>
@@ -114,7 +114,7 @@ route('competencies', async page => {
     : !m.rows.length ? emptyState(t('Nobody in this department'), '') :
     `<div class="tbl-wrap"><table class="tbl matrix"><thead><tr><th style="min-width:180px">${t('Employee')}</th><th>${t('Qualification')}</th>${m.comps.map(c => `<th title="${esc(L(c.title))}"><div class="vhead">${esc(L(c.title))}</div></th>`).join('')}</tr></thead><tbody>
       ${m.rows.map(r => `<tr><td><a href="#/progress/${r.user.id}"><b>${esc(r.user.name)}</b></a><div class="muted small">${esc(r.user.department || '')}</div></td><td>${qualPill(r.qualification)}<div class="muted small">${r.qualification.pct} %</div></td>
-        ${r.cells.map(c => `<td class="cell ${COMP_STATUS[c.status].cls} ${c.required ? '' : 'opt'}" data-u="${r.user.id}" data-c="${c.compId}" title="${esc(L(c.title) + ' – ' + t(COMP_STATUS[c.status].label) + (c.by ? ' · ' + c.by + ' ' + fmtDate(c.at) : '') + (c.required ? '' : ' · ' + t('not required for this department')))}">${c.expiring ? '⚠' : COMP_STATUS[c.status].ico}</td>`).join('')}</tr>`).join('')}
+        ${r.cells.map(c => `<td class="cell ${COMP_STATUS[c.status].cls} ${c.required ? '' : 'opt'}" data-u="${r.user.id}" data-c="${c.compId}" title="${esc(L(c.title) + ' – ' + t(COMP_STATUS[c.status].label) + (c.by ? ' · ' + c.by + ' ' + fmtDate(c.at) : '') + (c.required ? '' : ' · ' + t('not required for this department')))}">${c.expiring ? '!' : COMP_STATUS[c.status].ico}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>`}
   </div>`;
   $$('[data-d]', page).forEach(b => b.onclick = () => { matrixDep = b.dataset.d; router(); });
