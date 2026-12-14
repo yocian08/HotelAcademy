@@ -2369,3 +2369,11 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
   .kb-row > .kb-pills { order: 3; flex-basis: 100%; padding-left: 66px; justify-content: flex-start; }
   .kb-row > .kb-pills:empty { display: none; }
 }
+
+/* ---------- Today: tabs for daily information, events and the contact book ---------- */
+.td-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.td-tabs::-webkit-scrollbar { display: none; }
+.td-tabs a { flex: none; padding: 10px 14px; font-weight: 600; font-size: 15px; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.td-tabs a:hover { color: var(--ink); }
+.td-tabs a.on { color: var(--ink); border-bottom-color: var(--accent); }
+@media (max-width: 700px) { .td-tabs { margin: 0 -16px 14px; padding: 0 8px; gap: 0; justify-content: space-between; } .td-tabs a { padding: 10px 6px; font-size: 13.5px; } }

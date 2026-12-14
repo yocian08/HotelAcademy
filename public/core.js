@@ -573,12 +573,20 @@ function applyTheme(s) {
 }
 
 /* ---------- layout & router ---------- */
-// Menu in sections: "me" first, then learning, shift work and exchange. sec = section label ('' = no label).
+// Menu order: Today, then Shift, Learn, Starter kit, Assistant, My area, Home. sec = section label ('' or '_…' = no label, shown as a plain link).
 const NAV = [
   { id: 'first-week', label: 'My first week', mod: null, newHire: true, sec: '' },
   { id: 'today', label: 'Today', mod: null, sec: '' },
-  { id: 'assistant', label: 'Assistant', mod: 'wiki', perm: ['wiki.view'], sec: '' },
-  { id: 'home', label: 'Home', mod: null, sec: '' },
+  { id: 'feedback', label: 'Guest feedback', mod: null, perm: ['feedback.add', 'feedback.view', 'feedback.manage'], sec: 'Shift' },
+  { id: 'checklists', label: 'Checklists', mod: 'checklists', perm: ['checklists.use', 'content.edit'], sec: 'Shift' },
+  { id: 'handover', label: 'Shift handover', mod: null, perm: ['handover.use'], sec: 'Shift' },
+  { id: 'history', label: 'Shift history', mod: 'checklists', perm: ['history.view'], sec: 'Shift' },
+  { id: 'threads', label: 'Threads', mod: 'threads', perm: ['threads.view'], sec: 'Shift' },
+  { id: 'wiki', label: 'Wiki', mod: 'wiki', perm: ['wiki.view'], sec: 'Learn' },
+  { id: 'learning', label: 'Training', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
+  { id: 'micro', label: 'Quick lessons', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
+  { id: 'videos', label: 'Training videos', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
+  { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
   { id: 'survival', label: 'First shift', mod: null, sec: 'Starter kit' },
   { id: 'ask', label: 'Ask a question', mod: null, sec: 'Starter kit' },
   { id: 'fivestar', label: 'Was it 5-star?', mod: null, sec: 'Starter kit' },
@@ -587,22 +595,11 @@ const NAV = [
   { id: 'phrases', label: 'What do I say?', mod: 'wiki', perm: ['wiki.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
   { id: 'pictures', label: 'Where do I click?', mod: 'wiki', perm: ['wiki.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
   { id: 'glossary', label: 'Hotel ABC', mod: 'wiki', perm: ['wiki.view', 'content.edit', 'content.central'], sec: 'Starter kit' },
+  { id: 'assistant', label: 'Assistant', mod: 'wiki', perm: ['wiki.view'], sec: '_assistant' },
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: 'My area' },
   { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: 'My area' },
   { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: 'My area' },
-  { id: 'wiki', label: 'Wiki', mod: 'wiki', perm: ['wiki.view'], sec: 'Learn' },
-  { id: 'learning', label: 'Training', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
-  { id: 'micro', label: 'Quick lessons', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
-  { id: 'videos', label: 'Training videos', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
-  { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
-  { id: 'info', label: 'Daily information', mod: null, sec: 'Shift' },
-  { id: 'contacts', label: 'Contact book', mod: null, perm: ['contacts.view', 'contacts.manage'], sec: 'Shift' },
-  { id: 'feedback', label: 'Guest feedback', mod: null, perm: ['feedback.add', 'feedback.view', 'feedback.manage'], sec: 'Shift' },
-  { id: 'events', label: 'Events', mod: null, sec: 'Shift' },
-  { id: 'checklists', label: 'Checklists', mod: 'checklists', perm: ['checklists.use', 'content.edit'], sec: 'Shift' },
-  { id: 'handover', label: 'Shift handover', mod: null, perm: ['handover.use'], sec: 'Shift' },
-  { id: 'history', label: 'Shift history', mod: 'checklists', perm: ['history.view'], sec: 'Shift' },
-  { id: 'threads', label: 'Threads', mod: 'threads', perm: ['threads.view'], sec: 'Shift' },
+  { id: 'home', label: 'Home', mod: null, sec: '_home' },
 ];
 // Manage area, folded into three groups
 const NAV_ADMIN = [
@@ -630,7 +627,7 @@ function navGroups(items, item) {
   return secs.map(sec => {
     const its = items.filter(n => (n.sec || '') === sec);
     if (!its.length) return '';
-    if (!sec || its.length === 1) return `<nav class="nav">${its.map(item).join('')}</nav>`;
+    if (!sec || sec.startsWith('_') || its.length === 1) return `<nav class="nav">${its.map(item).join('')}</nav>`;
     return `<details class="nav-grp" data-grp="${esc(sec)}"><summary><span class="ico">${navIcon(NAV_GROUP_ICON[sec] || 'home')}</span><span class="grow">${esc(t(sec))}</span><span class="chev" aria-hidden="true"></span></summary><nav class="nav">${its.map(item).join('')}</nav></details>`;
   }).join('');
 }
@@ -642,7 +639,7 @@ function navOpenCurrent(name) {
 const navAllowed = n => !n.perm || can(...n.perm);
 /* Short menu for beginners: only the pages you need in your first weeks. On by default for new starters,
    everyone can switch it in the menu or under their account. */
-const SIMPLE_NAV = ['first-week', 'today', 'home', 'onboarding', 'learning', 'wiki', 'ask', 'contacts'];
+const SIMPLE_NAV = ['first-week', 'today', 'home', 'onboarding', 'learning', 'wiki', 'ask'];
 const simpleMenu = () => S.me.simpleMenu ?? !!S.me.newHire;
 async function setSimpleMenu(on) {
   await PUT('/api/me/prefs', { simpleMenu: on }); S.me.simpleMenu = on;
@@ -712,6 +709,8 @@ const NAV_ICONS = {
 };
 const navIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICONS[id] || NAV_ICONS.home}"/></svg>`;
 const ROUTES = {};
+/** pages that are tabs on Today (see pages-today.js) */
+const TODAY_TABS = ['info', 'events', 'contacts'];
 // pages a group may not open show a friendly message instead of an error
 const ROUTE_PERMS = Object.fromEntries([...NAV, ...NAV_ADMIN].filter(n => n.perm).map(n => [n.id, n.perm]));
 const route = (name, fn) => { ROUTES[name] = fn; };
@@ -733,7 +732,7 @@ function renderShell() {
         <button class="btn ghost sm menu-btn" id="menu-btn" aria-label="Menu">☰</button><b class="top-hotel">${esc(s.hotelName)}</b>
         ${hotelSwitch()}
         <div class="top-right">
-          <a class="btn sm top-events" href="#/events" title="${esc(t('Events'))}">${navIcon('events')}<span>${t('Events')}</span></a>
+          <a class="btn sm top-events" href="#/today/events" title="${esc(t('Events'))}">${navIcon('events')}<span>${t('Events')}</span></a>
           <button class="bell" id="bell-btn" title="${esc(t('Reminders'))}" aria-label="${esc(t('Reminders'))}">${navIcon('bell')}<span class="bell-n" id="bell-n" hidden></span></button>
           <span class="top-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-10-5 4-2-6-2 6-5-4z"/></svg>${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</span>
           <button class="top-user" id="acct-btn" title="Account"><span class="avatar">${initials(S.me.name)}</span><span class="top-name">${esc(S.me.name)}</span><span class="caret">▾</span></button>
@@ -801,6 +800,8 @@ async function router() {
   if (!S.me) return;
   const parts = currentRoute();
   const name = parts[0];
+  // Daily information, events and the contact book now live on Today: old links and bookmarks open the tab there
+  if (TODAY_TABS.includes(name)) { location.replace('#/today/' + name); return; }
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
   navOpenCurrent(name);
   setSide(false);

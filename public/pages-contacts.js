@@ -196,7 +196,7 @@ route('oncall', async page => {
   const live = s => new Date(s.from) <= nowMs;
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>${t('On-call plan')}</h1><p>${t('Who is on duty when. Everyone sees who to call right now at the top of the contact book.')}</p></div>
-      <div class="row"><a class="btn" href="#/contacts">${t('Contact book')}</a>${oc.mayAdd ? `<button class="btn primary" id="oc-add">+ ${t('Add shift')}</button>` : ''}</div></div>
+      <div class="row"><a class="btn" href="#/today/contacts">${t('Contact book')}</a>${oc.mayAdd ? `<button class="btn primary" id="oc-add">+ ${t('Add shift')}</button>` : ''}</div></div>
     ${days.length ? days.map(g => `<div class="ct-group"><h3>${esc(g.label.charAt(0).toUpperCase() + g.label.slice(1))}</h3><div class="card ct-card">${g.items.map(s => `<div class="oc-row plan">
       <span class="oc-dot ${live(s) ? 'on' : ''}"></span>
       <span class="oc-txt"><span class="oc-duty">${esc(s.duty)}${multi ? ' · ' + esc(s.hotelName || t('All hotels')) : ''}</span><b>${esc(s.name)}</b>

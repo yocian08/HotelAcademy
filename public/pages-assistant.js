@@ -11,7 +11,7 @@ const AS_EXAMPLES = {
 };
 
 function asOncall(list) {
-  if (!list.length) return `<div class="as-oncall"><span class="small">${t('Nobody is entered as on duty right now.')} <a href="#/contacts">${t('Contact book')}</a></span></div>`;
+  if (!list.length) return `<div class="as-oncall"><span class="small">${t('Nobody is entered as on duty right now.')} <a href="#/today/contacts">${t('Contact book')}</a></span></div>`;
   return `<div class="as-oncall"><b>${t('On duty now')}</b>${list.map(o => {
     const tel = o.mobile || o.phone;
     return `<div class="as-call"><span class="grow"><b>${esc(o.duty || '')}</b> ${esc(o.name || '')}${o.hotelName ? ` <span class="muted small">${esc(o.hotelName)}</span>` : ''}</span>${tel ? `<a class="btn sm" href="tel:${esc(tel.replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : ''}${o.ext ? `<span class="muted small">${t('Ext.')} ${esc(o.ext)}</span>` : ''}</div>`;
