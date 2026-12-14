@@ -641,7 +641,9 @@ function navOpenCurrent(name) {
   const cur = $(`.side [data-nav="${name}"]`)?.closest('.nav-grp');
   $$('.side .nav-grp').forEach(d => { d.open = d === cur; });
 }
-const navAllowed = n => !n.perm || can(...n.perm);
+// Trainees (the "Trainee" group) only learn and practise: no Today page for them.
+const noToday = () => S.me?.role === 'trainee';
+const navAllowed = n => (n.id !== 'today' || !noToday()) && (!n.perm || can(...n.perm));
 /* Short menu for beginners: only the pages you need in your first weeks. On by default for new starters,
    everyone can switch it in the menu or under their account. */
 const SIMPLE_NAV = ['first-week', 'today', 'home', 'onboarding', 'learning', 'wiki', 'ask'];
@@ -737,7 +739,7 @@ function renderShell() {
         <button class="btn ghost sm menu-btn" id="menu-btn" aria-label="Menu">☰</button><b class="top-hotel">${esc(s.hotelName)}</b>
         ${hotelSwitch()}
         <div class="top-right">
-          <a class="btn sm top-events" href="#/today/events" title="${esc(t('Events'))}">${navIcon('events')}<span>${t('Events')}</span></a>
+          ${noToday() ? '' : `<a class="btn sm top-events" href="#/today/events" title="${esc(t('Events'))}">${navIcon('events')}<span>${t('Events')}</span></a>`}
           <button class="bell" id="bell-btn" title="${esc(t('Reminders'))}" aria-label="${esc(t('Reminders'))}">${navIcon('bell')}<span class="bell-n" id="bell-n" hidden></span></button>
           <span class="top-role"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l-2-10-5 4-2-6-2 6-5-4z"/></svg>${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</span>
           <button class="top-user" id="acct-btn" title="Account"><span class="avatar">${initials(S.me.name)}</span><span class="top-name">${esc(S.me.name)}</span><span class="caret">▾</span></button>
@@ -771,6 +773,9 @@ function accountMenu() {
   modal('Your account', `<div class="stack">
     <p class="muted" style="margin:0">Signed in as <b>${esc(S.me.username)}</b> · ${esc(t(ROLE_NAMES[S.me.role] || S.me.role))}</p>
     <div id="pwa-box" class="stack"></div>
+    <h3>${t('Computer experience')}</h3>
+    <div class="seg" id="pf-tech">${[['beginner', t('I am a beginner')], ['confident', t('I am confident')]].map(([v, l]) => `<button type="button" data-tech="${v}" class="${S.me.techLevel === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <small class="muted">${t('Beginners get the short menu with only the most important pages.')}</small>
     <h3>${t('Email reminders')}</h3>
     <label class="f"><span>${t('Email address')}</span><input type="text" id="pf-mail" value="${esc(S.me.email || '')}" placeholder="name@jufa.eu"></label>
     <label class="toggle"><input type="checkbox" id="pf-on" ${S.me.mailOff ? '' : 'checked'}> ${t('Send me a short email each morning when something is due')}</label>
@@ -786,6 +791,7 @@ function accountMenu() {
     ] });
   if (BASE !== '/demo') twoFactorSection($('#tf-box')).catch(() => {});
   phoneSection($('#pwa-box'));
+  $$('[data-tech]').forEach(b => b.onclick = act(async () => { await setTechLevel(b.dataset.tech); $$('[data-tech]').forEach(x => x.classList.toggle('on', x === b)); toast(t('Saved')); }));
   $('#pf-save').onclick = act(async () => { const u = await PUT('/api/me/prefs', { email: $('#pf-mail').value, mailOff: !$('#pf-on').checked }); S.me.email = u.email; S.me.mailOff = u.mailOff; toast(t('Saved')); });
 }
 
@@ -806,7 +812,8 @@ async function router() {
   const parts = currentRoute();
   const name = parts[0];
   // Daily information, events and the contact book now live on Today: old links and bookmarks open the tab there
-  if (TODAY_TABS.includes(name)) { location.replace('#/today/' + name); return; }
+  if (TODAY_TABS.includes(name)) { location.replace(noToday() ? '#/home' : '#/today/' + name); return; }
+  if (name === 'today' && noToday()) { location.replace('#/home'); return; }
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
   navOpenCurrent(name);
   setSide(false);

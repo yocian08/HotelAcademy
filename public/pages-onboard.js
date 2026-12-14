@@ -92,7 +92,6 @@ async function firstDayDialog(u, list) {
     <label class="f"><span>${t('Their phone number')}</span><input type="text" inputmode="tel" id="fd-ph" value="${esc(fd.contactPhone || '')}" placeholder="+43 …"></label></div>
     <div class="row" style="gap:10px"><div class="fw-face" id="fd-ph-prev">${photo ? `<img src="${esc(photo)}" alt="">` : ''}</div>${mayUpload ? `<button type="button" class="btn sm" id="fd-up">${t('Photo of the contact person')}</button>${photo ? `<button type="button" class="btn ghost sm" id="fd-rm">${t('Remove')}</button>` : ''}` : `<span class="muted small">${t('Only admins and editors can upload photos.')}</span>`}</div>
     <label class="f"><span>${t('Personal note for the first day')}</span><textarea id="fd-n" rows="3" placeholder="${esc(t('e.g. Your locker key is at the front desk.'))}">${esc(fd.notes || '')}</textarea></label>
-    ${fd.uniformSize || fd.shoeSize ? `<div class="help">${t('Uniform size given: {0}', esc([fd.uniformSize, fd.shoeSize && t('shoes {0}', fd.shoeSize)].filter(Boolean).join(', ')))}</div>` : ''}
     <a class="small" href="#/first-week/${u.id}" onclick="document.querySelector('.modal-back [data-x]')?.click()">${t('Preview what {0} sees', esc(u.name))} →</a>
   </div>`, { actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async b => {
     await PUT(`/api/users/${u.id}/first-day`, { time: $('#fd-time', b).value, place: $('#fd-place', b).value, contactId: $('#fd-c', b).value, contactPhone: $('#fd-ph', b).value, contactPhoto: photo, notes: $('#fd-n', b).value });
@@ -128,8 +127,6 @@ route('first-week', async (page, uid) => {
         ${fd.dress ? `<dt>${t('What to wear')}</dt><dd>${nl2br(fd.dress)}</dd>` : ''}
       </dl>
       ${fd.notes ? `<p class="fw-note">${nl2br(fd.notes)}</p>` : ''}
-      ${self ? `<div class="fw-size"><label class="f"><span>${t('Your uniform size')}</span><select id="fw-us">${opts(['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'], d.user.uniformSize, '—')}</select></label>
-        <label class="f"><span>${t('Shoe size')}</span><input type="text" id="fw-ss" inputmode="numeric" value="${esc(d.user.shoeSize)}" placeholder="—" maxlength="6"></label></div><small class="muted">${t('So your uniform is ready when you arrive.')}</small>` : d.user.uniformSize ? `<p class="muted small">${t('Uniform size given: {0}', esc(d.user.uniformSize))}</p>` : ''}
     </div>`;
   const c = fd.contact;
   page.innerHTML = `<div class="page narrow fw ${self ? '' : 'fw-preview'}">
@@ -155,9 +152,6 @@ route('first-week', async (page, uid) => {
   </div>`;
   if (self) {
     $$('[data-tick]', page).forEach(b => b.onclick = act(async e => { e.preventDefault(); e.stopPropagation(); await obTick(b.dataset.tick, [...d.today, ...d.overdue]); setTimeout(router, 350); }));
-    const saveSize = act(async () => { await PUT('/api/me/first-day', { uniformSize: $('#fw-us', page).value, shoeSize: $('#fw-ss', page).value }); toast(t('Saved')); });
-    $('#fw-us', page) && ($('#fw-us', page).onchange = saveSize);
-    $('#fw-ss', page) && ($('#fw-ss', page).onchange = saveSize);
   }
 });
 

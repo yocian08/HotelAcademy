@@ -48,6 +48,7 @@ function openNotice(n) {
 /* ---------------- after sign-in: unread notices, then the previous shift's checklist ---------------- */
 async function afterSignIn() {
   try {
+    if (!S.me.techLevel && !sessionStorage.getItem('hh-techq-later')) await techLevelModal();
     await refreshNotices();
     for (const n of noticeCache.filter(x => !x.readByMe && isUrgent(x))) await openNotice(n);
     if (can('checklists.use', 'handover.use') && !sessionStorage.getItem('hh-takeover-later')) {
@@ -58,6 +59,24 @@ async function afterSignIn() {
     window.hhStartupBusy = false;
     Tours.afterRender(currentRoute()[0]); // now the welcome tour may start
   }
+}
+
+/** First sign-in: beginner with computers or not? Beginners get the short menu. "Ask me later" or ✕ asks again at the next sign-in. */
+async function techLevelModal() {
+  const shown = modal(t('Welcome! One quick question'), `<div class="stack tq">
+      <p style="margin:0">${t('How sure are you with computers and phones? Then we can set up the app to suit you. You can change this at any time under My account.')}</p>
+      <button type="button" class="btn lg tq-opt" data-lvl="beginner"><b>${t('I am a beginner')}</b><span>${t('Short menu with only the most important pages and big buttons.')}</span></button>
+      <button type="button" class="btn lg tq-opt" data-lvl="confident"><b>${t('I am confident')}</b><span>${t('Full menu straight away. I find my way around myself.')}</span></button></div>`,
+    { actions: [{ label: t('Ask me later') }] });
+  const back = [...document.querySelectorAll('.modal-back')].pop();
+  $$('[data-lvl]', back).forEach(b => b.onclick = act(async () => { await setTechLevel(b.dataset.lvl); $('[data-x]', back).click(); }));
+  await shown;
+  if (!S.me.techLevel) sessionStorage.setItem('hh-techq-later', '1');
+}
+async function setTechLevel(lvl) {
+  const me = await PUT('/api/me/prefs', { techLevel: lvl, simpleMenu: lvl === 'beginner' });
+  Object.assign(S.me, { techLevel: me.techLevel, simpleMenu: me.simpleMenu });
+  renderShell(); router();
 }
 
 function takeoverModal(s) {

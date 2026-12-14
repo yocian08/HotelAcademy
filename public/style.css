@@ -1004,8 +1004,6 @@ input[type=search] { border-radius: 99px; padding-left: 38px; background: #fff u
 .fw-dl dt { color: var(--muted); font-size: 13px; padding-top: 1px; }
 .fw-dl dd { margin: 0; }
 .fw-note { background: color-mix(in srgb, var(--accent) 12%, #fff); color: var(--ink); border-radius: 10px; padding: 10px 12px; margin: 12px 0 0; }
-.fw-size { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.fw-size .f { margin: 0; }
 .fw-steps { display: flex; flex-direction: column; gap: 8px; }
 .fw-step { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-height: 52px; background: var(--bg); }
 .fw-step:hover { border-color: var(--line-strong); }
@@ -2374,3 +2372,7 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
 .td-tabs a:hover { color: var(--ink); }
 .td-tabs a.on { color: var(--ink); border-bottom-color: var(--accent); }
 @media (max-width: 700px) { .td-tabs { margin: 0 -16px 14px; padding: 0 8px; gap: 0; justify-content: space-between; } .td-tabs a { padding: 10px 6px; font-size: 13.5px; } }
+/* first sign-in question: beginner or confident */
+.tq-opt { width: 100%; height: auto; min-height: 64px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; text-align: left; white-space: normal; }
+.tq-opt b { font-size: 16px; }
+.tq-opt span { font-weight: 400; font-size: 14px; color: var(--muted, #6b6b6b); }

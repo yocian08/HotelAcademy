@@ -157,7 +157,7 @@ function verify(pw, stored) {
   const b = crypto.scryptSync(pw, salt, 64);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff, simpleMenu: typeof u.simpleMenu === 'boolean' ? u.simpleMenu : null, invited: !!(u.invite && u.invite.exp > Date.now() && u.invite.purpose !== 'reset'), noPassword: !u.pass, joinedAt: u.joinedAt || '' });
+const publicUser = u => u && ({ id: u.id, name: u.name, username: u.username, role: u.role, department: u.department, startDate: u.startDate, active: u.active !== false, pathId: u.pathId || '', lang: u.lang || '', hotels: u.hotels || [], email: u.email || '', mailOff: !!u.mailOff, techLevel: u.techLevel || '', simpleMenu: typeof u.simpleMenu === 'boolean' ? u.simpleMenu : null, invited: !!(u.invite && u.invite.exp > Date.now() && u.invite.purpose !== 'reset'), noPassword: !u.pass, joinedAt: u.joinedAt || '' });
 
 // ---------- languages ----------
 // Content text can be a plain string or { de: '...', en: '...' }.
@@ -430,6 +430,8 @@ app.put('/api/me/prefs', auth(), (req, res) => {
   if ('mailOff' in b) req.user.mailOff = !!b.mailOff;
   // short menu: true / false, or null = automatic (on for new starters)
   if ('simpleMenu' in b) { if (b.simpleMenu === null) delete req.user.simpleMenu; else req.user.simpleMenu = !!b.simpleMenu; }
+  // asked at first sign-in: how sure the person is with computers and phones
+  if ('techLevel' in b) { if (!['beginner', 'confident'].includes(b.techLevel)) return bad(res, 'Choose beginner or confident'); req.user.techLevel = b.techLevel; }
   save(); res.json(publicUser(req.user));
 });
 app.put('/api/me/lang', auth(), (req, res) => {
