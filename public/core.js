@@ -508,12 +508,17 @@ async function renderAuth() {
       <p class="muted" style="text-align:center;margin:0">${t('Try the training platform – no account needed. Read the wiki, take the exams and sign a checklist.')}</p>
       <button class="btn primary" id="d-staff" style="width:100%;justify-content:center;height:42px">${t('Try as a new employee')}</button>
       <button class="btn" id="d-trainer" style="width:100%;justify-content:center;height:42px">${t('Try as a trainer (statistics, editing)')}</button>
+      <button class="btn" id="d-manager" style="width:100%;justify-content:center;height:42px">${t('Try as a manager (team, guest feedback)')}</button>
       <p class="muted small" style="text-align:center;margin:0">${t('Test environment with sample content only. Everything you enter is deleted automatically every {0} hours. Please do not enter real guest or personal data.', st.resetHours)}</p>
     </div></div>`;
     $$('[data-lang]').forEach(b => b.onclick = () => { localStorage.setItem('hh-lang', b.dataset.lang); renderAuth(); });
     const go = as => act(async () => { const r = await POST('/api/demo/start', { as, lang: LANG() }); setToken(r.token); location.hash = ''; boot(); });
     $('#d-staff').onclick = go('staff');
     $('#d-trainer').onclick = go('trainer');
+    $('#d-manager').onclick = go('manager');
+    // direct link, e.g. /demo/?as=manager – starts that demo right away
+    const as = new URLSearchParams(location.search).get('as');
+    if (['staff', 'trainer', 'manager'].includes(as)) { history.replaceState(null, '', location.pathname + location.hash); go(as)(); }
     return;
   }
   if (!st.setup) {

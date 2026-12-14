@@ -1537,4 +1537,9 @@ Object.assign(DE, {
   "Ask me later": "Später fragen",
   "Computer experience": "Erfahrung mit Computer und Handy",
   "Beginners get the short menu with only the most important pages.": "Anfänger:innen bekommen das kurze Menü mit nur den wichtigsten Seiten.",
+  "Try as a manager (team, guest feedback)": "Als Leitung testen (Team, Gästefeedback)",
+  "Direct demo links": "Direkte Demo-Links",
+  "Send one of these links – it opens the demo straight away in that role, with a sample team, events and guest feedback.": "Schicke einen dieser Links – er öffnet die Demo sofort in dieser Rolle, mit Beispiel-Team, Veranstaltungen und Gästefeedback.",
+  "Copy link": "Link kopieren",
+  "New employee": "Neue:r Mitarbeiter:in",
 });
