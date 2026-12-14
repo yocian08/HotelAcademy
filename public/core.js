@@ -595,7 +595,6 @@ const NAV = [
   { id: 'micro', label: 'Quick lessons', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
   { id: 'videos', label: 'Training videos', mod: 'learning', perm: ['training.view', 'content.edit'], sec: 'Learn' },
   { id: 'practice', label: 'Practice screen', mod: 'learning', perm: ['practice.use'], sec: 'Learn' },
-  { id: 'live', label: 'Live Shiji', mod: 'learning', needs: 'shijiUrl', perm: ['live.view'], sec: 'Learn' },
   { id: 'info', label: 'Daily information', mod: null, sec: 'Shift' },
   { id: 'contacts', label: 'Contact book', mod: null, perm: ['contacts.view', 'contacts.manage'], sec: 'Shift' },
   { id: 'feedback', label: 'Guest feedback', mod: null, perm: ['feedback.add', 'feedback.view', 'feedback.manage'], sec: 'Shift' },

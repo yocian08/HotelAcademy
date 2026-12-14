@@ -5,7 +5,7 @@
    - Stored answers are kept per signed-in person (the sign-in token is part of the key) and are wiped on sign-out,
      so on a shared front-desk phone nobody sees someone else's data.
    - Nothing is ever sent while offline: saving needs a connection (checklists keep their ticks on the phone). */
-const VERSION = 'hh-v2';
+const VERSION = 'hh-v3';
 const SHELL = 'hh-shell-' + VERSION, API = 'hh-api', FILES = 'hh-files';
 const SHELL_FILES = ['/', '/style.css', '/vendor/marked.js', '/i18n.js', '/i18n-de.js', '/i18n-de-portal.js', '/i18n-de-practice.js', '/core.js', '/illus.js', '/tours.js',
   '/pages-content.js', '/pages-ops.js', '/pages-admin.js', '/pages-academy.js', '/pages-practice.js', '/pages-hub.js', '/pages-info.js', '/pages-videos.js',
