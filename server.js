@@ -218,7 +218,9 @@ function scopeHotels(req, wanted) {
 }
 const mayEditItem = (req, item) => can(req.user, 'content.central') || ((item.hotels || []).length > 0 && item.hotels.every(h => userHotels(req.user).includes(h)));
 /** settings sent to the browser: never the mail password; mail settings only for admins */
-const settingsOut = (s, u) => { const { mail, ...rest } = s || {}; return can(u, 'settings.manage') && mail ? { ...rest, mail: { ...mail, pass: '', hasPass: !!mail.pass } } : rest; };
+// JUFA's Shiji test system was set up before the tenant field existed: show its tenant until an admin sets one
+const withTenant = s => (s.shijiTenant === undefined && /\.abovecloud\.io\//i.test(s.shijiUrl || '') ? { ...s, shijiTenant: 'JUFAUAT' } : s);
+const settingsOut = (s, u) => { const { mail, ...rest } = withTenant(s || {}); return can(u, 'settings.manage') && mail ? { ...rest, mail: { ...mail, pass: '', hasPass: !!mail.pass } } : rest; };
 
 // Sign-in token: from the Authorization header (works inside embedded frames, where browsers often block cookies),
 // from ?access= for PDF links, or from the cookie.
@@ -488,6 +490,7 @@ app.put('/api/settings', auth('settings.manage'), (req, res) => {
   }
   if (Array.isArray(b.wikiAreas)) s.wikiAreas = b.wikiAreas.slice(0, 20).map(a => ({ name: str(a?.name, 80).trim(), desc: a?.desc ? tx(a.desc, 300) : '', categories: (Array.isArray(a?.categories) ? a.categories : []).map(x => str(x, 80).trim()).filter(Boolean) })).filter(a => a.name);
   if ('shijiUrl' in b) { const u = str(b.shijiUrl, 500).trim(); if (u && !/^https:\/\/[^\s"'<>]+$/i.test(u)) return bad(res, 'The Shiji address must start with https://'); s.shijiUrl = u; }
+  if ('shijiTenant' in b) { const v = str(b.shijiTenant, 60).trim(); if (!/^[A-Za-z0-9_-]*$/.test(v)) return bad(res, 'The tenant ID may only contain letters, numbers, - and _'); s.shijiTenant = v; }
   save();
   res.json(settingsOut(s, req.user));
 });

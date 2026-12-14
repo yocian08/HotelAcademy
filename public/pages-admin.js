@@ -227,7 +227,8 @@ route('settings', async page => {
       <label class="f"><span>Tagline</span><input type="text" id="tg" value="${esc(Lonly(s.tagline))}" data-other="${esc(otherText(s.tagline))}"></label></div>
       <div class="row" style="gap:20px"><label class="f" style="flex:1;min-width:260px"><span>Logo</span><div class="row"><span class="logo-prev" id="lg-prev">${logoHtml(s)}</span><input type="text" id="lg" value="${esc(s.logo)}" style="flex:1;min-width:160px"><button type="button" class="btn sm" id="lg-up">${t('Upload image')}</button></div><small>${t('Upload a PNG with a transparent background – it is saved straight away. Or type an emoji / 1–2 letters.')}</small></label>
       <label class="f"><span>Brand colour</span><div class="row"><input type="color" id="ac" value="${esc(s.accent)}"><div class="row" id="presets">${['#fbc71e', '#4f46e5', '#0f766e', '#b45309', '#be123c', '#1d4ed8', '#18181b', '#7c3aed', '#15803d'].map(c => `<button type="button" data-c="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;background:${c};cursor:pointer"></button>`).join('')}</div></div></label></div>
-      <label class="f"><span>Shiji test system (address)</span><input type="text" id="sj" value="${esc(s.shijiUrl || '')}" placeholder="https://…"><small>Shown under “Live Shiji” so staff can practise in the real test system. Leave empty to hide the page.</small></label>
+      <label class="f"><span>Shiji test system (address)</span><input type="text" id="sj" value="${esc(s.shijiUrl || '')}" placeholder="https://…"><small>${t('Shown as the “Test Shiji” button on the practice screen. Leave empty to hide the button.')}</small></label>
+      <label class="f"><span>${t('Shiji test system – tenant ID')}</span><input type="text" id="sjt" maxlength="60" value="${esc(s.shijiTenant || '')}" placeholder="JUFAUAT"><small>${t('Shown next to the button. Login details are not stored here: staff ask their manager.')}</small></label>
       <label class="f"><span>Welcome message for new starters</span><textarea id="wm" rows="3" placeholder="${esc(otherText(s.welcome))}">${esc(Lonly(s.welcome))}</textarea></label>
       <label class="f"><span>Default language</span><select id="dl" style="width:auto">${opts([['de', 'Deutsch'], ['en', 'English']], s.defaultLang || 'en')}</select><small>For new staff until they switch with the DE/EN button. Texts like tagline and welcome are saved in the language you are using now.</small></label></div>
     <div id="hub-settings"></div>
@@ -279,7 +280,7 @@ route('settings', async page => {
   $('#save').onclick = act(async () => {
     sync();
     const modules = {}; $$('[data-mod]').forEach(x => modules[x.dataset.mod] = x.checked);
-    S.settings = await PUT('/api/settings', { hotelName: $('#hn').value, tagline: setL(s.tagline, $('#tg').value), logo: $('#lg').value, accent: $('#ac').value, welcome: setL(s.welcome, $('#wm').value), defaultLang: $('#dl').value, shijiUrl: $('#sj').value, modules, requireAllItems: $('#rai').checked,
+    S.settings = await PUT('/api/settings', { hotelName: $('#hn').value, tagline: setL(s.tagline, $('#tg').value), logo: $('#lg').value, accent: $('#ac').value, welcome: setL(s.welcome, $('#wm').value), defaultLang: $('#dl').value, shijiUrl: $('#sj').value, shijiTenant: $('#sjt').value, modules, requireAllItems: $('#rai').checked,
       departments: lists.departments.value, shifts: lists.shifts.value, wikiCategories: lists.wikiCategories.value, threadCategories: lists.threadCategories.value, wikiAreas: areas.map(({ _chips, ...a }) => a) });
     applyTheme(S.settings); renderShell(); router(); toast('Settings saved');
   });
