@@ -573,8 +573,9 @@ function applyTheme(s) {
 }
 
 /* ---------- layout & router ---------- */
-// Menu order: Today, then Shift, Learn, Starter kit, Assistant, My area, Home. sec = section label ('' or '_…' = no label, shown as a plain link).
+// Menu order: Home, Today, then Shift, Learn, Starter kit, Assistant, My area. sec = section label ('' or '_…' = no label, shown as a plain link).
 const NAV = [
+  { id: 'home', label: 'Home', mod: null, sec: '' },
   { id: 'first-week', label: 'My first week', mod: null, newHire: true, sec: '' },
   { id: 'today', label: 'Today', mod: null, sec: '' },
   { id: 'feedback', label: 'Guest feedback', mod: null, perm: ['feedback.add', 'feedback.view', 'feedback.manage'], sec: 'Shift' },
@@ -599,7 +600,6 @@ const NAV = [
   { id: 'onboarding', label: 'My onboarding', mod: 'onboarding', sec: 'My area' },
   { id: 'daily', label: 'Daily tasks', mod: 'learning', perm: ['daily.view', 'daily.manage'], sec: 'My area' },
   { id: 'progress', label: 'My progress', mod: 'learning', perm: ['progress.view'], sec: 'My area' },
-  { id: 'home', label: 'Home', mod: null, sec: '_home' },
 ];
 // Manage area, folded into three groups
 const NAV_ADMIN = [
