@@ -121,7 +121,7 @@ async function pathEdit(page, pid) {
   const draw = () => {
     $('#st').innerHTML = draft.steps.map((s, k) => `<div class="builder-item row" data-k="${k}">
       <label class="row small" style="flex-wrap:nowrap">Day <input type="number" min="0" data-day value="${s.day}" style="width:64px" title="${esc(t('0 = before day 1 (optional, e.g. welcome course)'))}"></label>
-      <span>${{ wiki: '📖', course: '🎓', checklist: '☑', task: '✔' }[s.type]}</span>
+      <span>${{ wiki: t('Wiki'), course: t('Course'), checklist: t('Checklist'), task: t('Task') }[s.type]}</span>
       ${s.type === 'task' ? `<input type="text" data-txt value="${esc(Lonly(s.text))}" data-other="${esc(otherText(s.text))}" placeholder="e.g. Meet the General Manager" style="flex:1">`
         : `<select data-ref style="flex:1">${opts(refs[s.type], s.refId, '— choose —')}</select>`}
       <button class="btn ghost sm" data-rm>✕</button></div>`).join('') || '<p class="muted">No steps yet – add some below.</p>';

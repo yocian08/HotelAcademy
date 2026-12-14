@@ -54,7 +54,7 @@ async function videoWatch(page, vid) {
         <div class="vw-player">${player}</div>
         <h1 class="vw-title">${esc(v.title)}</h1>
         <div class="row vw-meta">
-          <span class="row" style="gap:6px;flex-wrap:wrap">${v.category ? `<span class="pill accent">${esc(v.category)}</span>` : ''}${(v.departments || []).map(d => `<span class="pill">${esc(d)}</span>`).join('')}${v.duration ? `<span class="pill">⏱ ${esc(v.duration)}</span>` : ''}${v.viewCount != null ? `<span class="pill">👁 ${t('{0} watched', v.viewCount)}</span>` : ''}</span>
+          <span class="row" style="gap:6px;flex-wrap:wrap">${v.category ? `<span class="pill accent">${esc(v.category)}</span>` : ''}${(v.departments || []).map(d => `<span class="pill">${esc(d)}</span>`).join('')}${v.duration ? `<span class="pill">${esc(v.duration)}</span>` : ''}${v.viewCount != null ? `<span class="pill">${t('{0} watched', v.viewCount)}</span>` : ''}</span>
           <span class="row" style="gap:6px">${v.mayEdit ? `<button class="btn sm" id="vw-edit">${t('Edit')}</button>` : ''}
             <button class="btn sm ${v.watched ? '' : 'primary'}" id="vw-seen">${v.watched ? '✓ ' + t('Watched') : t('Mark as watched')}</button></span></div>
         ${v.description ? `<div class="vw-desc">${esc(v.description).replace(/\n/g, '<br>')}</div>` : ''}
@@ -114,7 +114,7 @@ async function videoWatch(page, vid) {
     } else {
       p.innerHTML = `<p class="muted small" style="margin:0 0 8px">${t('Only you can see these notes. They are saved automatically.')}</p>
         <textarea id="vw-my" rows="12" placeholder="${esc(t('What do you want to remember? Tap “Add time” to mark the moment in the video.'))}">${esc(myText)}</textarea>
-        <div class="row between" style="margin-top:8px"><button class="btn sm" id="vw-ts">⏱ ${t('Add time')}</button><span class="muted small" id="vw-saved"></span></div>
+        <div class="row between" style="margin-top:8px"><button class="btn sm" id="vw-ts">${t('Add time')}</button><span class="muted small" id="vw-saved"></span></div>
         <div id="vw-my-times" class="vw-my-times"></div>`;
       const ta = $('#vw-my');
       const times = () => { const box = $('#vw-my-times'); const found = [...new Set(ta.value.match(/\b(?:\d{1,2}:)?\d{1,2}:\d{2}\b/g) || [])];
@@ -142,7 +142,7 @@ function videoForm(v, cats, done, gone) {
   let thumb = x.thumb && !x.thumb.startsWith('https://i.ytimg.com/') ? x.thumb : '';
   modal(v ? t('Edit video') : t('Add video'), `<div class="stack">
     <label class="f"><span>${t('YouTube or Vimeo link')}</span><div class="row" style="gap:8px"><input type="text" id="vf-url" value="${esc(url)}" placeholder="https://www.youtube.com/watch?v=…" style="flex:1">
-      <button type="button" class="btn" id="vf-up">⬆ ${t('Upload video')}</button></div><small class="muted" id="vf-src"></small></label>
+      <button type="button" class="btn" id="vf-up">${t('Upload video')}</button></div><small class="muted" id="vf-src"></small></label>
     <label class="f"><span>${t('Title')}</span><input type="text" id="vf-title" value="${esc(x.title)}" placeholder="${esc(t('e.g. Check-in in Shiji step by step'))}"></label>
     <label class="f"><span>${t('Short description')}</span><textarea id="vf-desc" rows="2">${esc(x.description)}</textarea></label>
     <div class="form-grid"><label class="f"><span>${t('Category')}</span><input type="text" id="vf-cat" list="vf-cats" value="${esc(x.category)}" placeholder="${esc(t('e.g. Shiji, Check-in, Housekeeping'))}"><datalist id="vf-cats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>

@@ -2,9 +2,9 @@
 
 const NOTICE_LEVELS = { important: 'IMPORTANT', mustread: 'MUST READ', update: 'Update' };
 const isUrgent = n => n && n.level !== 'update';
-const levelPill = n => isUrgent(n) ? `<span class="pill bad">⚠ ${esc(levelLabel(n.level))}</span>` : `<span class="pill accent">${esc(levelLabel(n.level))}</span>`;
+const levelPill = n => isUrgent(n) ? `<span class="pill bad">${esc(levelLabel(n.level))}</span>` : `<span class="pill accent">${esc(levelLabel(n.level))}</span>`;
 const levelLabel = l => t(NOTICE_LEVELS[l] || NOTICE_LEVELS.important);
-const fileBtns = (files, small = true) => (files || []).map(f => `<span class="file-row">📄 <b>${esc(f.name)}</b>
+const fileBtns = (files, small = true) => (files || []).map(f => `<span class="file-row"><b>${esc(f.name)}</b>
   <a class="btn ${small ? 'sm' : ''}" href="${fileUrl(f.url)}" target="_blank">${t('Open / print')}</a>
   <a class="btn ghost ${small ? 'sm' : ''}" href="${fileUrl(f.url)}" download="${esc(f.name)}">⬇</a></span>`).join('');
 
@@ -19,8 +19,8 @@ async function refreshNotices() {
   if (!urgent.length) { bar.innerHTML = ''; return; }
   const shown = urgent.slice(0, 3);
   bar.innerHTML = shown.map(n => `<button class="notice-strip ${n.readByMe ? 'done' : ''}" data-notice="${n.id}">
-      <span class="notice-lvl">⚠ ${esc(levelLabel(n.level))}</span><span class="notice-title">${esc(n.title)}</span>
-      ${n.printRequired && !n.printedByMe ? `<span class="notice-tag">🖨 ${t('Print out')}</span>` : ''}
+      <span class="notice-lvl">${esc(levelLabel(n.level))}</span><span class="notice-title">${esc(n.title)}</span>
+      ${n.printRequired && !n.printedByMe ? `<span class="notice-tag">${t('Print out')}</span>` : ''}
       <span class="notice-go">${n.readByMe ? '✓ ' + t('Read') : t('Read now')} ›</span></button>`).join('')
     + (urgent.length > 3 ? `<a class="notice-more" href="#/today/info">${t('{0} more', urgent.length - 3)} ›</a>` : '');
   $$('[data-notice]', bar).forEach(b => b.onclick = () => openNotice(noticeCache.find(n => n.id === b.dataset.notice)));
@@ -70,9 +70,9 @@ function takeoverModal(s) {
         ${s.mode === 'paper' ? `<p class="muted small">${t('Filled in on paper – open the PDF to see the scan.')}</p>` : `<p class="muted small" style="margin:6px 0">${t('{0} of {1} points ticked', items.length - open.length, items.length)}</p>
         <ul class="to-items">${items.map(i => `<li class="${i.checked ? 'ok' : 'no'}">${i.checked ? '✓' : '✗'} ${esc(i.text)}</li>`).join('')}</ul>`}
         ${s.notes ? `<div class="to-notes"><b>${t('Shift notes')}</b><div>${esc(s.notes).replace(/\n/g, '<br>')}</div></div>` : ''}
-        <a class="btn sm" style="margin-top:10px" href="${fileUrl(`/api/submissions/${s.id}/pdf`)}" target="_blank">📄 ${t('Open PDF')}</a>
+        <a class="btn sm" style="margin-top:10px" href="${fileUrl(`/api/submissions/${s.id}/pdf`)}" target="_blank">${t('Open PDF')}</a>
       </div>
-      ${open.length ? `<div class="to-warn">⚠ ${t('Not ticked: {0} – check and sort it out before you confirm.', open.length)}</div>` : ''}
+      ${open.length ? `<div class="to-warn">${t('Not ticked: {0} – check and sort it out before you confirm.', open.length)}</div>` : ''}
       <label class="toggle"><input type="checkbox" id="to-ok"> <b>${t('I have read the checklist and checked that everything is done')}</b></label>
       <label class="f"><span>${t('Note (optional)')}</span><textarea id="to-note" rows="2" placeholder="${esc(t('e.g. cash counted, room 214 still out of order'))}"></textarea></label>
       <label class="f"><span>${t('Your name')}</span><input type="text" id="to-name" value="${esc(S.me.name)}"></label>
@@ -99,7 +99,7 @@ route('info', async page => {
     const list = await GET('/api/notices?scope=all');
     const card = n => `<div class="card notice-card ${n.active ? 'active' : 'past'}">
       <div class="row between" style="gap:8px;flex-wrap:wrap"><div class="row" style="gap:8px;flex-wrap:wrap">
-        ${levelPill(n)}${n.printRequired ? `<span class="pill">🖨 ${t('Print out')}</span>` : ''}
+        ${levelPill(n)}${n.printRequired ? `<span class="pill">${t('Print out')}</span>` : ''}
         ${n.active ? `<span class="pill ok">${t('Active today')}</span>` : `<span class="pill">${n.from > today() ? t('Upcoming') : t('Ended')}</span>`}
         ${(n.departments || []).map(d => `<span class="pill">${esc(d)}</span>`).join('')}</div>
         <span class="muted small">${esc(fmtDate(n.from))}${n.to !== n.from ? ' – ' + esc(fmtDate(n.to)) : ''}</span></div>
@@ -107,7 +107,7 @@ route('info', async page => {
       ${n.body ? `<div class="md">${md(n.body)}</div>` : ''}
       ${(n.files || []).length ? `<div class="stack" style="gap:6px;margin-top:8px">${fileBtns(n.files)}</div>` : ''}
       <div class="row between" style="margin-top:12px;gap:8px;flex-wrap:wrap">
-        <span class="muted small">${mgr ? (n.reads.length ? t('Read by {0}', n.reads.map(r => esc(r.name) + (r.printed ? ' 🖨' : '')).join(', ')) : t('Nobody has read it yet')) : esc(n.createdByName)}</span>
+        <span class="muted small">${mgr ? (n.reads.length ? t('Read by {0}', n.reads.map(r => esc(r.name) + (r.printed ? ' (' + t('printed') + ')' : '')).join(', ')) : t('Nobody has read it yet')) : esc(n.createdByName)}</span>
         <span class="row" style="gap:6px">${mgr ? `<button class="btn ghost sm" data-edit="${n.id}">${t('Edit')}</button><button class="btn ghost sm danger" data-del="${n.id}">${t('Delete')}</button>` : ''}
           ${n.active ? (n.readByMe ? `<span class="pill ok">✓ ${t('You confirmed')}</span>` : `<button class="btn primary sm" data-open="${n.id}">${t('Read now')}</button>`) : ''}</span></div></div>`;
     $('#nt-list').innerHTML = list.length ? `<div class="stack">${list.map(card).join('')}</div>` : emptyState(t('No information at the moment'), mgr ? t('Add information that reception must know today.') : t('Managers post important information here.'));
@@ -123,7 +123,7 @@ route('info', async page => {
 function filesEditor(host, start) {
   let list = [...(start || [])];
   const draw = () => {
-    host.innerHTML = `${list.map((f, i) => `<span class="file-row">📄 <b>${esc(f.name)}</b><button type="button" class="btn ghost sm" data-rm="${i}">${t('Remove')}</button></span>`).join('')}
+    host.innerHTML = `${list.map((f, i) => `<span class="file-row"><b>${esc(f.name)}</b><button type="button" class="btn ghost sm" data-rm="${i}">${t('Remove')}</button></span>`).join('')}
       <button type="button" class="btn sm" data-add>+ ${t('Attach PDF or photo')}</button>`;
     $$('[data-rm]', host).forEach(b => b.onclick = () => { list.splice(+b.dataset.rm, 1); draw(); });
     $('[data-add]', host).onclick = async () => { const f = await uploadFile(); if (f) { list.push({ url: f.url, name: f.name }); draw(); } };
@@ -167,7 +167,7 @@ route('events', async page => {
       <div class="ev-time">${e.start ? esc(e.start) + (e.end ? '<small>– ' + esc(e.end) + '</small>' : '') : `<small>${t('all day')}</small>`}</div>
       <div class="ev-main"><div class="row between" style="gap:8px;flex-wrap:wrap"><h3>${esc(e.title)}</h3>
         ${S._evEdit ? `<span class="row" style="gap:4px"><button class="btn ghost sm" data-eedit="${e.id}">${t('Edit')}</button><button class="btn ghost sm danger" data-edel="${e.id}">${t('Delete')}</button></span>` : ''}</div>
-        <div class="row ev-meta">${e.room ? `<span class="pill accent">📍 ${esc(e.room)}</span>` : ''}${e.pax ? `<span class="pill">👥 ${e.pax} ${t('people')}</span>` : ''}${e.organiser ? `<span class="pill">${esc(e.organiser)}</span>` : ''}</div>
+        <div class="row ev-meta">${e.room ? `<span class="pill accent">${esc(e.room)}</span>` : ''}${e.pax ? `<span class="pill">${e.pax} ${t('people')}</span>` : ''}${e.organiser ? `<span class="pill">${esc(e.organiser)}</span>` : ''}</div>
         ${e.where ? `<p class="ev-where"><b>${t('How to get there')}:</b> ${esc(e.where)}</p>` : ''}
         ${e.contact ? `<p class="muted small" style="margin:4px 0">${t('Contact')}: ${esc(e.contact)}</p>` : ''}
         ${e.notes ? `<div class="ev-notes">${esc(e.notes).replace(/\n/g, '<br>')}</div>` : ''}
@@ -184,7 +184,7 @@ route('events', async page => {
       <div class="row between" style="margin:26px 0 10px;flex-wrap:wrap;gap:8px"><h2 class="ev-h" style="margin:0">${t('Coming up')}</h2>
         <div class="tabs" id="ev-days">${[[7, '7 days'], [30, '30 days'], [90, '90 days']].map(([v, l]) => `<button data-d="${v}" class="${v === days ? 'on' : ''}">${t(l)}</button>`).join('')}</div></div>
       ${Object.keys(byDay).length ? Object.entries(byDay).map(([d, l]) => `<h3 class="ev-day">${esc(fmtDate(d))}</h3><div class="stack">${l.map(evCard).join('')}</div>`).join('') : emptyState(t('Nothing planned yet'), '')}
-      <h2 class="ev-h" style="margin-top:26px">📍 ${t('Where to find everything')}</h2>
+      <h2 class="ev-h" style="margin-top:26px">${t('Where to find everything')}</h2>
       <div class="card">${r.guide && (r.guide.body || (r.guide.files || []).length) ? `${r.guide.body ? `<div class="md">${md(r.guide.body)}</div>` : ''}${(r.guide.files || []).length ? `<div class="stack" style="gap:6px;margin-top:8px">${fileBtns(r.guide.files)}</div>` : ''}
         <p class="muted small" style="margin:10px 0 0">${t('Updated by {0}', esc(r.guide.updatedByName || ''))} · ${ago(r.guide.updatedAt)}</p>`
         : `<p class="muted" style="margin:0">${r.mayEdit ? t('Describe your seminar rooms, floors and directions here, and attach a floor plan.') : t('No room guide yet – ask your manager.')}</p>`}</div>`;

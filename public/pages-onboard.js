@@ -30,7 +30,7 @@ async function renderJoin(token) {
     <div class="row" style="justify-content:center"><div class="tabs" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([v, l]) => `<button type="button" data-lang="${v}" class="${LANG() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <h2 style="margin:0">${t('Hello {0}!', first)}</h2>
     <p class="muted" style="margin:0">${reset ? t('Choose a new password. Other devices are signed out.') : t('Choose your password. Then you can see everything about your first day and get to know us before you start.')}</p>
-    ${!reset && fd.date ? `<div class="join-day"><b>${t('Your first day')}</b><span>${esc(longDate(fd.date))}${fd.time ? ' · ' + esc(fd.time) : ''}</span>${fd.place ? `<span>📍 ${esc(fd.place)}</span>` : ''}${fd.meet ? `<span>👋 ${t('{0} meets you', esc(fd.meet))}</span>` : ''}</div>` : ''}
+    ${!reset && fd.date ? `<div class="join-day"><b>${t('Your first day')}</b><span>${esc(longDate(fd.date))}${fd.time ? ' · ' + esc(fd.time) : ''}</span>${fd.place ? `<span>${esc(fd.place)}</span>` : ''}${fd.meet ? `<span>${t('{0} meets you', esc(fd.meet))}</span>` : ''}</div>` : ''}
     <label class="f"><span>${t('Your username')}</span><input type="text" value="${esc(inv.username)}" readonly autocomplete="username"><small>${t('You need it to sign in later.')}</small></label>
     <label class="f"><span>${t('Choose a password')}</span><input type="password" id="j-p1" autocomplete="new-password" minlength="8"><small>${t('At least 8 characters')}</small></label>
     <label class="f"><span>${t('Repeat password')}</span><input type="password" id="j-p2" autocomplete="new-password"></label>
@@ -90,7 +90,7 @@ async function firstDayDialog(u, list) {
     <label class="f"><span>${t('Where to report')}</span><input type="text" id="fd-place" value="${esc(fd.place || '')}" placeholder="${esc(cfg.place || t('e.g. staff entrance, then front desk'))}"></label></div>
     <div class="form-grid"><label class="f"><span>${t('Contact person (buddy)')}</span><select id="fd-c">${opts(people.map(p => [p.id, p.name + (p.department ? ' · ' + p.department : '')]), fd.contactId || '', t('— none —'))}</select></label>
     <label class="f"><span>${t('Their phone number')}</span><input type="text" inputmode="tel" id="fd-ph" value="${esc(fd.contactPhone || '')}" placeholder="+43 …"></label></div>
-    <div class="row" style="gap:10px"><div class="fw-face" id="fd-ph-prev">${photo ? `<img src="${esc(photo)}" alt="">` : '👤'}</div>${mayUpload ? `<button type="button" class="btn sm" id="fd-up">${t('Photo of the contact person')}</button>${photo ? `<button type="button" class="btn ghost sm" id="fd-rm">${t('Remove')}</button>` : ''}` : `<span class="muted small">${t('Only admins and editors can upload photos.')}</span>`}</div>
+    <div class="row" style="gap:10px"><div class="fw-face" id="fd-ph-prev">${photo ? `<img src="${esc(photo)}" alt="">` : ''}</div>${mayUpload ? `<button type="button" class="btn sm" id="fd-up">${t('Photo of the contact person')}</button>${photo ? `<button type="button" class="btn ghost sm" id="fd-rm">${t('Remove')}</button>` : ''}` : `<span class="muted small">${t('Only admins and editors can upload photos.')}</span>`}</div>
     <label class="f"><span>${t('Personal note for the first day')}</span><textarea id="fd-n" rows="3" placeholder="${esc(t('e.g. Your locker key is at the front desk.'))}">${esc(fd.notes || '')}</textarea></label>
     ${fd.uniformSize || fd.shoeSize ? `<div class="help">${t('Uniform size given: {0}', esc([fd.uniformSize, fd.shoeSize && t('shoes {0}', fd.shoeSize)].filter(Boolean).join(', ')))}</div>` : ''}
     <a class="small" href="#/first-week/${u.id}" onclick="document.querySelector('.modal-back [data-x]')?.click()">${t('Preview what {0} sees', esc(u.name))} →</a>
@@ -99,7 +99,7 @@ async function firstDayDialog(u, list) {
     toast(t('Saved'));
   } }] });
   const b = modal.last || document;
-  const prev = () => { $('#fd-ph-prev', b).innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : '👤'; };
+  const prev = () => { $('#fd-ph-prev', b).innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : ''; };
   $('#fd-up', b) && ($('#fd-up', b).onclick = async () => { const url = await uploadBrand('contact', { max: 600 }); if (url) { photo = url; prev(); } });
   $('#fd-rm', b) && ($('#fd-rm', b).onclick = () => { photo = ''; prev(); });
 }
@@ -205,7 +205,7 @@ route('first-day', async page => {
   };
   const draw = () => {
     $('#ph-list', page).innerHTML = phones.length ? phones.map((p, i) => `<div class="row" data-ph="${i}" style="gap:8px;flex-wrap:nowrap"><input type="text" data-l value="${esc(p.label)}" placeholder="${esc(t('e.g. Front desk'))}" style="flex:1;min-width:0"><input type="text" inputmode="tel" data-n value="${esc(p.number)}" placeholder="+43 …" style="flex:1;min-width:0"><button class="btn ghost sm" data-rm-ph="${i}" aria-label="${esc(t('Remove'))}">✕</button></div>`).join('') : `<p class="muted small">${t('e.g. Front desk, your head of department, emergency 144 / fire 122.')}</p>`;
-    $('#pl-list', page).innerHTML = places.map((p, i) => `<div class="card fw-place-edit" data-pl="${i}"><div class="fw-ph" style="${p.photo ? `background-image:url('${esc(p.photo)}')` : ''}">${p.photo ? '' : '📷'}</div>
+    $('#pl-list', page).innerHTML = places.map((p, i) => `<div class="card fw-place-edit" data-pl="${i}"><div class="fw-ph" style="${p.photo ? `background-image:url('${esc(p.photo)}')` : ''}">${p.photo ? '' : t('Photo')}</div>
       <input type="text" data-l value="${esc(p.title)}" placeholder="${esc(t('e.g. Staff entrance'))}"><textarea data-n rows="2" placeholder="${esc(t('Short description'))}">${esc(p.text)}</textarea>
       <div class="row" style="gap:6px">${mayUpload ? `<button class="btn sm" data-up-pl="${i}">${t('Photo')}</button>` : ''}<button class="btn ghost sm" data-rm-pl="${i}">${t('Remove')}</button></div></div>`).join('');
     $$('[data-rm-ph]', page).forEach(b => b.onclick = () => { sync(); phones.splice(+b.dataset.rmPh, 1); draw(); });
