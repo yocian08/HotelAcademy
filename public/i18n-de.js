@@ -558,7 +558,7 @@ Object.assign(DE, {
 Object.assign(DE, {
   'Sign-in security': 'Anmelde-Sicherheit', 'Two-step sign-in': 'Zwei-Schritt-Anmeldung', 'Code': 'Code', 'Confirm': 'Bestätigen', 'Back to sign in': 'Zurück zur Anmeldung',
   'Open your authenticator app and enter the 6-digit code for this account.': 'Öffne deine Authenticator-App und gib den 6-stelligen Code für diesen Zugang ein.',
-  'No phone? Enter one of your backup codes instead (e.g. 3fa9c-07b1d).': 'Kein Handy? Gib stattdessen einen deiner Backup-Codes ein (z. B. 3fa9c-07b1d).',
+  'No phone? Enter one of your backup codes instead (e.g. 3fa9-07b1-c2d4-9e10-55ab-0f3c).': 'Kein Handy? Gib stattdessen einen deiner Backup-Codes ein (z. B. 3fa9-07b1-c2d4-9e10-55ab-0f3c).',
   'Only {0} backup codes left. Make new ones under ⋯ → Your account.': 'Nur noch {0} Backup-Codes übrig. Neue erstellst du unter ⋯ → Dein Konto.',
   'Forgot password?': 'Passwort vergessen?', 'Username or email': 'Benutzername oder E-Mail', 'Send link': 'Link senden',
   'Enter your username or email. If your account has an email address, we’ll send you a link to choose a new password.': 'Gib deinen Benutzernamen oder deine E-Mail ein. Wenn dein Zugang eine E-Mail-Adresse hat, schicken wir dir einen Link für ein neues Passwort.',

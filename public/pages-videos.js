@@ -2,7 +2,7 @@
 
 // coloured placeholder underneath; the picture covers it and removes itself if it cannot load
 const vidThumb = v => `<div class="vid-ph"><span>${esc((v.title || '?').slice(0, 1).toUpperCase())}</span></div>`
-  + (v.thumb ? `<img src="${esc(v.thumb.startsWith('/api/') ? fileUrl(v.thumb) : v.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : '');
+  + (v.thumb ? `<img src="${esc(v.thumb.startsWith('/api/') ? fileUrl(v.thumb) : v.thumb)}" alt="" loading="lazy" data-fallback="remove">` : '');
 const secToTs = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 const tsToSec = ts => ts.split(':').map(Number).reduce((a, n) => a * 60 + n, 0);
 

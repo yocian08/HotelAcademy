@@ -6,7 +6,7 @@ route('stats', async page => {
   const [d, dash] = await Promise.all([GET('/api/stats'), GET('/api/academy/dashboard')]);
   const maxDay = Math.max(1, ...d.days.map(x => x.count));
   page.innerHTML = `<div class="page">
-    <div class="page-head"><div><h1>Training dashboard</h1><p>How training, reading and checklists are going across the team.</p></div><button class="btn no-print" onclick="print()">Print</button></div>
+    <div class="page-head"><div><h1>Training dashboard</h1><p>How training, reading and checklists are going across the team.</p></div><button class="btn no-print" data-act="print">Print</button></div>
     ${trainingDashboard(dash)}
     <h2 class="section" style="margin-bottom:12px">${t('Activity')}</h2>
     <div class="grid c4">
@@ -248,9 +248,9 @@ route('settings', async page => {
       <label class="toggle"><input type="checkbox" id="rai" ${s.requireAllItems ? 'checked' : ''}> Every item must be ticked before signing off (otherwise only items marked “required”)</label></div>
     <div class="card stack section"><h2>Backup & templates</h2>
       <p class="muted" style="margin:0"><b>Full backup</b>: everything in one file – to keep a safety copy or to move the platform to another computer or the cloud. <b>Export content</b>: only wiki, courses, checklists, plans and tours – to copy them to another hotel.</p>
-      <div class="row"><a class="btn primary" href="${fileUrl('/api/backup')}">Download full backup</a><label class="btn"><input type="file" accept=".json" id="restore" hidden>Restore full backup</label></div>
+      <div class="row"><button class="btn primary" data-dl="/api/backup">Download full backup</button><label class="btn"><input type="file" accept=".json" id="restore" hidden>Restore full backup</label></div>
       <p class="muted small" style="margin:0">The full backup contains everything – staff, results, shift history, signatures and PDFs. Keep it safe: it holds personal data.</p>
-      <div class="row"><a class="btn" href="${fileUrl('/api/export')}">Export content</a><label class="btn"><input type="file" accept=".json" id="imp" hidden>Import content</label></div></div>
+      <div class="row"><button class="btn" data-dl="/api/export">Export content</button><label class="btn"><input type="file" accept=".json" id="imp" hidden>Import content</label></div></div>
     <div class="sticky-save"><button class="btn primary" id="save">Save settings</button></div></div>`;
   const lists = { departments: tagEditor($('#l-dep'), s.departments), shifts: tagEditor($('#l-sh'), s.shifts), wikiCategories: tagEditor($('#l-wc'), s.wikiCategories), threadCategories: tagEditor($('#l-tc'), s.threadCategories) };
   $('#ac').oninput = e => document.documentElement.style.setProperty('--accent', e.target.value);

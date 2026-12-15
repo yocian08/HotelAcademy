@@ -140,7 +140,7 @@ route('privacy', async page => {
       ${wc ? row('Practice screen results', 'Only you') : row('Practice screen results', 'You, managers and trainers')}
     </tbody></table></div>
     <p class="muted small">${t('This platform does not track where you are, how long you are online or what you type outside it. It is not used to measure work performance.')}</p>
-    <a class="btn" href="${fileUrl('/api/me/export')}">${t('Download all my data (JSON)')}</a></div>
+    <button class="btn" data-dl="/api/me/export">${t('Download all my data (JSON)')}</button></div>
     ${isAdmin() ? `<div class="card stack section"><h2>${t('Settings for administrators')}</h2>
       <label class="toggle" style="justify-content:space-between;width:100%"><span><b>${t('Works-council mode')}</b><br><span class="muted small">${t('Recommended in Austria: hides individual scores and attempts from managers, only shows team averages for larger groups. Often a condition for works-council (Betriebsrat) approval.')}</span></span><input type="checkbox" id="pv-wc" ${wc ? 'checked' : ''}></label>
       <div class="form-grid"><label class="f"><span>${t('Minimum group size for team statistics')}</span><input type="number" id="pv-min" min="1" max="50" value="${p.minGroup}"></label>

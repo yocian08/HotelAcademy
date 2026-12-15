@@ -208,7 +208,7 @@ route('history', async page => {
         <td><div class="row" style="flex-wrap:nowrap"><div class="avatar" style="width:24px;height:24px;font-size:10px">${initials(s.signedName)}</div>${esc(s.signedName)}</div></td>
         <td>${s.mode === 'paper' ? '<span class="pill">Paper</span>' : `<span class="pill ${s.ticked === s.total ? 'ok' : 'warn'}">${s.ticked}/${s.total}</span>`}</td>
         <td class="muted" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.notes)}">${esc(s.notes || '–')}</td>
-        <td style="white-space:nowrap"><a class="btn ghost sm" href="${fileUrl(`/api/submissions/${s.id}/pdf?download=1`)}" title="Download PDF" onclick="event.stopPropagation()">⬇</a></td></tr>`).join('')}
+        <td style="white-space:nowrap"><a class="btn ghost sm" href="${fileUrl(`/api/submissions/${s.id}/pdf?download=1`)}" title="Download PDF" data-act="stop">⬇</a></td></tr>`).join('')}
       </tbody></table></div><p class="muted small">${t(list.length === 1 ? '{0} record' : '{0} records', list.length)}</p>`
       : emptyState('No records found', 'Signed-off checklists will appear here.');
     $$('tr[data-id]').forEach(tr => tr.onclick = () => {

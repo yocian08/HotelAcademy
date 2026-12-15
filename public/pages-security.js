@@ -8,7 +8,7 @@ function renderCodeStep(ticket) {
     <p style="margin:0">${t('Open your authenticator app and enter the 6-digit code for this account.')}</p>
     <label class="f"><span>${t('Code')}</span><input type="text" id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="123 456" class="code-input"></label>
     <button class="btn primary" style="width:100%;justify-content:center">${t('Confirm')}</button>
-    <p class="muted small" style="text-align:center;margin:0">${t('No phone? Enter one of your backup codes instead (e.g. 3fa9c-07b1d).')}</p>
+    <p class="muted small" style="text-align:center;margin:0">${t('No phone? Enter one of your backup codes instead (e.g. 3fa9-07b1-c2d4-9e10-55ab-0f3c).')}</p>
     <p class="small" style="text-align:center;margin:0"><a href="javascript:void 0" id="l-back">${t('Back to sign in')}</a></p>`;
   $('#l-code').focus();
   $('#l-back').onclick = () => renderAuth();

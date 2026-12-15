@@ -104,9 +104,12 @@ The plan cards show whether a plan is automatic or assigned by hand, and how man
 ## Cloud hosting, backup and security
 See **[CLOUD-SETUP.md](CLOUD-SETUP.md)** for step-by-step instructions: GitHub, Render or Hetzner, and moving your data.
 - **Full backup / restore:** Settings → Backup & templates. The backup holds everything, including staff, results, shift history, signatures and PDFs. On a new installation, the setup screen can restore a backup.
-- **Setup key** (`SETUP_TOKEN` environment variable): when it is set, a new installation can only be set up or restored with this key.
+- **Setup key:** a new installation can only be set up (or a backup restored on it) with the setup key. Set your own with the `SETUP_TOKEN` environment variable; without one, the app makes a key on first start, prints it in the server log and saves it as `setup-key.txt` in the data folder.
+- **The full backup has the mail password** (so a restore works completely) but no sign-ins. Keep the file safe. *Export content* never has the mail password; *Import content* keeps the one already saved.
 - **Hosting settings:** `PORT`, `DATA_DIR` (persistent disk), `TRUST_PROXY=1` behind a proxy (HTTPS detection, secure cookies, HSTS). The health check is at `/healthz`.
-- **Login protection:** after 8 wrong passwords for one username from one address, that login is blocked for 15 minutes.
+- **Login protection:** after 8 wrong passwords for one username from one address, that login is blocked for 15 minutes; after 100 wrong sign-ins from one address (any names), that address waits 15 minutes. After 10 wrong two-step codes the person waits 15 minutes, even with a new sign-in.
+- **Browser protection:** pages only run the app's own scripts (Content-Security-Policy), text in pages is cleaned of links and code that could run, changes are only accepted from the app's own pages (other websites are blocked), and file links carry a separate file key that opens files only, never the sign-in itself.
+- **Several hotels:** managers only see and change people, records, threads, checklists and the audit log of their own hotel; posting to all hotels and moderating shared threads is for head office. Nobody can give a group or change a person with more rights than they have.
 - Files: `Dockerfile`, `render.yaml`, `deploy/` (docker-compose + Caddy + backup script for your own server).
 
 ### Running it for real (many staff, every day)
