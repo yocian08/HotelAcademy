@@ -13,7 +13,15 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 // ---------- hosting: behind a proxy (Render, Railway, Caddy …) set TRUST_PROXY=1 so HTTPS and client IPs are detected ----------
 if (process.env.TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY);
-const SETUP_TOKEN = process.env.SETUP_TOKEN || '';
+// Setup key: a brand-new installation can only be set up or restored with it. Without SETUP_TOKEN in the
+// environment a random key is made at start-up, written to the server log and to setup-key.txt in the data folder.
+const SETUP_TOKEN = process.env.SETUP_TOKEN || (() => {
+  if (main.data.settings) return require('crypto').randomBytes(18).toString('base64url'); // already set up: never needed
+  const key = require('crypto').randomBytes(9).toString('hex');
+  try { fs.writeFileSync(path.join(main.dir || process.env.DATA_DIR || path.join(__dirname, 'data'), 'setup-key.txt'), key + '\n', { mode: 0o600 }); } catch {}
+  console.log(`\n  Setup key for this new installation: ${key}\n  (also saved in setup-key.txt in the data folder; set SETUP_TOKEN to choose your own)\n`);
+  return key;
+})();
 const sameSecret = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 // health check for the host: 503 when saving to disk keeps failing (disk full, no permission …), so someone is alerted
 app.get('/healthz', (req, res) => main.lastError ? res.status(503).type('text').send('saving failed – see the app log') : res.type('text').send('ok'));
@@ -52,7 +60,13 @@ const embedCfg = () => main.data.settings?.embed || { demo: false, origins: [], 
 app.use((req, res, next) => {
   const cfg = embedCfg();
   // Only the hotel itself and the websites listed in Settings may show the platform in a frame.
-  res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${(cfg.origins || []).filter(o => ORIGIN_RE.test(o)).join(' ')}`.trim());
+  // Scripts only from this server (no inline script), no plug-ins; video frames only from YouTube/Vimeo.
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:", "font-src 'self' data:", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'",
+    "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+    `frame-ancestors 'self' ${(cfg.origins || []).filter(o => ORIGIN_RE.test(o)).join(' ')}`.trim(),
+  ].join('; '));
   if (req.url === '/demo' || req.url.startsWith('/demo?')) return res.redirect(302, '/demo/' + req.url.slice(5));
   if (req.url.startsWith('/demo/')) {
     if (!cfg.demo) return res.status(404).send('<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;display:grid;place-items:center;height:90vh;color:#555"><div>Die Demo ist derzeit deaktiviert. / The demo is currently switched off.</div>');
@@ -104,6 +118,23 @@ setInterval(() => {
 const jsonSmall = express.json({ limit: '15mb' }), jsonBig = express.json({ limit: '300mb' });
 app.use((req, res, next) => (req.path === '/api/backup/restore' ? jsonBig : jsonSmall)(req, res, next));
 
+// ---------- cross-site check: changes (POST/PUT/DELETE) only from pages of this server ----------
+// Browsers say where a request comes from (Sec-Fetch-Site, Origin). The platform inside a hotel website's frame is
+// still this server's page, so it is "same-origin". Tools without a browser (scripts, curl) send neither and pass.
+const hostOf = req => String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  const site = String(req.headers['sec-fetch-site'] || '');
+  if (site && site !== 'same-origin' && site !== 'none') return bad(res, 'Blocked: this request came from another website', 403);
+  const origin = req.headers.origin;
+  if (origin !== undefined) {
+    let host = '';
+    try { host = new URL(origin).host.toLowerCase(); } catch { /* "null" or broken */ }
+    if (!host || (host !== hostOf(req) && host !== String(req.headers.host || '').toLowerCase())) return bad(res, 'Blocked: this request came from another website', 403);
+  }
+  next();
+});
+
 // ---------- audit log: every change made through the API is recorded (who, what, when – never the content) ----------
 const AUDIT_SKIP = [/^\/api\/tours\/[^/]+\/seen$/, /^\/api\/me\/lang$/, /^\/api\/courses\/[^/]+\/lessons\//];
 app.use('/api', (req, res, next) => {
@@ -117,7 +148,7 @@ app.use('/api', (req, res, next) => {
     const d = store.data;
     d.audit = d.audit || [];
     d.audit.push({ at: new Date().toISOString(), userId: req.user?.id || '', userName: req.user?.name || (p === '/api/login' ? String(req.body?.username || '').slice(0, 60) : ''),
-      method: req.method, path: p, ok, ip: req.ip });
+      method: req.method, path: p, ok, ip: req.ip, hotelId: req.hotel || '' });
     if (d.audit.length > 20000) d.audit.splice(0, d.audit.length - 20000);
     store.save();
   });
@@ -240,17 +271,41 @@ const mayEditItem = (req, item) => can(req.user, 'content.central') || ((item.ho
 const withTenant = s => (s.shijiTenant === undefined && /\.abovecloud\.io\//i.test(s.shijiUrl || '') ? { ...s, shijiTenant: 'JUFAUAT' } : s);
 const settingsOut = (s, u) => { const { mail, ...rest } = withTenant(s || {}); return can(u, 'settings.manage') && mail ? { ...rest, mail: { ...mail, pass: '', hasPass: !!mail.pass } } : rest; };
 
-// Sign-in token: from the Authorization header (works inside embedded frames, where browsers often block cookies),
-// from ?access= for PDF links, or from the cookie.
+// Sign-in token: from the Authorization header (works inside embedded frames, where browsers often block cookies)
+// or from the cookie. Links to files (PDFs, pictures, CSV) carry ?fk= – a separate key of the same sign-in that
+// only opens files (GET), never other API calls, the full backup or the data exports.
+const FILE_KEY_OK = /^\/api\/(files|sopimg|certificates|submissions\/[^/]+\/pdf|checklists\/[^/]+\/blank\.pdf|handovers\/pdf|compliance\/pdf|qr|qr\.svg|qr\/pdf|reports|contacts)(\/|\.|\?|$)/;
+const FILE_KEY_NEVER = /^\/api\/(backup|export|me\/export)(\/|\?|$)/;
+const fileKeys = new WeakMap();   // sessions object → Map(file key → token)
+function tokenByFileKey(fk) {
+  const sessions = db().sessions;
+  let m = fileKeys.get(sessions);
+  if (!m || (m.has(fk) && !sessions[m.get(fk)]) || !m.has(fk)) {
+    m = new Map(); for (const [t, s] of Object.entries(sessions)) if (s.fk) m.set(s.fk, t);
+    fileKeys.set(sessions, m);
+  }
+  return m.get(fk) || '';
+}
 function tokenOf(req) {
   const h = /^Bearer (\w+)$/.exec(req.headers.authorization || '');
   if (h) return h[1];
-  if (req.method === 'GET' && typeof req.query.access === 'string') return req.query.access;
-  return cookie(req, 'hh_session');
+  const c = cookie(req, 'hh_session');
+  if (c) return c;
+  const p = '/api' + (req.path.startsWith('/api/') ? req.path.slice(4) : req.path);
+  if (req.method === 'GET' && typeof req.query.fk === 'string' && /^[a-f0-9]{32}$/.test(req.query.fk) && FILE_KEY_OK.test(p) && !FILE_KEY_NEVER.test(p)) return tokenByFileKey(req.query.fk);
+  return '';
+}
+/** the file key of this sign-in (made once, kept with the session) */
+function fileKeyOf(req) {
+  const t = /^Bearer (\w+)$/.exec(req.headers.authorization || '')?.[1] || cookie(req, 'hh_session');
+  const s = t && db().sessions[t];
+  if (!s) return '';
+  if (!s.fk) { s.fk = crypto.randomBytes(16).toString('hex'); save(); }
+  return s.fk;
 }
 function login(req, res, user) {
   const token = crypto.randomBytes(32).toString('hex');
-  db().sessions[token] = { userId: user.id, exp: Date.now() + 1000 * 60 * 60 * 24 * 14 };
+  db().sessions[token] = { userId: user.id, exp: Date.now() + 1000 * 60 * 60 * 24 * 14, fk: crypto.randomBytes(16).toString('hex') };
   save();
   res.setHeader('Set-Cookie', `hh_session=${token}; HttpOnly; SameSite=Lax; Path=${req.isDemo ? '/demo' : '/'}; Max-Age=${60 * 60 * 24 * 14}${req.secure ? '; Secure' : ''}`);
   return token;
@@ -259,7 +314,7 @@ function login(req, res, user) {
 // ---------- setup & auth ----------
 app.get('/api/status', (req, res) => {
   const s = db().settings;
-  res.json({ demo: !!req.isDemo, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo && !!SETUP_TOKEN, settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en' }, templates: TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
+  res.json({ demo: !!req.isDemo, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo, settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en' }, templates: TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
 });
 const TEMPLATES = [
   { id: 'jufa', name: { de: 'JUFA Hotels – Rezeption & Shiji/Daylight', en: 'JUFA Hotels – Front office & Shiji/Daylight' }, build: require('./lib/templates/jufa') },
@@ -311,7 +366,7 @@ app.post('/api/templates/:id', auth('settings.manage'), (req, res) => {
 
 app.post('/api/setup', (req, res) => {
   if (db().settings || req.isDemo) return bad(res, 'Already set up');
-  if (SETUP_TOKEN && !sameSecret(req.body?.setupKey, SETUP_TOKEN)) return bad(res, 'Wrong setup key. You find it in your hosting settings (SETUP_TOKEN).', 403);
+  if (!sameSecret(req.body?.setupKey, SETUP_TOKEN)) return bad(res, 'Wrong setup key. You find it in your hosting settings (SETUP_TOKEN) or in the server log.', 403);
   const { hotelName, name, username, password, template, lang } = req.body || {};
   if (!name || !username || !password || password.length < 6) return bad(res, 'Fill in every field. Password needs at least 6 characters.');
   const d = db();
@@ -360,18 +415,23 @@ app.put('/api/embed', auth('settings.manage'), (req, res) => {
   res.json(db().settings.embed);
 });
 
-// Password guessing: after 8 wrong attempts for one username from one address, wait 15 minutes.
-const loginFails = new Map();
-setInterval(() => { const n = Date.now(); for (const [k, v] of loginFails) if (v.until < n) loginFails.delete(k); }, 10 * 60 * 1000).unref();
+// Password guessing: after 8 wrong attempts for one username from one address, wait 15 minutes;
+// one address trying many usernames is stopped after 100 wrong attempts. Unknown usernames take as long
+// as known ones (a dummy password check), so the answer time does not tell whether a username exists.
+const loginFails = new Map(), ipFails = new Map();
+const LOGIN_LOCK_MS = 15 * 60 * 1000, IP_FAILS_MAX = 100;
+const DUMMY_HASH = hash(crypto.randomBytes(12).toString('hex'));
+setInterval(() => { const n = Date.now(); for (const m of [loginFails, ipFails]) for (const [k, v] of m) if (v.until < n) m.delete(k); }, 10 * 60 * 1000).unref();
+const bump = (m, k) => { const f = m.get(k), cur = f && f.until > Date.now() ? f : { count: 0 }; m.set(k, { count: cur.count + 1, until: Date.now() + LOGIN_LOCK_MS }); };
 app.post('/api/login', (req, res) => {
   const { username, password } = req.body || {};
   const k = req.ip + '|' + str(username).toLowerCase();
-  const f = loginFails.get(k);
-  if (f && f.count >= 8 && f.until > Date.now()) return bad(res, 'Too many wrong attempts. Please wait 15 minutes and try again.', 429);
+  const f = loginFails.get(k), fi = ipFails.get(req.ip);
+  if ((f && f.count >= 8 && f.until > Date.now()) || (fi && fi.count >= IP_FAILS_MAX && fi.until > Date.now())) return bad(res, 'Too many wrong attempts. Please wait 15 minutes and try again.', 429);
   const u = db().users.find(x => x.username === str(username).toLowerCase() && x.active !== false);
-  if (!u || !verify(str(password), u.pass)) {
-    const cur = f && f.until > Date.now() ? f : { count: 0 };
-    loginFails.set(k, { count: cur.count + 1, until: Date.now() + 15 * 60 * 1000 });
+  const ok = verify(str(password), u && u.pass ? u.pass : DUMMY_HASH) && !!u && !!u.pass;
+  if (!ok) {
+    bump(loginFails, k); bump(ipFails, req.ip);
     return bad(res, 'Wrong username or password', 401);
   }
   loginFails.delete(k);
@@ -422,7 +482,7 @@ const emptyPages = u => ({
 app.get('/api/me', auth(), (req, res) => {
   const seen = db().tourSeen.filter(x => x.userId === req.user.id).map(x => x.tourId);
   res.json({ user: { ...publicUser(req.user), practice: req.user.practice || {}, perms: [...permsOf(req.user)], newHire: isNewHire(req.user), empty: emptyPages(req.user), twoFactor: sec.enabled(req.user), must2fa: sec.must(req.user) }, settings: settingsOut(db().settings, req.user), toursSeen: seen,
-    hotel: req.hotel, hotels: hotelList().filter(h => userHotels(req.user).includes(h.id)) });
+    hotel: req.hotel, hotels: hotelList().filter(h => userHotels(req.user).includes(h.id)), fileKey: fileKeyOf(req) });
 });
 app.put('/api/me/prefs', auth(), (req, res) => {
   const b = req.body || {};
@@ -524,14 +584,14 @@ const fileSafe = n => /^[\w.-]+$/.test(n) && !n.startsWith('.');
 function readFiles(dir) { const out = {}; for (const n of fs.readdirSync(dir)) if (fileSafe(n) && fs.statSync(path.join(dir, n)).isFile()) out[n] = fs.readFileSync(path.join(dir, n)).toString('base64'); return out; }
 app.get('/api/backup', auth('settings.manage'), (req, res) => {
   if (req.isDemo) return bad(res, 'Not allowed', 403);
-  const out = { format: 'hotelhub-backup', version: 1, createdAt: now(), hotelName: db().settings?.hotelName || '', db: db(), files: { pdfs: readFiles(pdfDir()), uploads: readFiles(uploadDir()) } };
+  const out = { format: 'hotelhub-backup', version: 1, createdAt: now(), hotelName: db().settings?.hotelName || '', db: { ...db(), sessions: {} }, files: { pdfs: readFiles(pdfDir()), uploads: readFiles(uploadDir()) } };
   res.setHeader('Content-Disposition', `attachment; filename="hotelhub-backup-${now().slice(0, 10)}.json"`);
   res.json(out);
 });
 app.post('/api/backup/restore', (req, res, next) => {
   // before setup (moving to a new server): only with the setup key, if one is configured
   if (!db().settings && !req.isDemo) {
-    if (SETUP_TOKEN && !sameSecret(req.body?.setupKey, SETUP_TOKEN)) return bad(res, 'Wrong setup key. You find it in your hosting settings (SETUP_TOKEN).', 403);
+    if (!sameSecret(req.body?.setupKey, SETUP_TOKEN)) return bad(res, 'Wrong setup key. You find it in your hosting settings (SETUP_TOKEN) or in the server log.', 403);
     return restoreBackup(req, res);
   }
   auth('settings.manage')(req, res, () => restoreBackup(req, res));
@@ -550,19 +610,28 @@ function restoreBackup(req, res) {
   }
   store.data = { ...b.db };
   for (const k of ['users', 'wiki', 'wikiReads', 'wikiFeedback', 'courses', 'progress', 'threads', 'checklists', 'submissions', 'paths', 'pathDone', 'tours', 'tourSeen', 'competencies', 'compRecords', 'dailyTasks', 'audit']) if (!Array.isArray(store.data[k])) store.data[k] = [];
-  if (!store.data.sessions || typeof store.data.sessions !== 'object') store.data.sessions = {};
+  // everyone signs in again after a restore (old sign-ins from the file are not used)
+  store.data.sessions = {};
   store.flush();
   res.json({ ok: true, users: store.data.users.length });
 }
 app.get('/api/export', auth('settings.manage'), (req, res) => {
-  const out = { exportedAt: now(), settings: db().settings };
+  // never the mail password (the file is often emailed or kept on a laptop)
+  const settings = JSON.parse(JSON.stringify(db().settings || {}));
+  if (settings.mail) settings.mail.pass = '';
+  const out = { exportedAt: now(), settings };
   for (const k of CONFIG_KEYS) out[k] = db()[k];
   res.setHeader('Content-Disposition', 'attachment; filename="hotelhub-config.json"');
   res.json(out);
 });
 app.post('/api/import', auth('settings.manage'), (req, res) => {
   const b = req.body || {};
-  if (b.settings) db().settings = { ...db().settings, ...b.settings };
+  if (b.settings && typeof b.settings === 'object') {
+    const keepPass = db().settings?.mail?.pass || '';
+    db().settings = { ...db().settings, ...b.settings };
+    // the export has no mail password: keep the one this server already has
+    if (db().settings.mail && typeof db().settings.mail === 'object') db().settings.mail = { ...db().settings.mail, pass: keepPass };
+  }
   for (const k of CONFIG_KEYS) if (Array.isArray(b[k])) db()[k] = b[k];
   save();
   res.json({ ok: true });
@@ -581,7 +650,10 @@ function userHotelsFrom(req, wanted) {
   return list.length ? [...new Set(list)] : [homeOf(req)].filter(Boolean);
 }
 // Only people with settings.manage may put someone into a group that has settings.manage.
-const mayAssign = (actor, gid) => { const g = groups().find(x => x.id === gid); return !!g && (!g.perms.includes('settings.manage') || can(actor, 'settings.manage')); };
+// Nobody can hand out rights they don't have themselves: a group may only be given by someone who holds all its permissions.
+const mayAssign = (actor, gid) => { const g = groups().find(x => x.id === gid); if (!g) return false; const mine = permsOf(actor); return g.perms.every(p => mine.has(p)); };
+// …and nobody can change (password, group, invite, two-step reset) a person who has rights they don't have.
+const mayActOn = (actor, u) => { const mine = permsOf(actor); return [...permsOf(u)].every(p => mine.has(p)); };
 app.post('/api/users', auth('people.manage'), (req, res) => {
   const b = req.body || {};
   // no password = the new hire sets their own through an invite link
@@ -600,7 +672,7 @@ app.post('/api/users', auth('people.manage'), (req, res) => {
 app.put('/api/users/:id', auth('people.manage'), (req, res) => {
   const u = db().users.find(x => x.id === req.params.id);
   if (!u) return bad(res, 'Not found', 404);
-  if (can(u, 'settings.manage') && !can(req.user, 'settings.manage')) return bad(res, 'Only an admin can edit an admin', 403);
+  if (!mayActOn(req.user, u)) return bad(res, 'You can’t change someone who has more rights than you', 403);
   if (!can(req.user, 'hotels.all') && !(u.hotels || []).some(h => userHotels(req.user).includes(h))) return bad(res, 'This person works in another hotel', 403);
   const b = req.body || {};
   if (Array.isArray(b.hotels)) {
@@ -918,20 +990,25 @@ app.get('/api/threads', auth('threads.view'), (req, res) => {
     createdAt: t.createdAt, replies: t.posts.length - 1, lastAt: t.posts[t.posts.length - 1]?.createdAt || t.createdAt }))
     .sort((a, b) => (b.pinned - a.pinned) || b.lastAt.localeCompare(a.lastAt)));
 });
+// A thread is reachable only from its own hotel (or everywhere when it was posted for all hotels).
+const threadHere = (req, tid) => db().threads.find(x => x.id === tid && recordHere(req.hotel, x.hotelId));
+// Pinning, locking or deleting an all-hotels thread is for head office only (once there are several hotels).
+const mayModerate = (req, t) => !!t && (t.hotelId || !hotelIds().length || can(req.user, 'hotels.all'));
 app.get('/api/threads/:id', auth('threads.view'), (req, res) => {
-  const t = db().threads.find(x => x.id === req.params.id);
+  const t = threadHere(req, req.params.id);
   if (!t) return bad(res, 'Not found', 404);
   res.json({ ...t, authorName: userName(t.authorId), posts: t.posts.map(p => ({ ...p, authorName: userName(p.authorId), mine: p.authorId === req.user.id })) });
 });
 app.post('/api/threads', auth('threads.post'), (req, res) => {
   const b = req.body || {};
   if (!str(b.title).trim() || !str(b.body).trim()) return bad(res, 'Add a title and a message');
-  const t = { id: id('h'), title: str(b.title, 200), category: str(b.category, 80), authorId: req.user.id, createdAt: now(), pinned: false, locked: false, hotelId: b.allHotels || req.hotel === '*' ? '' : req.hotel,
+  const allHotels = !!b.allHotels && can(req.user, 'hotels.all'); // posting to every hotel is for head office only
+  const t = { id: id('h'), title: str(b.title, 200), category: str(b.category, 80), authorId: req.user.id, createdAt: now(), pinned: false, locked: false, hotelId: allHotels || req.hotel === '*' ? '' : req.hotel,
     posts: [{ id: id('r'), authorId: req.user.id, body: str(b.body, 20000), createdAt: now() }] };
   db().threads.push(t); save(); res.json(t);
 });
 app.post('/api/threads/:id/posts', auth('threads.post'), (req, res) => {
-  const t = db().threads.find(x => x.id === req.params.id);
+  const t = threadHere(req, req.params.id);
   if (!t) return bad(res, 'Not found', 404);
   if (t.locked && !can(req.user, 'threads.moderate')) return bad(res, 'This thread is locked');
   if (!str(req.body?.body).trim()) return bad(res, 'Write a message first');
@@ -939,17 +1016,21 @@ app.post('/api/threads/:id/posts', auth('threads.post'), (req, res) => {
   save(); res.json({ ok: true });
 });
 app.put('/api/threads/:id', auth('threads.moderate'), (req, res) => {
-  const t = db().threads.find(x => x.id === req.params.id);
+  const t = threadHere(req, req.params.id);
   if (!t) return bad(res, 'Not found', 404);
+  if (!mayModerate(req, t)) return bad(res, 'Only head office can change a thread for all hotels', 403);
   if ('pinned' in req.body) t.pinned = !!req.body.pinned;
   if ('locked' in req.body) t.locked = !!req.body.locked;
   save(); res.json({ ok: true });
 });
 app.delete('/api/threads/:id', auth('threads.moderate'), (req, res) => {
-  db().threads = db().threads.filter(x => x.id !== req.params.id); save(); res.json({ ok: true });
+  const t = threadHere(req, req.params.id);
+  if (!t) return bad(res, 'Not found', 404);
+  if (!mayModerate(req, t)) return bad(res, 'Only head office can delete a thread for all hotels', 403);
+  db().threads = db().threads.filter(x => x !== t); save(); res.json({ ok: true });
 });
 app.delete('/api/threads/:id/posts/:pid', auth('threads.post', 'threads.moderate'), (req, res) => {
-  const t = db().threads.find(x => x.id === req.params.id);
+  const t = threadHere(req, req.params.id);
   const p = t?.posts.find(x => x.id === req.params.pid);
   if (!p) return bad(res, 'Not found', 404);
   if (p.authorId !== req.user.id && !can(req.user, 'threads.moderate')) return bad(res, 'Not allowed', 403);
@@ -969,12 +1050,14 @@ app.get('/api/checklists', auth('checklists.use', 'history.view', 'content.edit'
     return { ...c, hotels: c.hotels || [], mayEdit: mayEditItem(req, c), itemCount: c.sections.reduce((n, s) => n + s.items.length, 0), submissions: subs.length, last: last && { date: last.date, userName: last.userName, shift: last.shift } };
   }));
 });
+// a checklist is only reachable from the hotels it is meant for (empty list = all hotels)
+const checklistHere = (req, cid) => db().checklists.find(x => x.id === cid && hotelOk(req.hotel, x.hotels));
 app.get('/api/checklists/:id', auth('checklists.use', 'content.edit'), (req, res) => {
-  const c = db().checklists.find(x => x.id === req.params.id);
+  const c = checklistHere(req, req.params.id);
   c ? res.json(c) : bad(res, 'Not found', 404);
 });
 app.get('/api/checklists/:id/blank.pdf', auth('checklists.use', 'content.edit'), (req, res) => {
-  const c = db().checklists.find(x => x.id === req.params.id);
+  const c = checklistHere(req, req.params.id);
   if (!c) return bad(res, 'Not found', 404);
   res.setHeader('Content-Type', 'application/pdf');
   const lang = LANGS.includes(req.query.lang) ? req.query.lang : langOf(req.user);
@@ -986,21 +1069,22 @@ app.post('/api/checklists', auth('content.edit'), (req, res) => {
   db().checklists.push(c); save(); res.json(c);
 });
 app.put('/api/checklists/:id', auth('content.edit'), (req, res) => {
-  const c = db().checklists.find(x => x.id === req.params.id);
+  const c = checklistHere(req, req.params.id);
   if (!c) return bad(res, 'Not found', 404);
   if (!mayEditItem(req, c)) return bad(res, 'This checklist is managed by head office', 403);
   Object.assign(c, checklistFields(req.body || {}), { hotels: scopeHotels(req, req.body?.hotels) }); save(); res.json(c);
 });
 app.delete('/api/checklists/:id', auth('content.edit'), (req, res) => {
-  const c = db().checklists.find(x => x.id === req.params.id);
-  if (c && !mayEditItem(req, c)) return bad(res, 'This checklist is managed by head office', 403);
-  db().checklists = db().checklists.filter(x => x.id !== req.params.id); save(); res.json({ ok: true });
+  const c = checklistHere(req, req.params.id);
+  if (!c) return bad(res, 'Not found', 404);
+  if (!mayEditItem(req, c)) return bad(res, 'This checklist is managed by head office', 403);
+  db().checklists = db().checklists.filter(x => x !== c); save(); res.json({ ok: true });
 });
 
 // ---------- submissions (signed shift records) ----------
 app.post('/api/submissions', auth('checklists.use'), async (req, res) => {
   const b = req.body || {};
-  const c = db().checklists.find(x => x.id === b.checklistId);
+  const c = checklistHere(req, b.checklistId);
   if (!c) return bad(res, 'Checklist not found');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return bad(res, 'Pick the date of the shift');
   if (!str(b.signedName).trim()) return bad(res, 'Type your name next to the signature');
@@ -1043,15 +1127,16 @@ app.get('/api/submissions', auth(), (req, res) => {
   }));
 });
 // the next shift may open the previous shift's checklist of its own department (shift takeover)
-const maySee = (u, s) => s && (s.userId === u.id || can(u, 'history.view', 'people.view')
-  || (!!u.department && s.department === u.department && Date.now() - new Date(s.createdAt) < 48 * 36e5));
+// (always only records of the current hotel – except what the person signed themselves)
+const maySee = (req, s) => { const u = req.user; return !!s && (s.userId === u.id || (recordHere(req.hotel, s.hotelId) && (can(u, 'history.view', 'people.view')
+  || (!!u.department && s.department === u.department && Date.now() - new Date(s.createdAt) < 48 * 36e5)))); };
 app.get('/api/submissions/:id', auth(), (req, res) => {
   const s = db().submissions.find(x => x.id === req.params.id);
-  maySee(req.user, s) ? res.json(s) : bad(res, 'Not found', 404);
+  maySee(req, s) ? res.json(s) : bad(res, 'Not found', 404);
 });
 app.get('/api/submissions/:id/pdf', auth(), (req, res) => {
   const s = db().submissions.find(x => x.id === req.params.id);
-  if (!maySee(req.user, s)) return bad(res, 'Not found', 404);
+  if (!maySee(req, s)) return bad(res, 'Not found', 404);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(`${s.title} ${s.date} ${s.signedName}.pdf`)}`);
   res.sendFile(path.join(pdfDir(), s.id + '.pdf'));
@@ -1226,9 +1311,9 @@ require('./lib/hub')(app, { extraNotes, db, save, id, now, auth, bad, str, pick,
 require('./lib/info')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere });
 require('./lib/videos')(app, { db, save, id, now, auth, bad, str, can });
 require('./lib/today')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere });
-sec = require('./lib/security')(app, { db, save, now, auth, bad, str, can, verify, hash, login, langOf, userHotels });
-app.get('/api/users/2fa', auth('people.manage'), (req, res) => res.json(Object.fromEntries(db().users.map(u => [u.id, sec.enabled(u)]))));
-const onb = require('./lib/onboard')(app, { db, save, id, now, auth, bad, str, can, langOf, publicUser, onboardingFor, hash, login, userHotels, hotelName, sec });
+sec = require('./lib/security')(app, { db, save, now, auth, bad, str, can, verify, hash, login, langOf, userHotels, mayActOn });
+app.get('/api/users/2fa', auth('people.manage'), (req, res) => res.json(Object.fromEntries(db().users.filter(u => userHere(req.hotel, u)).map(u => [u.id, sec.enabled(u)]))));
+const onb = require('./lib/onboard')(app, { db, save, id, now, auth, bad, str, can, langOf, publicUser, onboardingFor, hash, login, userHotels, hotelName, sec, userHere, mayActOn });
 require('./lib/contacts')(app, { db, save, id, now, auth, bad, str, can, homeOf, hotelName, hotelIds });
 require('./lib/oncall')(app, { db, save, id, now, auth, bad, str, can, homeOf, hotelName, hotelIds });
 require('./lib/guestexp')(app, { db, save, id, now, auth, bad, str, can, userHotels, langOf });

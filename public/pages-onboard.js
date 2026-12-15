@@ -19,7 +19,7 @@ async function renderJoin(token) {
   } catch (e) {
     app.innerHTML = `<div class="auth"><div class="card stack" style="max-width:440px;text-align:center">
       <h2 style="margin:0">${t('Invite link')}</h2><p>${esc(t(e.message))}</p>
-      <a class="btn primary" href="${BASE || '/'}#/" onclick="location.hash='';setTimeout(boot)">${t('Go to sign in')}</a></div></div>`;
+      <a class="btn primary" href="${BASE || '/'}#/" data-act="relogin">${t('Go to sign in')}</a></div></div>`;
     return;
   }
   const fd = inv.firstDay || {};
@@ -92,7 +92,7 @@ async function firstDayDialog(u, list) {
     <label class="f"><span>${t('Their phone number')}</span><input type="text" inputmode="tel" id="fd-ph" value="${esc(fd.contactPhone || '')}" placeholder="+43 …"></label></div>
     <div class="row" style="gap:10px"><div class="fw-face" id="fd-ph-prev">${photo ? `<img src="${esc(photo)}" alt="">` : ''}</div>${mayUpload ? `<button type="button" class="btn sm" id="fd-up">${t('Photo of the contact person')}</button>${photo ? `<button type="button" class="btn ghost sm" id="fd-rm">${t('Remove')}</button>` : ''}` : `<span class="muted small">${t('Only admins and editors can upload photos.')}</span>`}</div>
     <label class="f"><span>${t('Personal note for the first day')}</span><textarea id="fd-n" rows="3" placeholder="${esc(t('e.g. Your locker key is at the front desk.'))}">${esc(fd.notes || '')}</textarea></label>
-    <a class="small" href="#/first-week/${u.id}" onclick="document.querySelector('.modal-back [data-x]')?.click()">${t('Preview what {0} sees', esc(u.name))} →</a>
+    <a class="small" href="#/first-week/${u.id}" data-act="close-modal">${t('Preview what {0} sees', esc(u.name))} →</a>
   </div>`, { actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async b => {
     await PUT(`/api/users/${u.id}/first-day`, { time: $('#fd-time', b).value, place: $('#fd-place', b).value, contactId: $('#fd-c', b).value, contactPhone: $('#fd-ph', b).value, contactPhoto: photo, notes: $('#fd-n', b).value });
     toast(t('Saved'));

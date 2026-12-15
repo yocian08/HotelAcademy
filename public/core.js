@@ -49,9 +49,20 @@ const getHotel = () => { try { return localStorage.getItem(HOTEL_KEY) || ''; } c
 // an uploaded photo is used as a cover; a Shiji screenshot is not (it stays in the text, the title picture is the cover)
 const ownPhoto = p => (p && !/^\/api\/sopimg\//.test(p) ? p : '');
 const coverUrl = p => esc(/^\/api\//.test(p || '') ? fileUrl(p) : p || '');
+// Links carry the file key of this sign-in (opens files only), never the sign-in token itself.
 function fileUrl(p) {
+  const fk = p.startsWith('/api/') ? (S.fileKey || '') : '', h = S.hotel || getHotel();
+  return BASE + p + (fk ? (p.includes('?') ? '&' : '?') + 'fk=' + fk : '') + (h && p.startsWith('/api/') ? ((fk || p.includes('?')) ? '&' : '?') + 'hotel=' + encodeURIComponent(h) : '');
+}
+// Full backup and data exports: downloaded with the sign-in in the request, so no link can open them.
+async function downloadFile(p, name) {
   const tok = getToken(), h = S.hotel || getHotel();
-  return BASE + p + (tok ? (p.includes('?') ? '&' : '?') + 'access=' + tok : '') + (h && p.startsWith('/api/') ? ((tok || p.includes('?')) ? '&' : '?') + 'hotel=' + encodeURIComponent(h) : '');
+  const res = await fetch(BASE + p, { headers: { ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(h ? { 'X-Hotel': h } : {}) } });
+  if (!res.ok) { let m = res.statusText; try { m = (await res.json()).error || m; } catch { /* not JSON */ } throw new Error(t(m)); }
+  const cd = res.headers.get('Content-Disposition') || '', file = /filename="([^"]+)"/.exec(cd)?.[1] || name;
+  const url = URL.createObjectURL(await res.blob()), a = document.createElement('a');
+  a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 async function api(method, url, body) {
@@ -274,23 +285,54 @@ function markWords(root, words) {
 }
 
 /* ---------- markdown ---------- */
+// Markdown → safe HTML. Content can come from any editor, thread post or notice, so only harmless
+// elements/attributes survive and links may only use safe schemes (allow-list, not block-list).
+const MD_DROP = 'script,style,iframe,frame,frameset,object,embed,applet,form,input,button,select,textarea,link,meta,base,template,noscript,svg,math,portal';
+const SAFE_URL = /^(https?:|mailto:|tel:|#|\/(?!\/)|\.{0,2}\/|[^:]*$)/i;
+const SAFE_IMG_DATA = /^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=\s]+$/i;
+function safeUrl(v, isSrc) {
+  // browsers ignore control characters and whitespace inside a URL scheme ("java\tscript:" is javascript:)
+  const norm = String(v || '').replace(/[\u0000- \u007f-\u009f]+/g, '');
+  if (isSrc && SAFE_IMG_DATA.test(norm)) return true;
+  return SAFE_URL.test(norm) && !/^\/\//.test(norm);
+}
+// One shared handler instead of inline onclick/onerror (the Content-Security-Policy forbids inline script).
+document.addEventListener('click', e => {
+  const dl = e.target.closest && e.target.closest('[data-dl]');
+  if (dl) { e.preventDefault(); dl.disabled = true; downloadFile(dl.dataset.dl, 'download.json').catch(err => toast(err.message, true)).finally(() => { dl.disabled = false; }); return; }
+  const el = e.target.closest && e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'print') print();
+  else if (act === 'router') router();
+  else if (act === 'click') document.getElementById(el.dataset.target)?.click();
+  else if (act === 'close-modal') document.querySelector('.modal-back [data-x]')?.click();
+  else if (act === 'stop') e.stopPropagation();
+  else if (act === 'relogin') { location.hash = ''; setTimeout(boot); }
+}, true);
+document.addEventListener('error', e => {
+  const el = e.target; if (!el || el.tagName !== 'IMG' || !el.dataset.fallback) return;
+  if (el.dataset.fallback === 'remove') el.remove();
+  else if (el.dataset.fallback === 'letter') { const d = document.createElement('div'); d.className = el.dataset.cls || 'logo'; d.textContent = el.dataset.letter || 'H'; el.replaceWith(d); }
+}, true);
 function md(src) {
   const html = marked.parse(String(src || ''), { gfm: true, breaks: true });
-  const tpl = document.createElement('template');
-  tpl.innerHTML = html;
-  tpl.content.querySelectorAll('script,style,iframe,object,embed,form,input,link,meta').forEach(n => n.remove());
-  tpl.content.querySelectorAll('*').forEach(n => {
+  // a separate, inert document: nothing in it loads or runs while it is cleaned
+  const root = new DOMParser().parseFromString('<!doctype html><body>' + html, 'text/html').body;
+  root.querySelectorAll(MD_DROP).forEach(n => n.remove());
+  root.querySelectorAll('*').forEach(n => {
     for (const a of [...n.attributes]) {
-      if (a.name.startsWith('on') || a.name === 'style') n.removeAttribute(a.name);
-      if ((a.name === 'href' || a.name === 'src') && /^\s*(javascript|data|vbscript):/i.test(a.value) && !/^data:image\//i.test(a.value)) n.removeAttribute(a.name);
+      const name = a.name.toLowerCase();
+      if (name.startsWith('on') || name === 'style' || name === 'srcset' || name === 'srcdoc' || name === 'formaction' || name === 'action'
+        || name.includes(':') || name === 'background' || name === 'poster' || name === 'ping') { n.removeAttribute(a.name); continue; }
+      if ((name === 'href' || name === 'src') && !safeUrl(a.value, name === 'src')) n.removeAttribute(a.name);
     }
-    if (n.tagName === 'A' && /^https?:/.test(n.getAttribute('href') || '')) { n.target = '_blank'; n.rel = 'noopener'; }
-    // uploaded files are protected: add the sign-in token so they also load inside an embedded frame
+    if (n.tagName === 'A' && /^https?:/i.test(n.getAttribute('href') || '')) { n.target = '_blank'; n.rel = 'noopener noreferrer'; }
+    // uploaded files are protected: add the file key so they also load inside an embedded frame
     for (const a of ['src', 'href']) { const v = n.getAttribute(a); if (v && /^\/api\/(files|sopimg)\//.test(v)) n.setAttribute(a, fileUrl(v)); }
     if (n.tagName === 'VIDEO') { n.setAttribute('controls', ''); n.setAttribute('preload', 'metadata'); }
     if (n.tagName === 'A' && (n.getAttribute('href') || '').includes('/api/files/')) n.target = '_blank';
   });
-  return tpl.innerHTML;
+  return root.innerHTML;
 }
 
 /** Pick a file and upload it (photos, screenshots, videos, PDFs). Resolves to { url, kind, name } or null. */
@@ -524,7 +566,7 @@ async function renderAuth() {
   if (!st.setup) {
     app.innerHTML = `<div class="auth"><div class="card stack">
       <div class="brand"><div class="logo">H</div><div>Welcome to HotelHub<small>Let's set up your hotel – takes 1 minute</small></div></div>
-      ${st.setupKey ? `<label class="f"><span>${t('Setup key')}</span><input type="password" id="s-key" autocomplete="off"><small>${t('Protects a new installation. You find it in your hosting settings (SETUP_TOKEN).')}</small></label>` : ''}
+      ${st.setupKey ? `<label class="f"><span>${t('Setup key')}</span><input type="password" id="s-key" autocomplete="off"><small>${t('Protects a new installation. You find it in your hosting settings (SETUP_TOKEN) or in the server log.')}</small></label>` : ''}
       <label class="f"><span>Hotel name</span><input type="text" id="s-hotel" placeholder="e.g. Grand Harbour Hotel"></label>
       <label class="f"><span>Your name</span><input type="text" id="s-name" placeholder="e.g. Maria Lopez"></label>
       <div class="form-grid"><label class="f"><span>Username</span><input type="text" id="s-user" autocomplete="username"></label>
@@ -563,7 +605,7 @@ async function renderAuth() {
 
 /** Logo: an image address (/img/…, https://…, data:…) or an emoji / letters. */
 const isImgLogo = v => /^(\/|https?:|data:image)/.test(String(v || ''));
-const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}" onerror="this.outerHTML='<div class=&quot;${cls}&quot;>${esc((s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>'">` : `<div class="${cls}">${esc(s.logo || (s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>`;
+const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}" data-fallback="letter" data-cls="${esc(cls)}" data-letter="${esc((s.hotelName || 'H').slice(0, 1).toUpperCase())}">` : `<div class="${cls}">${esc(s.logo || (s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>`;
 function applyTheme(s) {
   if (s.accent) {
     const root = document.documentElement.style, h = s.accent.replace('#', '');
@@ -859,7 +901,7 @@ async function boot() {
     const me = res.ok ? await res.json() : null;
     if (!me) return renderAuth();
     setOffline(res.headers.get('X-HH-Offline') === '1');
-    S.me = me.user; S.settings = me.settings; S.toursSeen = me.toursSeen; S.hotel = me.hotel; S.hotels = me.hotels || [];
+    S.me = me.user; S.settings = me.settings; S.toursSeen = me.toursSeen; S.hotel = me.hotel; S.hotels = me.hotels || []; S.fileKey = me.fileKey || '';
     if (S.me.must2fa) { applyTheme(S.settings); return renderForce2fa(); }
     S.groups = (await GET('/api/groups')).groups; refreshGroupNames();
     applyTheme(S.settings);

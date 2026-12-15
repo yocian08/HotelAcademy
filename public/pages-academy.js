@@ -46,7 +46,7 @@ route('progress', async (page, uid) => {
   page.innerHTML = `<div class="page">
     <div class="crumbs">${uid && !self ? `<a href="#/people">${t('People')}</a> / ` : ''}${esc(r.user.name)}</div>
     <div class="page-head"><div><h1>${self ? t('My progress') : esc(r.user.name)}</h1><p>${esc(r.user.department || '')} · ${esc(t(ROLE_NAMES[r.user.role] || r.user.role))}${r.user.startDate ? ' · ' + t('started {0}', fmtDate(r.user.startDate)) : ''}</p></div>
-      <div class="row no-print">${can('reports.view') ? `<a class="btn" href="${fileUrl('/api/reports/people.csv?userId=' + r.user.id)}">CSV</a>` : ''}<button class="btn" onclick="print()">${t('Print')}</button></div></div>
+      <div class="row no-print">${can('reports.view') ? `<a class="btn" href="${fileUrl('/api/reports/people.csv?userId=' + r.user.id)}">CSV</a>` : ''}<button class="btn" data-act="print">${t('Print')}</button></div></div>
     <div class="card" style="margin-bottom:18px"><div class="row between"><div class="row">${qualPill(q)}<span class="muted small">${t('{0} of {1} competencies approved · {2} of {3} mandatory courses passed', q.compsDone, q.compsTotal, q.coursesDone, q.coursesTotal)}</span></div><b>${q.pct} %</b></div>
       <div style="margin-top:10px">${progressBar(q.pct, q.status === 'approved')}</div>
       ${q.approvedAt ? `<p class="muted small" style="margin:8px 0 0">${t('Qualification approved by {0} on {1}', esc(q.approvedBy), fmtDate(q.approvedAt))}${q.note ? ' – ' + esc(q.note) : ''}</p>` : ''}
@@ -110,7 +110,7 @@ route('competencies', async page => {
       ${isEditor() ? `<button class="btn" id="cm-manage">${t('Manage competencies')}</button>` : ''}</div>
     <div class="row between" style="margin-bottom:14px"><div class="tabs">${['', ...S.settings.departments].map(d => `<button data-d="${esc(d)}" class="${d === matrixDep ? 'on' : ''}">${esc(d || t('All'))}</button>`).join('')}</div>
       <div class="row small muted">${Object.values(COMP_STATUS).map(s => `<span>${s.ico} ${esc(t(s.label))}</span>`).join(' · ')}</div></div>
-    ${!m.comps.length ? emptyState(t('No competencies yet'), t('Add the skills people must be signed off for, e.g. “Check-in” or “Night audit”.'), isEditor() ? `<button class="btn primary" onclick="document.getElementById('cm-manage').click()">${t('Manage competencies')}</button>` : '')
+    ${!m.comps.length ? emptyState(t('No competencies yet'), t('Add the skills people must be signed off for, e.g. “Check-in” or “Night audit”.'), isEditor() ? `<button class="btn primary" data-act="click" data-target="cm-manage">${t('Manage competencies')}</button>` : '')
     : !m.rows.length ? emptyState(t('Nobody in this department'), '') :
     `<div class="tbl-wrap"><table class="tbl matrix"><thead><tr><th style="min-width:180px">${t('Employee')}</th><th>${t('Qualification')}</th>${m.comps.map(c => `<th title="${esc(L(c.title))}"><div class="vhead">${esc(L(c.title))}</div></th>`).join('')}</tr></thead><tbody>
       ${m.rows.map(r => `<tr><td><a href="#/progress/${r.user.id}"><b>${esc(r.user.name)}</b></a><div class="muted small">${esc(r.user.department || '')}</div></td><td>${qualPill(r.qualification)}<div class="muted small">${r.qualification.pct} %</div></td>

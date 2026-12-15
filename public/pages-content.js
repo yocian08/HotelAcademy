@@ -803,7 +803,7 @@ async function courseExam(page, cid) {
       <h2 style="margin:8px 0">${r.passed ? t('You passed!') : t('Not quite yet')}</h2>
       <p class="muted">${t('You scored {0}% (pass mark {1}%).', `<b>${r.score}</b>`, c.exam.passMark)} ${r.passed ? t('Great work.') : r.secret ? t('{0} question(s) were not right – they are marked red above. Read the lessons again, then try once more.', wrongN) : t('Correct answers are shown in green above — review them and try again.')}</p>
       ${again}
-      <div class="row" style="justify-content:center;flex-wrap:wrap">${r.passed ? `<span id="ex-next"></span><a class="btn" id="ex-cert" target="_blank" href="${fileUrl('/api/certificates/' + cid)}">${t('Certificate (PDF)')}</a><a class="btn" href="#/learning">${t('Back to training')}</a>` : `${r.retryAt ? '' : `<button class="btn primary" onclick="router()">${t('Try again')}</button>`}<a class="btn ${r.retryAt ? 'primary' : ''}" href="#/learning/${cid}">${t('Review lessons')}</a>`}</div></div>`;
+      <div class="row" style="justify-content:center;flex-wrap:wrap">${r.passed ? `<span id="ex-next"></span><a class="btn" id="ex-cert" target="_blank" href="${fileUrl('/api/certificates/' + cid)}">${t('Certificate (PDF)')}</a><a class="btn" href="#/learning">${t('Back to training')}</a>` : `${r.retryAt ? '' : `<button class="btn primary" data-act="router">${t('Try again')}</button>`}<a class="btn ${r.retryAt ? 'primary' : ''}" href="#/learning/${cid}">${t('Review lessons')}</a>`}</div></div>`;
     $('#sub').remove();
     $('#res').scrollIntoView({ behavior: 'smooth' });
     if (r.passed) { const nx = await lxNext(cid); if (nx && $('#ex-next')) $('#ex-next').outerHTML = `<a class="btn primary" href="${esc(nx.href)}">${esc(nx.label)}: ${esc(nx.title)} →</a>`; }
@@ -910,7 +910,7 @@ route('threads', async (page, tid) => {
   draw();
   $('#nt') && ($('#nt').onclick = () => {
     modal('New thread', `<div class="stack"><label class="f"><span>Title</span><input type="text" id="nt-t"></label>
-      ${multiHotel() && S.hotel !== '*' ? `<label class="toggle"><input type="checkbox" id="nt-all"> ${t('Visible in all hotels (e.g. Shiji questions)')}</label>` : ''}
+      ${multiHotel() && S.hotel !== '*' && can('hotels.all') ? `<label class="toggle"><input type="checkbox" id="nt-all"> ${t('Visible in all hotels (e.g. Shiji questions)')}</label>` : ''}
       <label class="f"><span>Category</span><select id="nt-c">${opts(S.settings.threadCategories, cat || S.settings.threadCategories[0])}</select></label>
       <label class="f"><span>Message</span><textarea id="nt-b" rows="6"></textarea><small>You can use **bold**, lists and links.</small></label></div>`,
     { actions: [{ label: 'Cancel' }, { label: 'Post', primary: true, onClick: async b => { const t = await POST('/api/threads', { title: $('#nt-t', b).value, category: $('#nt-c', b).value, body: $('#nt-b', b).value, allHotels: !!$('#nt-all', b)?.checked }); location.hash = '#/threads/' + t.id; } }] });
