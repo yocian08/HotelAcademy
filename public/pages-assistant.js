@@ -23,6 +23,7 @@ function asCard(r) {
   const rate = r.rated != null ? `<span class="muted small">${r.rated ? t('Thanks – marked as helpful.') : t('Thanks – your feedback goes to the people who write the SOPs.')}</span>`
     : `<span class="muted small">${t('Did this help?')}</span><button type="button" class="btn sm ghost" data-rate="1" aria-label="${t('Helpful')}">${t('Yes')}</button><button type="button" class="btn sm ghost" data-rate="0" aria-label="${t('Not helpful')}">${t('No')}</button>`;
   const body = a ? `
+      ${(r.fixed || []).length ? `<p class="muted small as-fixed">${t('Searched for')}: ${r.fixed.map(f => `<b>${esc(f.to)}</b>`).join(', ')}</p>` : ''}
       <div class="as-src">${t('From')}: ${asSrc(a)}${a.otherLang ? ` <span class="pill warn">${a.lang === 'de' ? t('only in German') : t('only in English')}</span>` : ''}</div>
       ${a.goal ? `<p class="as-goal">${asInline(a.goal)}</p>` : ''}
       ${a.steps.length ? `<ol class="as-steps">${a.steps.map(s => `<li>${asInline(s)}</li>`).join('')}</ol>` : ''}
