@@ -32,8 +32,10 @@ const deepCopy = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- base path, sign-in token ---------- */
 // The public demo lives under /demo/ with its own separate data.
-const BASE = location.pathname.startsWith('/demo') ? '/demo' : '';
-const IS_DEMO = BASE === '/demo';
+// The Shiftora sales demo lives under /try/ the same way.
+const BASE = (/^\/(demo|try)(?=\/|$)/.exec(location.pathname) || [''])[0];
+const IS_DEMO = BASE !== '';
+if (BASE === '/try') document.documentElement.classList.add('shiftora'); // Shiftora's own blue-and-white look
 const EMBEDDED = window.top !== window;
 const TOKEN_KEY = 'hh_token' + BASE;
 const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
@@ -548,6 +550,7 @@ async function renderAuth() {
     app.innerHTML = `<div class="auth"><div class="card stack" style="max-width:480px">
       <div class="brand">${logoHtml(s)}<div>${esc(s.hotelName)} · Demo<small>${esc(L(s.tagline))}</small></div></div>
       <div class="row" style="justify-content:center"><div class="tabs" data-notr>${[['de', 'Deutsch'], ['en', 'English']].map(([v, l]) => `<button type="button" data-lang="${v}" class="${LANG() === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      ${st.shiftora ? `<p class="small" style="text-align:center;margin:0">${t('A sample hotel to try {0}. All names and content are made up.', '<b>Shiftora</b>')} <a href="/shiftora/">${t('About Shiftora')}</a></p>` : ''}
       <p class="muted" style="text-align:center;margin:0">${t('Try the training platform – no account needed. Read the wiki, take the exams and sign a checklist.')}</p>
       <button class="btn primary" id="d-staff" style="width:100%;justify-content:center;height:42px">${t('Try as a new employee')}</button>
       <button class="btn" id="d-trainer" style="width:100%;justify-content:center;height:42px">${t('Try as a trainer (statistics, editing)')}</button>
@@ -606,6 +609,8 @@ async function renderAuth() {
 
 /** Logo: an image address (/img/…, https://…, data:…) or an emoji / letters. */
 const isImgLogo = v => /^(\/|https?:|data:image)/.test(String(v || ''));
+// a picture logo is shown large without the name, except the Shiftora demo's small square mark
+const wideLogo = s => isImgLogo(s.logo) && BASE !== '/try';
 const logoHtml = (s, cls = 'logo') => isImgLogo(s.logo) ? `<img class="${cls} img" src="${esc(s.logo)}" alt="${esc(s.hotelName || '')}" data-fallback="letter" data-cls="${esc(cls)}" data-letter="${esc((s.hotelName || 'H').slice(0, 1).toUpperCase())}">` : `<div class="${cls}">${esc(s.logo || (s.hotelName || 'H').slice(0, 1).toUpperCase())}</div>`;
 function applyTheme(s) {
   if (s.accent) {
@@ -775,7 +780,7 @@ function renderShell() {
     <div class="side-backdrop" id="side-back" hidden></div>
     <aside class="side" id="side" aria-label="Menu">
       <button type="button" class="side-close" id="side-close" aria-label="${esc(t('Close menu'))}">✕</button>
-      <a class="brand side-brand ${isImgLogo(s.logo) ? 'has-img' : ''}" href="#/home">${logoHtml(s)}${isImgLogo(s.logo) ? '' : `<div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div>`}</a>
+      <a class="brand side-brand ${wideLogo(s) ? 'has-img' : ''}" href="#/home">${logoHtml(s)}${wideLogo(s) ? '' : `<div>${esc(s.hotelName)}<small>${esc(S.me.department || t(ROLE_NAMES[S.me.role] || S.me.role))}</small></div>`}</a>
       ${(navs => simple ? `<div class="nav-simple">${navGroups([...navs.filter(n => SIMPLE_NAV.includes(n.id)).sort((a, b) => SIMPLE_NAV.indexOf(a.id) - SIMPLE_NAV.indexOf(b.id)).map(n => ({ ...n, sec: '' })), ...navs.filter(n => n.sec === 'Starter kit')], item)}</div>` : navGroups(navs, item))(NAV.filter(n => (!n.mod || m[n.mod]) && (!n.needs || s[n.needs]) && (!n.newHire || S.me.newHire) && navAllowed(n) && !(S.me.empty || {})[n.id]))}
       ${(adm => adm.length ? `<div class="nav-div">${t('Manage')}</div>${navGroups(adm, item)}` : '')(NAV_ADMIN.filter(n => navAllowed(n) && (!n.mod || m[n.mod])))}
       <button type="button" class="nav-mode" id="nav-mode">${simple ? `${t('Show all pages')} →` : t('Short menu')}</button>
@@ -835,7 +840,7 @@ function accountMenu() {
       { label: 'Sign out', onClick: async () => { await POST('/api/logout').catch(() => {}); setToken(''); location.hash = ''; boot(); } },
       { label: 'Save password', primary: true, onClick: async b => { await POST('/api/me/password', { current: $('#pw-cur', b).value, next: $('#pw-new', b).value }); toast('Password changed'); } },
     ] });
-  if (BASE !== '/demo') twoFactorSection($('#tf-box')).catch(() => {});
+  if (!IS_DEMO) twoFactorSection($('#tf-box')).catch(() => {});
   phoneSection($('#pwa-box'));
   $$('[data-tech]').forEach(b => b.onclick = act(async () => { await setTechLevel(b.dataset.tech); $$('[data-tech]').forEach(x => x.classList.toggle('on', x === b)); toast(t('Saved')); }));
   $('#pf-save').onclick = act(async () => { const u = await PUT('/api/me/prefs', { email: $('#pf-mail').value, mailOff: !$('#pf-on').checked }); S.me.email = u.email; S.me.mailOff = u.mailOff; toast(t('Saved')); });

@@ -2385,3 +2385,8 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
 .ci-opt span { font-size: 12px; font-weight: 400; color: var(--muted, #6b6b6b); line-height: 1.2; }
 .ci-opt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .ci-opt.on span { color: #fff; }
+
+/* Shiftora sales demo (/try/): cool blue-and-white look */
+.shiftora { --bg: #f6f9fe; --side: #f6f9fe; --line: #e3eaf5; --line-strong: #cfdcf6; --ink: #142033; --muted: #5b6b85; }
+.shiftora .side .brand { color: var(--ink); }
+.shiftora .side .brand small { color: var(--muted); }

@@ -1570,4 +1570,8 @@ Object.assign(DE, {
   "No check-ins yet.": "Noch keine Check-ins.",
   "The daily check-in is for trainees": "Der tägliche Check-in ist für Trainees",
   "Searched for": "Gesucht nach",
+  "A sample hotel to try {0}. All names and content are made up.": "Ein Beispiel-Hotel zum Ausprobieren von {0}. Alle Namen und Inhalte sind erfunden.",
+  "About Shiftora": "Über Shiftora",
+  "Shiftora sales demo": "Shiftora-Verkaufsdemo",
+  "the product page {0} and a demo with a made-up sample hotel at {1}, for showing the platform to other hotels. Nothing from this hotel is shown there.": "die Produktseite {0} und eine Demo mit einem erfundenen Beispiel-Hotel unter {1}, um die Plattform anderen Hotels zu zeigen. Von diesem Hotel wird dort nichts gezeigt.",
 });
