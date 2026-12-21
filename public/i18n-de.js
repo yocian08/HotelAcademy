@@ -1554,7 +1554,7 @@ Object.assign(DE, {
   "Very well": "Sehr gut",
   "How are you today?": "Wie geht es dir heute?",
   "A quick check-in, once a day. Your trainer, your buddy and your manager see your answer, so they can help you.": "Ein kurzer Check-in, einmal am Tag. Deine Trainerin oder dein Trainer, dein Pate und die Leitung sehen deine Antwort, damit sie dir helfen können.",
-  "How are you getting on with Shiji?": "Wie kommst du mit Shiji zurecht?",
+  "How are you getting on with Shiji?": "Wie kommst du mit Shiji zurecht?", "How are you getting on with {0}?": "Wie kommst du mit {0} zurecht?", "the hotel software": "der Hotelsoftware", "Software": "Software",
   "Anything you want to tell them? (optional)": "Möchtest du ihnen etwas sagen? (freiwillig)",
   "Please answer both questions": "Bitte beantworte beide Fragen",
   "Thank you! Your trainer can see it.": "Danke! Deine Trainerin oder dein Trainer sieht es.",

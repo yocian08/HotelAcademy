@@ -608,6 +608,8 @@ async function renderAuth() {
 }
 
 /** Logo: an image address (/img/…, https://…, data:…) or an emoji / letters. */
+/** the hotel software staff are asked about: Shiji for JUFA (or any house with a Shiji test system), else a general name */
+const pmsName = (short = false) => (S.settings?.template === 'jufa' || S.settings?.shijiUrl) ? 'Shiji' : t(short ? 'Software' : 'the hotel software');
 const isImgLogo = v => /^(\/|https?:|data:image)/.test(String(v || ''));
 // a picture logo is shown large without the name, except the Shiftora demo's small square mark
 const wideLogo = s => isImgLogo(s.logo) && BASE !== '/try';

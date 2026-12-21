@@ -2390,3 +2390,14 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
 .shiftora { --bg: #f6f9fe; --side: #f6f9fe; --line: #e3eaf5; --line-strong: #cfdcf6; --ink: #142033; --muted: #5b6b85; }
 .shiftora .side .brand { color: var(--ink); }
 .shiftora .side .brand small { color: var(--muted); }
+/* light menu: dark text (the default menu is dark with white text) */
+.shiftora .side { color: var(--ink); border-right: 1px solid var(--line); }
+.shiftora .side .nav a, .shiftora .side .nav-grp > summary { color: #2a3a55; }
+.shiftora .side .nav a:hover, .shiftora .side .nav-grp > summary:hover { background: #eaf1fd; }
+.shiftora .side .nav a.on { color: #fff; }
+.shiftora .side .nav-sub, .shiftora .side .nav-div { color: var(--muted); border-top-color: var(--line); }
+.shiftora .side .nav-label { border-top-color: var(--line); }
+/* normal buttons: visible on white cards (light blue fill, blue border) */
+.shiftora .btn:not(.primary):not(.ghost) { background: #eef4fe; border-color: #b9cdf3; color: #123c8c; }
+.shiftora .btn:not(.primary):not(.ghost):hover { background: #e1ebfd; border-color: #9db9ee; }
+.shiftora .btn.ghost:hover { background: #eaf1fd; }

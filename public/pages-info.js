@@ -88,7 +88,7 @@ async function checkinModal() {
   const shown = modal(t('How are you today?'), `<div class="stack ci">
       <p class="muted small" style="margin:0">${t('A quick check-in, once a day. Your trainer, your buddy and your manager see your answer, so they can help you.')}</p>
       <div><b>${t('How are you today?')}</b>${scale('mood', MOOD)}</div>
-      <div><b>${t('How are you getting on with Shiji?')}</b>${scale('shiji', SHIJI)}</div>
+      <div><b>${t('How are you getting on with {0}?', pmsName())}</b>${scale('shiji', SHIJI)}</div>
       <label class="f"><span>${t('Anything you want to tell them? (optional)')}</span><textarea id="ci-note" rows="2" maxlength="500"></textarea></label>
     </div>`, { actions: [{ label: t('Later') }, { label: t('Send'), primary: true, onClick: async () => {
       if (!ans.mood || !ans.shiji) throw new Error(t('Please answer both questions'));
