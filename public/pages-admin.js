@@ -330,6 +330,7 @@ async function embedSettings(host) {
 </div>`;
   host.innerHTML = `
     <label class="toggle"><input type="checkbox" id="em-demo" ${cfg.demo ? 'checked' : ''}> <span class="toggle-txt"><b>Public demo on</b> – anyone with the link can try it at <a href="${demoUrl}" target="_blank">${esc(demoUrl)}</a></span></label>
+    <label class="toggle"><input type="checkbox" id="em-shiftora" ${cfg.shiftora ? 'checked' : ''}> <span class="toggle-txt"><b>${t('Shiftora sales demo')}</b> – ${t('the product page {0} and a demo with a made-up sample hotel at {1}, for showing the platform to other hotels. Nothing from this hotel is shown there.', `<a href="${location.origin}/shiftora/" target="_blank">${esc(location.origin)}/shiftora/</a>`, `<a href="${location.origin}/try/" target="_blank">/try/</a>`)}</span></label>
     <div class="f" id="em-links"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Direct demo links')}</span>
       <small class="muted">${t('Send one of these links – it opens the demo straight away in that role, with a sample team, events and guest feedback.')}</small>
       <div class="list" style="margin-top:6px">${[['staff', t('New employee')], ['trainer', t('Trainer')], ['manager', t('Manager')]].map(([as, label]) => `<div class="li"><div class="grow"><div class="t">${label}</div><div class="s" data-notr>${esc(demoUrl + '?as=' + as)}</div></div><button type="button" class="btn sm" data-copy="${esc(demoUrl + '?as=' + as)}">${t('Copy link')}</button></div>`).join('')}</div></div>
@@ -346,7 +347,7 @@ async function embedSettings(host) {
   const origins = tagEditor($('#em-origins'), cfg.origins || [], 'https://www.your-website.com');
   $$('[data-copy]', host).forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('Link copied')); } catch { prompt(t('Copy link'), b.dataset.copy); } });
   $('#em-save').onclick = act(async () => {
-    await PUT('/api/embed', { demo: $('#em-demo').checked, origins: origins.value, resetHours: +$('#em-hours').value, template: $('#em-tpl').value });
+    await PUT('/api/embed', { demo: $('#em-demo').checked, shiftora: $('#em-shiftora').checked, origins: origins.value, resetHours: +$('#em-hours').value, template: $('#em-tpl').value });
     toast(t('Saved')); embedSettings(host);
   });
   $('#em-reset').onclick = act(async () => {

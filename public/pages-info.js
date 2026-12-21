@@ -48,7 +48,8 @@ function openNotice(n) {
 /* ---------------- after sign-in: unread notices, then the previous shift's checklist ---------------- */
 async function afterSignIn() {
   try {
-    if (!S.me.techLevel && !sessionStorage.getItem('hh-techq-later')) await techLevelModal();
+    // not in the Shiftora sales demo: visitors want to look around, not set up the app
+    if (!S.me.techLevel && !sessionStorage.getItem('hh-techq-later') && BASE !== '/try') await techLevelModal();
     if (S.me.role === 'trainee' && !sessionStorage.getItem('hh-checkin-later-' + today())) {
       const c = await GET('/api/checkin/today?date=' + today()).catch(() => null);
       if (c && c.ask) await checkinModal();

@@ -5,7 +5,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
-const { db: getDb, save, id, now, pdfDir, uploadDir, currentStore, isDemo, main, demoStore, runIn, dataVer } = require('./lib/db');
+const { db: getDb, save, id, now, pdfDir, uploadDir, currentStore, isDemo, main, demoStore, trialStore, runIn, dataVer } = require('./lib/db');
 const { submissionPdf, blankPdf } = require('./lib/pdf');
 const { defaultSettings, starterContent } = require('./lib/starter');
 const { seedDemo } = require('./lib/demo-seed');
@@ -73,7 +73,15 @@ if (main.data.settings && Array.isArray(main.data.wiki)) {
   const n = house.addPages(main.data, new Date().toISOString(), id, [...house.wiki(), ...howto.wiki()]);
   if (n) { main.save(); console.log('New help pages added:', n); }
 }
-const embedCfg = () => main.data.settings?.embed || { demo: false, origins: [], resetHours: 24 };
+const embedCfg = () => main.data.settings?.embed || { demo: false, shiftora: false, origins: [], resetHours: 24 };
+// Two public sandboxes, each with its own data:
+//  /demo/ – the company's own demo (its content, logo and colour), e.g. for its website
+//  /try/  – the Shiftora sales demo for other hotels: a made-up sample hotel in Shiftora blue
+const SANDBOXES = {
+  demo: { base: '/demo', store: () => demoStore(), on: () => !!embedCfg().demo },
+  try: { base: '/try', store: () => trialStore(), on: () => !!embedCfg().shiftora || process.env.SHIFTORA_DEMO === '1', shiftora: true },
+};
+const sandboxOf = url => Object.values(SANDBOXES).find(s => url === s.base || url.startsWith(s.base + '/') || url.startsWith(s.base + '?'));
 app.use((req, res, next) => {
   const cfg = embedCfg();
   // Only the hotel itself and the websites listed in Settings may show the platform in a frame.
@@ -84,25 +92,36 @@ app.use((req, res, next) => {
     "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
     `frame-ancestors 'self' ${(cfg.origins || []).filter(o => ORIGIN_RE.test(o)).join(' ')}`.trim(),
   ].join('; '));
-  if (req.url === '/demo' || req.url.startsWith('/demo?')) return res.redirect(302, '/demo/' + req.url.slice(5));
-  if (req.url.startsWith('/demo/')) {
-    if (!cfg.demo) return res.status(404).send('<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;display:grid;place-items:center;height:90vh;color:#555"><div>Die Demo ist derzeit deaktiviert. / The demo is currently switched off.</div>');
-    req.url = req.url.slice(5);
+  // the Shiftora product page is only there while the Shiftora demo is switched on
+  if (/^\/shiftora(\/|$)/.test(req.url) && !SANDBOXES.try.on()) return res.status(404).send('Not found');
+  const box = sandboxOf(req.url);
+  if (box) {
+    const rest = req.url.slice(box.base.length);
+    if (!rest || rest[0] === '?') return res.redirect(302, box.base + '/' + rest);
+    if (!box.on()) return res.status(404).send('<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;display:grid;place-items:center;height:90vh;color:#555"><div>Die Demo ist derzeit deaktiviert. / The demo is currently switched off.</div>');
+    req.url = rest;
     req.isDemo = true;
-    const store = demoStore();
-    if (!store.data.settings) resetDemo();
-    if (!store.data.settings.demoSeeded) seedDemoOnce();
+    req.demoBase = box.base;
+    req.sandbox = box;
+    const store = box.store();
+    if (!store.data.settings) resetDemo(box);
+    if (!store.data.settings.demoSeeded) seedDemoOnce(box);
     return runIn(store, next);
   }
   runIn(main, next);
 });
-function resetDemo() {
-  const store = demoStore();
+// The Shiftora sample hotel: made up, so other hotels see the product without any customer's content.
+const SHIFTORA_SAMPLE = { hotelName: 'Hotel Seeblick', logo: '/shiftora/mark.svg', accent: '#1f5fd6', productName: 'Shiftora', template: 'example',
+  tagline: { de: 'Beispiel-Hotel · Demo von Shiftora', en: 'Sample hotel · Shiftora demo' } };
+function resetDemo(box = SANDBOXES.demo) {
+  const store = box.store();
   runIn(store, () => {
     store.wipe();
     const d = db();
-    const m = main.data.settings || {};
+    const m = box.shiftora ? SHIFTORA_SAMPLE : main.data.settings || {};
     d.settings = defaultSettings(m.hotelName);
+    // the sample hotel's content is the general English example; the app itself can be switched to German
+    if (box.shiftora) Object.assign(d.settings, { defaultLang: 'en', tagline: m.tagline, departments: [...d.settings.departments, 'Night audit'] });
     const sys = { id: id('u'), name: brand.productName(m), username: '__system', pass: '', role: 'admin', department: '', createdAt: now(), active: false };
     d.users.push(sys);
     // the demo shows the content of the template the company chose (Settings → Website & demo)
@@ -125,23 +144,26 @@ function demoDepts(s) {
   return { front, night: find(/nacht|night/i) || front, mgmt: find(/leitung|manage/i) || deps[deps.length - 1] || '' };
 }
 // Sample team and activity are added through the demo's own API once the demo is reachable (lib/demo-seed.js).
-let seeding = null;
-function seedDemoOnce() {
-  if (seeding) return seeding;
-  const store = demoStore(), created = store.data.settings?.demoCreatedAt;
+const seeding = new Map();
+function seedDemoOnce(box = SANDBOXES.demo) {
+  if (seeding.has(box.base)) return seeding.get(box.base);
+  const store = box.store(), created = store.data.settings?.demoCreatedAt;
   const mgr = store.data.users.find(u => u.username === '__demo_manager');
   const newSession = userId => { const t = crypto.randomBytes(32).toString('hex'); store.data.sessions[t] = { userId, exp: Date.now() + 36e5 }; return t; };
-  seeding = new Promise(r => setImmediate(r))
-    .then(() => mgr && seedDemo(`http://127.0.0.1:${server.address().port}/demo`, newSession, mgr.id, demoDepts(store.data.settings)))
+  const p = new Promise(r => setImmediate(r))
+    .then(() => mgr && seedDemo(`http://127.0.0.1:${server.address().port}${box.base}`, newSession, mgr.id, demoDepts(store.data.settings), { generic: !!box.shiftora }))
     .catch(e => console.error('Demo sample data:', e.message))
     // tried once per reset, also after an error (no endless retries)
-    .finally(() => { if (store.data.settings?.demoCreatedAt === created) { store.data.settings.demoSeeded = true; store.save(); } seeding = null; });
-  return seeding;
+    .finally(() => { if (store.data.settings?.demoCreatedAt === created) { store.data.settings.demoSeeded = true; store.save(); } seeding.delete(box.base); });
+  seeding.set(box.base, p);
+  return p;
 }
 setInterval(() => {
-  const cfg = embedCfg(), store = demoStore();
-  const created = store.data.settings?.demoCreatedAt;
-  if (cfg.demo && created && Date.now() - new Date(created) > (Number(cfg.resetHours) || 24) * 36e5) resetDemo();
+  const hours = Number(embedCfg().resetHours) || 24;
+  for (const box of Object.values(SANDBOXES)) {
+    const created = box.on() && box.store().data.settings?.demoCreatedAt;
+    if (created && Date.now() - new Date(created) > hours * 36e5) resetDemo(box);
+  }
 }, 10 * 60 * 1000).unref();
 
 const jsonSmall = express.json({ limit: '15mb' }), jsonBig = express.json({ limit: '300mb' });
@@ -188,12 +210,12 @@ app.use('/api', (req, res, next) => {
 });
 // Install on the phone (web app manifest) and the offline helper. The helper must always be fresh.
 app.get('/sw.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); res.sendFile(path.join(__dirname, 'public', 'sw.js')); });
-app.get(['/manifest.webmanifest', '/demo/manifest.webmanifest'], (req, res) => {
-  const demo = req.path.startsWith('/demo'), s = (demo ? demoStore() : main).data?.settings || {};
+app.get('/manifest.webmanifest', (req, res) => {
+  const demo = !!req.isDemo, s = (demo ? getDb() : main.data)?.settings || {};
   const name = String(s.hotelName || brand.productName(s)).slice(0, 60), accent = brand.accentOf(s);
   res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
-  res.json({ name: demo ? name + ' Demo' : name, short_name: name.length > 12 ? name.split(/\s+/)[0].slice(0, 12) : name, start_url: demo ? '/demo/' : '/',
-    scope: demo ? '/demo/' : '/', display: 'standalone', background_color: '#f6f6f4', theme_color: accent, lang: s.defaultLang || 'de',
+  res.json({ name: demo ? name + ' Demo' : name, short_name: name.length > 12 ? name.split(/\s+/)[0].slice(0, 12) : name, start_url: demo ? req.demoBase + '/' : '/',
+    scope: demo ? req.demoBase + '/' : '/', display: 'standalone', background_color: '#f6f6f4', theme_color: accent, lang: s.defaultLang || 'de',
     icons: [{ src: '/img/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] });
 });
 app.use(express.static(path.join(__dirname, 'public')));
@@ -339,14 +361,14 @@ function login(req, res, user) {
   const token = crypto.randomBytes(32).toString('hex');
   db().sessions[token] = { userId: user.id, exp: Date.now() + 1000 * 60 * 60 * 24 * 14, fk: crypto.randomBytes(16).toString('hex') };
   save();
-  res.setHeader('Set-Cookie', `hh_session=${token}; HttpOnly; SameSite=Lax; Path=${req.isDemo ? '/demo' : '/'}; Max-Age=${60 * 60 * 24 * 14}${req.secure ? '; Secure' : ''}`);
+  res.setHeader('Set-Cookie', `hh_session=${token}; HttpOnly; SameSite=Lax; Path=${req.isDemo ? req.demoBase : '/'}; Max-Age=${60 * 60 * 24 * 14}${req.secure ? '; Secure' : ''}`);
   return token;
 }
 
 // ---------- setup & auth ----------
 app.get('/api/status', (req, res) => {
   const s = db().settings;
-  res.json({ demo: !!req.isDemo, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo, product: brand.productName(s), settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en', product: brand.productName(s) }, templates: TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
+  res.json({ demo: !!req.isDemo, shiftora: !!req.sandbox?.shiftora, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo, product: brand.productName(s), settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en', product: brand.productName(s) }, templates: req.isDemo ? [] : TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
 });
 const TEMPLATES = [
   { id: 'example', name: { de: 'Beispiel-Hotel (allgemein)', en: 'Example hotel (general)' }, build: adminId => starterContent(adminId) },
@@ -416,12 +438,12 @@ app.post('/api/setup', (req, res) => {
 app.post('/api/demo/start', (req, res) => {
   if (!req.isDemo) return bad(res, 'Not found', 404);
   const d = db();
-  if (d.users.length > 500) { resetDemo(); return res.status(409).json({ error: 'The demo was just reset – please try again.' }); }
+  if (d.users.length > 500) { resetDemo(req.sandbox); return res.status(409).json({ error: 'The demo was just reset – please try again.' }); }
   // three ways in: new employee, trainer, manager (the manager sees the sample team, feedback and settings that are safe in the demo)
   const as = ['trainer', 'manager'].includes(req.body?.as) ? req.body.as : 'staff';
   const n = String(Math.floor(1000 + Math.random() * 9000));
   const lang = LANGS.includes(req.body?.lang) ? req.body.lang : d.settings.defaultLang;
-  const NAME = { staff: 'Demo-Gast ', trainer: 'Demo-Trainer:in ', manager: 'Demo-Leitung ' }, ROLE = { staff: 'trainee', trainer: 'trainer', manager: 'admin' };
+  const NAME = req.sandbox?.shiftora ? { staff: 'Demo guest ', trainer: 'Demo trainer ', manager: 'Demo manager ' } : { staff: 'Demo-Gast ', trainer: 'Demo-Trainer:in ', manager: 'Demo-Leitung ' }, ROLE = { staff: 'trainee', trainer: 'trainer', manager: 'admin' };
   const u = { id: id('u'), name: NAME[as] + n, username: 'demo' + n + id(), pass: '', role: ROLE[as],
     department: as === 'manager' ? demoDepts(d.settings).mgmt : demoDepts(d.settings).front, startDate: now().slice(0, 10), createdAt: now(), active: true, lang, demo: true };
   d.users.push(u);
@@ -443,7 +465,7 @@ app.put('/api/embed', auth('settings.manage'), (req, res) => {
   const origins = (Array.isArray(b.origins) ? b.origins : []).map(o => String(o).trim().replace(/\/+$/, '')).filter(Boolean);
   const badOrigin = origins.find(o => !ORIGIN_RE.test(o));
   if (badOrigin) return bad(res, `"${badOrigin}" is not a website address. Use the form https://www.example.com`);
-  db().settings.embed = { demo: !!b.demo, origins, resetHours: Math.min(720, Math.max(1, Number(b.resetHours) || 24)),
+  db().settings.embed = { demo: !!b.demo, shiftora: !!b.shiftora, origins, resetHours: Math.min(720, Math.max(1, Number(b.resetHours) || 24)),
     template: TEMPLATES.some(x => x.id === b.template) ? b.template : '' };
   save();
   res.json(db().settings.embed);
@@ -476,7 +498,7 @@ app.post('/api/login', (req, res) => {
 app.post('/api/logout', (req, res) => {
   delete db().sessions[tokenOf(req)];
   save();
-  res.setHeader('Set-Cookie', `hh_session=; Path=${req.isDemo ? '/demo' : '/'}; Max-Age=0`);
+  res.setHeader('Set-Cookie', `hh_session=; Path=${req.isDemo ? req.demoBase : '/'}; Max-Age=0`);
   res.json({ ok: true });
 });
 // Permission groups: list (everyone needs the names) and edit (settings.manage)
@@ -1386,7 +1408,7 @@ function pruneSessions(store) {
   if (n) store.save();
 }
 pruneSessions(main);
-setInterval(() => { pruneSessions(main); pruneSessions(demoStore()); }, 60 * 60 * 1000).unref();
+setInterval(() => { pruneSessions(main); pruneSessions(demoStore()); pruneSessions(trialStore()); }, 60 * 60 * 1000).unref();
 
 const server = app.listen(PORT, () => console.log(`${brand.PRODUCT.name} running → http://localhost:${PORT}${main.loadedFrom.startsWith('backup') ? '  (started from ' + main.loadedFrom + ')' : ''}`));
 server.keepAliveTimeout = 65000; server.headersTimeout = 66000; // longer than typical load balancer idle timeouts
