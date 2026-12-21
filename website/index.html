@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shiftora</title>
-<meta name="claude:search" content="Marketing homepage for Shiftora, a staff platform for hotels and other shift-based companies. It presents onboarding plans, SOP wiki, training with exams, signed checklists, shift handovers, team chat and reports, with a product mock-up, a day-in-a-shift timeline, white-label branding, security details and an FAQ. Clean teal and white SaaS landing page.">
+<meta name="claude:search" content="Marketing homepage for Shiftora, a staff platform for hotels and other shift-based companies. It presents onboarding plans with trainer sign-off, training courses with exams and certificates, an SOP wiki, signed checklists, shift handovers, team chat and reports, with a product mock-up, a day-in-a-shift timeline, white-label branding, security details and an FAQ. Clean teal and white SaaS landing page.">
 <meta name="description" content="Shiftora brings onboarding, SOPs, training, checklists, shift handovers and team chat into one place for hotels and other shift-based teams.">
 <meta name="theme-color" content="#0f766e">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f766e'/%3E%3Cpath d='M39.37 17.84 A9 9 0 1 0 32 32' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M32 32 A9 9 0 1 1 24.63 46.16' fill='none' stroke='%2399f6e4' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='46.5' cy='13' r='4.2' fill='%23fbbf24'/%3E%3C/svg%3E">
@@ -159,6 +159,43 @@ nav .btn{height:40px;padding:0 16px;font-size:14.5px}
 @media (max-width:1000px){.mods{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.mods{grid-template-columns:minmax(0,1fr)}}
 
+/* learn */
+.learn{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+.pts{display:grid;gap:22px;margin-top:32px}
+.pts>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.pts svg{width:44px;height:44px;padding:11px;border-radius:12px;background:light-dark(#e8f5f3,#12302d);color:var(--accent)}
+.pts p{margin-top:4px;color:var(--muted);font-size:15.5px}
+.lstage{position:relative;padding:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.lstage::before{content:"";position:absolute;inset:0 0 0 0;border-radius:24px;background:var(--soft);border:1px solid var(--line)}
+.lcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 44px -30px rgba(11,59,55,.45);font-size:13.5px;line-height:1.45}
+.lcard small{color:var(--muted);font-size:12px;display:block}
+.plan{padding:20px 20px 10px;grid-column:1/-1}
+.lh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.lh b{font-size:17px;letter-spacing:-.01em}
+.bigprog{height:8px;border-radius:99px;background:light-dark(#e5eceb,#1d2f2d);margin:16px 0 8px;overflow:hidden}
+.bigprog b{display:block;height:100%;background:var(--teal);border-radius:99px}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.steps2{list-style:none;margin:14px 0 0;padding:0}
+.steps2 li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.steps2 li i{width:18px;height:18px;border-radius:50%;border:2px solid light-dark(#c8d3d1,#36504d);display:grid;place-items:center}
+.steps2 li.ok i{background:var(--teal);border-color:var(--teal)}
+.steps2 li.ok i::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.steps2 li.now i{border-color:var(--amber);box-shadow:0 0 0 4px light-dark(#fff4dc,#33270c)}
+.steps2 li.ok b{color:var(--muted);font-weight:500}
+.steps2 em{font-style:normal;font-size:12px;color:var(--muted)}
+.steps2 li.now em{color:light-dark(#9a5b00,#fbbf24);font-weight:600}
+.exam{padding:18px}
+.score{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.score b{font-size:34px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.bar2{position:relative;height:8px;border-radius:99px;background:light-dark(#e5eceb,#1d2f2d);margin-bottom:6px}
+.bar2 b{display:block;height:100%;border-radius:99px;background:var(--teal-2)}
+.bar2 i{position:absolute;top:-4px;width:2px;height:16px;background:var(--ink);border-radius:2px}
+.due{display:flex;align-items:center;gap:12px;padding:18px}
+.due svg{width:34px;height:34px;padding:8px;border-radius:10px;background:light-dark(#fff4dc,#33270c);color:light-dark(#9a5b00,#fbbf24);flex:none}
+.due b{display:block}
+@media (max-width:900px){.learn{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.lstage{padding:14px;grid-template-columns:minmax(0,1fr)}}
+
 /* brand section */
 .brandband{background:var(--soft);border-block:1px solid var(--line)}
 .split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(36px,6vw,80px);align-items:center}
@@ -166,20 +203,26 @@ nav .btn{height:40px;padding:0 16px;font-size:14.5px}
 .ticks{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
 .ticks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px}
 .ticks svg{width:20px;height:20px;color:var(--accent);margin-top:2px}
-.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.mini{border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 40px -28px rgba(11,59,55,.45);font-size:12.5px}
-.mini .t{display:flex;align-items:center;gap:8px;padding:13px 12px;background:#14201f;color:#fff;font-weight:600}
-.mini .t b{width:24px;height:24px;border-radius:7px;flex:none;display:grid;place-items:center;font-size:10px;color:var(--fg)}
-.mini .c{padding:18px 14px 16px;display:grid;gap:10px}
-.mini .c i{display:block;height:8px;border-radius:99px;background:light-dark(#e5eceb,#1d2f2d)}
-.mini .c i.a{background:var(--c);width:70%}
-.mini .c span{display:inline-flex;align-self:start;justify-self:start;background:var(--c);color:var(--fg);font-weight:600;border-radius:8px;padding:8px 14px;margin-top:8px}
-.mini .c u{display:flex;gap:6px;text-decoration:none;margin-top:4px}.mini .c u em{flex:1;height:34px;border-radius:8px;background:light-dark(#f1f5f4,#1a2b2a);border:1px solid var(--line)}.mini .c u em:first-child{background:color-mix(in srgb,var(--c) 14%,var(--card));border-color:color-mix(in srgb,var(--c) 30%,var(--card))}
-.minis .mini:nth-child(2){transform:translateY(-20px)}
-@media (max-width:480px){.minis .mini:nth-child(2){transform:none}}
-.mini figcaption{padding:0 14px 14px;color:var(--muted)}
-.mini{margin:0}
-@media (max-width:480px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}.minis .mini:last-child{display:none}}
+.bhead{align-items:start;margin-bottom:clamp(36px,5vw,56px)}.bhead .ticks{margin-top:20px}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px)}
+.mini{margin:0;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 30px 50px -36px rgba(11,59,55,.45);overflow:hidden;display:flex;flex-direction:column}
+.mini .lg{display:flex;align-items:center;gap:12px;padding:22px 22px 18px;border-bottom:1px solid var(--line)}
+.mini .lg svg{width:40px;height:40px;flex:none}
+.mini .wm{line-height:1.1}
+.mini .wm small{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;letter-spacing:0;font-family:Inter,system-ui,sans-serif;font-weight:500;font-style:normal;text-transform:none}
+.mini .body2{padding:20px 22px 22px;display:grid;gap:14px;flex:1}
+.mini .hi2{font-size:15px;font-weight:600}
+.mini .hi2 small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.mini .pr{font-size:12.5px;color:var(--muted)}
+.mini .pr div{height:7px;border-radius:99px;background:light-dark(#e9eeed,#1d2f2d);margin-top:6px;overflow:hidden}
+.mini .pr b{display:block;height:100%;border-radius:99px;background:var(--c)}
+.mini .row{display:flex;align-items:center;gap:10px;font-size:13px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--c) 9%,var(--card));border:1px solid color-mix(in srgb,var(--c) 22%,var(--card))}
+.mini .row i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.mini .go{justify-self:start;background:var(--c);color:var(--fg);font-weight:600;font-size:13.5px;border-radius:9px;padding:10px 16px}
+.mini figcaption{display:flex;align-items:center;gap:8px;padding:14px 22px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mini figcaption i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+@media (max-width:900px){.minis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.minis .mini:last-child{display:none}}
+@media (max-width:560px){.minis{grid-template-columns:minmax(0,1fr)}.minis .mini:last-child{display:flex}}
 
 /* trust */
 .trust{background:var(--deep);color:#e7f4f2}
@@ -265,8 +308,9 @@ footer{border-top:1px solid var(--line);margin-top:clamp(64px,9vw,120px);padding
   <nav class="wrap" aria-label="Main">
     <a class="logo" href="#top" aria-label="Shiftora home"><svg viewBox="0 0 210 64" role="img" aria-hidden="true"><use href="#logo"/></svg></a>
     <div class="links">
-      <a href="#product">Product</a>
-      <a href="#day">How teams use it</a>
+      <a href="#learn">Onboarding and training</a>
+      <a href="#day">Daily operations</a>
+      <a href="#product">All features</a>
       <a href="#branding">Your brand</a>
       <a href="#security">Security</a>
       <a href="#faq">FAQ</a>
@@ -282,12 +326,12 @@ footer{border-top:1px solid var(--line);margin-top:clamp(64px,9vw,120px);padding
 <section class="hero">
   <div class="wrap grid">
     <div class="intro">
-      <h1>Every shift starts with a team that knows what to do.</h1>
+      <h1>Onboard, train and run every shift in one place.</h1>
       <div>
-      <p class="lead">Shiftora puts onboarding, procedures, training, checklists and shift handovers in one place, so new staff get up to speed faster and nothing gets lost between the morning and the night shift.</p>
+      <p class="lead">Shiftora gives every new hire a clear plan from day one, turns your procedures into short courses with real exams, and keeps checklists and handovers running between shifts.</p>
       <div class="cta">
         <a class="btn pri" href="/demo/">Try the live demo <svg><use href="#i-arrow"/></svg></a>
-        <a class="btn sec" href="#start">See how setup works</a>
+        <a class="btn sec" href="#learn">How onboarding works</a>
       </div>
       <ul class="facts">
         <li><svg><use href="#i-check"/></svg>No account needed for the demo</li>
@@ -373,11 +417,48 @@ footer{border-top:1px solid var(--line);margin-top:clamp(64px,9vw,120px);padding
   <p class="note">Sample hotel and people, made up for this page.</p>
 </section>
 
-<section class="band" id="day">
+<section class="band" id="learn">
+  <div class="wrap split learn">
+    <div>
+      <h2>Onboarding and training that new staff actually finish.</h2>
+      <p class="lead" style="margin-top:16px">The first weeks decide whether someone stays. Shiftora turns them into a plan with a clear next step, short lessons they can do between guests, and a trainer who sees exactly where each person is.</p>
+      <div class="pts">
+        <div><svg><use href="#i-cap"/></svg><div><h3>A plan for every new hire</h3><p>Day-by-day steps per department: what to read, what to learn and what to practise, signed off by the trainer.</p></div></div>
+        <div><svg><use href="#i-spark"/></svg><div><h3>Short lessons, real exams</h3><p>Courses built from your own procedures, with quizzes, a final exam and a pass mark you set. Every answer explains why.</p></div></div>
+        <div><svg><use href="#i-file"/></svg><div><h3>Certificates and refreshers on time</h3><p>Dated certificates for mandatory training, reminders before they expire and a report ready for any inspection.</p></div></div>
+      </div>
+    </div>
+    <div class="lstage" aria-label="A trainee's onboarding plan, a passed final exam and an upcoming refresher" role="img">
+      <div class="lcard plan">
+        <div class="lh"><div><small>Onboarding plan · Front office</small><b>Jonas Wimmer</b></div><span class="pill">Week 1 of 3</span></div>
+        <div class="bigprog"><b style="width:40%"></b></div>
+        <div class="meta"><span>6 of 15 steps</span><span>Trainer: Sofia Novak</span></div>
+        <ol class="steps2">
+          <li class="ok"><i></i><div><b>Welcome tour and house rules</b><small>Read · Mon</small></div><em>Done</em></li>
+          <li class="ok"><i></i><div><b>Check-in, IDs and registration</b><small>Lesson and quiz · Tue</small></div><em>Done</em></li>
+          <li class="ok"><i></i><div><b>First check-in with a guest</b><small>Practice · signed off by Sofia</small></div><em>Done</em></li>
+          <li class="now"><i></i><div><b>Payments and the cash float</b><small>Lesson · 12 min</small></div><em>Today</em></li>
+          <li><i></i><div><b>Room changes and complaints</b><small>Lesson and role play · Thu</small></div><em>Thu</em></li>
+        </ol>
+      </div>
+      <div class="lcard exam">
+        <small>Front desk basics · Final exam</small>
+        <div class="score"><b>92%</b><span class="pill">Passed</span></div>
+        <div class="mark"><div class="bar2"><b style="width:92%"></b><i style="left:85%"></i></div><small>Pass mark 85%</small></div>
+      </div>
+      <div class="lcard due">
+        <svg><use href="#i-file"/></svg>
+        <div><b>Fire safety refresher</b><small>Due in 14 days · 3 people</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="day" style="padding-top:0">
   <div class="wrap">
     <div class="head">
-      <h2>Built around a real day of shifts.</h2>
-      <p class="lead">Hotels never close, and neither does the work. Shiftora follows the day from the first handover to the night audit, so each person sees what matters for their shift.</p>
+      <h2>Then it carries the team through every shift.</h2>
+      <p class="lead">Once people are trained, the same app runs their working day. Shiftora follows it from the first handover to the night audit, so each person sees what matters for their shift.</p>
     </div>
     <div class="day">
       <div class="slot"><time>06:45</time><h3 data-t="06:45">Handover</h3><p>The night shift leaves open items, arrivals and cash notes. The morning team reads and confirms them.</p></div>
@@ -400,17 +481,18 @@ footer{border-top:1px solid var(--line);margin-top:clamp(64px,9vw,120px);padding
 </section>
 
 <section class="band brandband" id="branding">
-  <div class="wrap split">
-    <div>
-      <h2>Your name and colours on every screen.</h2>
-      <p class="lead" style="margin-top:16px">Staff should feel they are using their hotel's own app. Upload your logo, pick your brand colour, and Shiftora takes care of the rest, including readable text on light and dark colours.</p>
+  <div class="wrap">
+    <div class="split bhead">
+      <div><h2>Your logo, your name, your colours.</h2></div>
+      <div><p class="lead">Staff should feel they are using their hotel's own app. Upload your logo and pick your brand colour. Shiftora handles the rest, including readable text on light and dark colours.</p>
       <ul class="ticks">
         <li><svg><use href="#i-check"/></svg><span>Logo, colour and name on sign-in, menus, emails and PDFs</span></li>
         <li><svg><use href="#i-check"/></svg><span>One group with several hotels, each with its own staff and content</span></li>
         <li><svg><use href="#i-check"/></svg><span>Start from a ready-made template and change what you need</span></li>
-      </ul>
+      </ul></div>
     </div>
     <div class="minis" id="minis"></div>
+    <p class="note" style="padding-bottom:0">Example hotels and logos, made up for this page.</p>
   </div>
 </section>
 
@@ -468,9 +550,9 @@ footer{border-top:1px solid var(--line);margin-top:clamp(64px,9vw,120px);padding
     <div class="fgrid">
       <div>
         <a class="logo" href="#top" aria-label="Shiftora home"><svg viewBox="0 0 210 64" aria-hidden="true"><use href="#logo"/></svg></a>
-        <p class="about">Onboarding, training and daily operations for hotels and other teams that work in shifts.</p>
+        <p class="about">Onboarding, training and daily operations for hotels and every team that works in shifts.</p>
       </div>
-      <div><h4>Product</h4><ul><li><a href="#product">Features</a></li><li><a href="#day">How teams use it</a></li><li><a href="#branding">Your brand</a></li><li><a href="/demo/">Live demo</a></li></ul></div>
+      <div><h4>Product</h4><ul><li><a href="#learn">Onboarding and training</a></li><li><a href="#day">Daily operations</a></li><li><a href="#product">All features</a></li><li><a href="#branding">Your brand</a></li><li><a href="/demo/">Live demo</a></li></ul></div>
       <div><h4>Trust</h4><ul><li><a href="#security">Security</a></li><li><a href="#faq">FAQ</a></li></ul></div>
       <div><h4>Account</h4><ul><li><a href="/">Sign in</a></li><li><a href="/demo/?as=staff">Demo as new employee</a></li><li><a href="/demo/?as=trainer">Demo as trainer</a></li></ul></div>
     </div>
@@ -495,16 +577,31 @@ footer{border-top:1px solid var(--line);margin-top:clamp(64px,9vw,120px);padding
   ];
   document.getElementById('mods').innerHTML = mods.map(([i, t, d]) => `<div class="mod">${icon(i)}<h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
 
+  // made-up example hotels, each with its own logo
   const minis = [
-    ['Harbour Hotel', '#0f766e', '#ffffff', 'Teal'],
-    ['Alpenhof Resort', '#fbc71e', '#1c1c1c', 'Yellow'],
-    ['Riverside Suites', '#4338ca', '#ffffff', 'Indigo'],
+    { name: 'Harbour Hotel', sub: 'Staff academy', c: '#0f766e', fg: '#ffffff', hex: '#0F766E',
+      wm: 'font-weight:700;font-size:18px;letter-spacing:-.02em',
+      logo: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#0f766e"/><path d="M9 21c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2 2.2-2 4.4-2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M9 27c2.2 0 2.2-2 4.4-2s2.2 2 4.4 2 2.2-2 4.4-2 2.2 2 4.4 2 2.2-2 4.4-2" fill="none" stroke="#99f6e4" stroke-width="2.2" stroke-linecap="round"/><path d="M20 8v8M16.5 11.5h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      user: 'Anna', step: 'Payments and the cash float', pct: 64 },
+    { name: 'ALPENHOF', sub: 'Resort · Team portal', c: '#e3a008', fg: '#1c1407', hex: '#E3A008',
+      wm: 'font-weight:800;font-size:16px;letter-spacing:.16em',
+      logo: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#1c1407"/><path d="M6 30l9-14 5 7 4-5 10 12z" fill="#e3a008"/><path d="M15 16l2.6 4-2.6-1-2.4 1z" fill="#fff"/><circle cx="29" cy="11" r="3" fill="#fde68a"/></svg>`,
+      user: 'Lukas', step: 'Ski room and guest equipment', pct: 38 },
+    { name: 'Riverside', sub: 'Suites · Learning', c: '#4338ca', fg: '#ffffff', hex: '#4338CA',
+      wm: 'font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;font-size:21px;letter-spacing:-.01em',
+      logo: `<svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="19" fill="none" stroke="#4338ca" stroke-width="2"/><path d="M9 24a11 11 0 0 1 22 0" fill="none" stroke="#4338ca" stroke-width="2.4"/><path d="M13 24v-3M20 24v-6M27 24v-3" stroke="#4338ca" stroke-width="2"/><path d="M8 29c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round"/></svg>`,
+      user: 'Mei', step: 'Late check-out and upgrades', pct: 82 },
   ];
-  document.getElementById('minis').innerHTML = minis.map(([n, c, fg, label]) => `
-    <figure class="mini" style="--c:${c};--fg:${fg}">
-      <div class="t"><b style="background:${c}">${esc(n[0])}</b>${esc(n)}</div>
-      <div class="c"><i class="a"></i><i></i><i style="width:80%"></i><u><em></em><em></em><em></em></u><span>Sign off</span></div>
-      <figcaption>${esc(label)} brand colour</figcaption>
+  document.getElementById('minis').innerHTML = minis.map(m => `
+    <figure class="mini" style="--c:${m.c};--fg:${m.fg}">
+      <div class="lg">${m.logo}<div class="wm" style='${m.wm}'>${esc(m.name)}<small>${esc(m.sub)}</small></div></div>
+      <div class="body2">
+        <div class="hi2">Welcome back, ${esc(m.user)}<small>Front office onboarding</small></div>
+        <div class="pr">${m.pct}% complete<div><b style="width:${m.pct}%"></b></div></div>
+        <div class="row"><i></i>Next: ${esc(m.step)}</div>
+        <span class="go">Continue training</span>
+      </div>
+      <figcaption><i></i>Brand colour ${m.hex}</figcaption>
     </figure>`).join('');
 
   const trust = [
