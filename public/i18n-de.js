@@ -1542,4 +1542,5 @@ Object.assign(DE, {
   "Send one of these links – it opens the demo straight away in that role, with a sample team, events and guest feedback.": "Schicke einen dieser Links – er öffnet die Demo sofort in dieser Rolle, mit Beispiel-Team, Veranstaltungen und Gästefeedback.",
   "Copy link": "Link kopieren",
   "New employee": "Neue:r Mitarbeiter:in",
+  "Searched for": "Gesucht nach",
 });

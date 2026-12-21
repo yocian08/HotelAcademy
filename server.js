@@ -41,6 +41,11 @@ if (main.data.settings && !main.data.settings.themeV) {
   if (/jufa/i.test(s.hotelName || '') && (!s.logo || s.logo.length <= 2)) { s.logo = '/img/jufa-logo.png'; s.accent = '#fbc71e'; }
   s.themeV = 2; main.save();
 }
+// Improved help pages: pages nobody edited get the new text (edited pages are left alone).
+if (main.data.settings && Array.isArray(main.data.wiki)) {
+  const n = require('./lib/templates/jufa-house').refreshPages(main.data, new Date().toISOString());
+  if (n) { main.save(); console.log('Help pages updated:', n); }
+}
 // Logos saved as embedded image text (older versions) become a real image file; a cut-off (broken) one is replaced.
 if (main.data.settings && /^data:image\//.test(main.data.settings.logo || '')) {
   const s = main.data.settings;
