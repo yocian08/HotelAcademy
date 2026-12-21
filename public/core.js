@@ -566,7 +566,7 @@ async function renderAuth() {
   }
   if (!st.setup) {
     app.innerHTML = `<div class="auth"><div class="card stack">
-      <div class="brand"><div class="logo">${esc((st.product || 'S').slice(0, 1).toUpperCase())}</div><div>${t('Welcome to {0}', esc(st.product || ''))}<small>${t("Let's set up your company – takes 1 minute")}</small></div></div>
+      <div class="brand"><div class="logo">${esc((st.product || 'T').slice(0, 1).toUpperCase())}</div><div>${t('Welcome to {0}', esc(st.product || ''))}<small>${t("Let's set up your company – takes 1 minute")}</small></div></div>
       ${st.setupKey ? `<label class="f"><span>${t('Setup key')}</span><input type="password" id="s-key" autocomplete="off"><small>${t('Protects a new installation. You find it in your hosting settings (SETUP_TOKEN) or in the server log.')}</small></label>` : ''}
       <label class="f"><span>${t('Company or hotel name')}</span><input type="text" id="s-hotel" placeholder="e.g. Grand Harbour Hotel"></label>
       <label class="f"><span>Your name</span><input type="text" id="s-name" placeholder="e.g. Maria Lopez"></label>
@@ -617,7 +617,7 @@ function applyTheme(s) {
   }
   const fav = document.querySelector('link[rel=icon]');
   if (fav && isImgLogo(s.logo)) fav.href = s.logo;
-  const product = s.product || window.__product || 'ShiftReady';
+  const product = s.product || window.__product || 'Teamkeys';
   document.title = s.hotelName ? s.hotelName + ' · ' + product : product;
   const tc = document.querySelector('meta[name=theme-color]');
   if (tc && s.accent) tc.content = s.accent;
