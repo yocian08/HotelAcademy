@@ -146,6 +146,9 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// ---------- last seen and last activity of each person (for trainers and managers) ----------
+app.use('/api', require('./lib/checkin').activity({ db: getDb, save, pick }));
+
 // ---------- audit log: every change made through the API is recorded (who, what, when – never the content) ----------
 const AUDIT_SKIP = [/^\/api\/tours\/[^/]+\/seen$/, /^\/api\/me\/lang$/, /^\/api\/courses\/[^/]+\/lessons\//];
 app.use('/api', (req, res, next) => {
@@ -1282,7 +1285,9 @@ app.get('/api/stats', auth('dashboard.view'), (req, res) => {
     return { id: u.id, name: u.name, department: u.department, role: u.role, startDate: u.startDate,
       onboarding: ob ? Math.round(100 * ob.done / Math.max(1, ob.total)) : null,
       coursesPassed: ps.filter(passed).length, avgBest: scores.length && !wc ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
-      wikiRead: L.readsOf(u.id).length, checklists: L.submissionsOf(u.id).length };
+      wikiRead: L.readsOf(u.id).length, checklists: L.submissionsOf(u.id).length,
+      // works council setting on: no tracking of when someone was online or what they did
+      lastSeen: wc ? null : u.lastSeen || null, lastActivity: wc ? null : u.lastActivity || null };
   });
   // checklist submissions per day, last 14 days
   const days = [];
@@ -1333,6 +1338,7 @@ require('./lib/glossary')(app, { db, save, id, now, auth, bad, str, tx, hasText 
 require('./lib/phrases')(app, { db, save, id, now, auth, bad, str, tx, hasText });
 require('./lib/scenarios')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
 const survivalSheet = require('./lib/survival')(app, { db, save, now, auth, bad, str, tx, hasText, can });
+require('./lib/checkin')(app, { db, save, id, now, auth, bad, str, can, homeOf, userHere, recordHere, pick });
 require('./lib/asks')(app, { db, save, id, now, auth, bad, str, can, homeOf, recordHere, userHere, extraNotes, sheet: survivalSheet });
 require('./lib/drills')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, userHere });
 require('./lib/fivestar')(app, { db, save, id, now, auth, bad, str, tx, hasText, can, homeOf, recordHere });

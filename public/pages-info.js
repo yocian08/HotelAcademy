@@ -49,6 +49,10 @@ function openNotice(n) {
 async function afterSignIn() {
   try {
     if (!S.me.techLevel && !sessionStorage.getItem('hh-techq-later')) await techLevelModal();
+    if (S.me.role === 'trainee' && !sessionStorage.getItem('hh-checkin-later-' + today())) {
+      const c = await GET('/api/checkin/today?date=' + today()).catch(() => null);
+      if (c && c.ask) await checkinModal();
+    }
     await refreshNotices();
     for (const n of noticeCache.filter(x => !x.readByMe && isUrgent(x))) await openNotice(n);
     if (can('checklists.use', 'handover.use') && !sessionStorage.getItem('hh-takeover-later')) {
@@ -72,6 +76,32 @@ async function techLevelModal() {
   $$('[data-lvl]', back).forEach(b => b.onclick = act(async () => { await setTechLevel(b.dataset.lvl); $('[data-x]', back).click(); }));
   await shown;
   if (!S.me.techLevel) sessionStorage.setItem('hh-techq-later', '1');
+}
+/** Trainees, once a day: how are you, how is Shiji going? The answer goes to their trainer, buddy and manager. */
+const MOOD = ['Very bad', 'Not so good', 'OK', 'Good', 'Very good'];
+const SHIJI = ['Not at all', 'Hard', 'So-so', 'Well', 'Very well'];
+async function checkinModal() {
+  const scale = (name, labels) => `<div class="ci-scale" data-q="${name}" role="radiogroup">${labels.map((l, i) =>
+    `<button type="button" class="ci-opt" role="radio" aria-checked="false" data-v="${i + 1}"><b>${i + 1}</b><span>${t(l)}</span></button>`).join('')}</div>`;
+  const ans = { mood: 0, shiji: 0 };
+  const shown = modal(t('How are you today?'), `<div class="stack ci">
+      <p class="muted small" style="margin:0">${t('A quick check-in, once a day. Your trainer, your buddy and your manager see your answer, so they can help you.')}</p>
+      <div><b>${t('How are you today?')}</b>${scale('mood', MOOD)}</div>
+      <div><b>${t('How are you getting on with Shiji?')}</b>${scale('shiji', SHIJI)}</div>
+      <label class="f"><span>${t('Anything you want to tell them? (optional)')}</span><textarea id="ci-note" rows="2" maxlength="500"></textarea></label>
+    </div>`, { actions: [{ label: t('Later') }, { label: t('Send'), primary: true, onClick: async () => {
+      if (!ans.mood || !ans.shiji) throw new Error(t('Please answer both questions'));
+      await POST('/api/checkin', { mood: ans.mood, shiji: ans.shiji, note: $('#ci-note').value, date: today() });
+      toast(t('Thank you! Your trainer can see it.'));
+    } }] });
+  const back = [...document.querySelectorAll('.modal-back')].pop();
+  $$('.ci-scale', back).forEach(sc => $$('.ci-opt', sc).forEach(b => b.onclick = () => {
+    ans[sc.dataset.q] = Number(b.dataset.v);
+    $$('.ci-opt', sc).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+  }));
+  await shown;
+  // "Later" or ✕: ask again tomorrow (or at the next sign-in today if the app is opened fresh)
+  sessionStorage.setItem('hh-checkin-later-' + today(), '1');
 }
 async function setTechLevel(lvl) {
   const me = await PUT('/api/me/prefs', { techLevel: lvl, simpleMenu: lvl === 'beginner' });

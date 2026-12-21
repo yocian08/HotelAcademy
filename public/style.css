@@ -2376,3 +2376,11 @@ mark.sv-gap { background: #fff1b8; color: #7a5200; border: 1px dashed #e0a800; b
 .tq-opt { width: 100%; height: auto; min-height: 64px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; text-align: left; white-space: normal; }
 .tq-opt b { font-size: 16px; }
 .tq-opt span { font-weight: 400; font-size: 14px; color: var(--muted, #6b6b6b); }
+
+/* daily check-in for trainees: 1–5 buttons */
+.ci-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.ci-opt { display: flex; flex-direction: column; align-items: center; gap: 2px; height: auto; min-height: 64px; padding: 8px 4px; white-space: normal; text-align: center; }
+.ci-opt b { font-size: 18px; }
+.ci-opt span { font-size: 12px; font-weight: 400; color: var(--muted, #6b6b6b); line-height: 1.2; }
+.ci-opt.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ci-opt.on span { color: #fff; }

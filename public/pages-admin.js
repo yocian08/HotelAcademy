@@ -3,11 +3,15 @@
 /* ---------------- STATISTICS ---------------- */
 route('stats', async page => {
   if (!can('dashboard.view')) return (location.hash = '#/home');
-  const [d, dash] = await Promise.all([GET('/api/stats'), GET('/api/academy/dashboard')]);
+  const [d, dash, team] = await Promise.all([GET('/api/stats'), GET('/api/academy/dashboard'), GET('/api/checkins/team').catch(() => ({ rows: [] }))]);
   const maxDay = Math.max(1, ...d.days.map(x => x.count));
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>Training dashboard</h1><p>How training, reading and checklists are going across the team.</p></div><button class="btn no-print" data-act="print">Print</button></div>
     ${trainingDashboard(dash)}
+    ${team.rows.length ? `<div class="section"><h2>${t('How the trainees are doing')}</h2><p class="muted" style="margin-top:-6px">${t('Daily check-in of each trainee: how they feel and how they get on with Shiji (1 = bad, 5 = very good). Low answers are at the top – have a short talk with them.')}</p>
+      <div class="list">${team.rows.map(r => `<div class="li"><div class="grow"><div class="t">${esc(r.name)}${r.department ? ` <span class="muted small">· ${esc(r.department)}</span>` : ''}${r.last && r.last.low ? ` <span class="pill bad">${t('Have a talk')}</span>` : ''}</div>
+        <div class="s">${r.last ? `${t('Feeling')} <b>${r.last.mood}/5</b> · Shiji <b>${r.last.shiji}/5</b> · ${esc(fmtDate(r.last.date))}${r.last.note ? ` · „${esc(r.last.note)}“` : ''}` : t('No check-in in the last 14 days')}</div></div>
+        <button class="btn ghost sm" data-ci="${r.userId}">${t('History')}</button></div>`).join('')}</div></div>` : ''}
     <h2 class="section" style="margin-bottom:12px">${t('Activity')}</h2>
     <div class="grid c4">
       ${[['Active staff', d.totals.staff], ['Published courses', d.totals.courses], ['Wiki pages', d.totals.wiki], ['Signed checklists', d.totals.submissions], ['Threads', d.totals.threads]]
@@ -29,13 +33,20 @@ route('stats', async page => {
   </div>`;
   const drawPeople = dep => {
     const list = d.people.filter(p => !dep || p.department === dep);
-    $('#ppl').innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Department</th><th>Started</th><th>Onboarding</th><th>Courses passed</th><th>Avg best score</th><th>Pages read</th><th>Checklists</th></tr></thead><tbody>
+    $('#ppl').innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Department</th><th>Started</th><th>Onboarding</th><th>Courses passed</th><th>Avg best score</th><th>Pages read</th><th>Checklists</th>${d.worksCouncil ? '' : `<th>${t('Last seen')}</th><th>${t('Last activity')}</th>`}</tr></thead><tbody>
       ${list.map(p => `<tr><td><div class="row" style="flex-wrap:nowrap"><div class="avatar" style="width:26px;height:26px;font-size:10px">${initials(p.name)}</div><b>${esc(p.name)}</b></div></td><td>${esc(p.department || '–')}</td><td>${fmtDate(p.startDate)}</td>
         <td style="min-width:120px">${p.onboarding === null ? '<span class="muted">No plan</span>' : progressBar(p.onboarding, p.onboarding === 100) + `<span class="muted small">${p.onboarding}%</span>`}</td>
-        <td>${p.coursesPassed}</td><td>${p.avgBest ?? '–'}${p.avgBest !== null ? '%' : ''}</td><td>${p.wikiRead}</td><td>${p.checklists}</td></tr>`).join('')}</tbody></table></div>`;
+        <td>${p.coursesPassed}</td><td>${p.avgBest ?? '–'}${p.avgBest !== null ? '%' : ''}</td><td>${p.wikiRead}</td><td>${p.checklists}</td>${d.worksCouncil ? '' : `<td class="small" style="white-space:nowrap">${p.lastSeen ? esc(ago(p.lastSeen)) : '<span class="muted">' + t('never') + '</span>'}</td>
+        <td class="small" style="min-width:180px">${p.lastActivity ? `${esc(L(p.lastActivity))}<div class="muted">${esc(ago(p.lastActivity.at))}</div>` : '<span class="muted">–</span>'}</td>`}</tr>`).join('')}</tbody></table></div>`;
   };
   $('#pdep').onchange = e => drawPeople(e.target.value);
   drawPeople('');
+  $$('[data-ci]').forEach(b => b.onclick = act(async () => {
+    const h = await GET('/api/checkins?userId=' + encodeURIComponent(b.dataset.ci));
+    modal(t('Check-ins of {0}', h.name), h.list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t('Date')}</th><th>${t('Feeling')}</th><th>Shiji</th><th>${t('Note')}</th></tr></thead><tbody>
+      ${h.list.map(c => `<tr><td style="white-space:nowrap">${esc(fmtDate(c.date))}</td><td><span class="pill ${c.mood <= 2 ? 'bad' : c.mood >= 4 ? 'ok' : ''}">${c.mood}/5</span></td><td><span class="pill ${c.shiji <= 2 ? 'bad' : c.shiji >= 4 ? 'ok' : ''}">${c.shiji}/5</span></td><td class="small">${esc(c.note || '')}</td></tr>`).join('')}</tbody></table></div>`
+      : `<p class="muted">${t('No check-ins yet.')}</p>`, { actions: [{ label: t('Close') }] });
+  }));
 });
 
 /* ---------------- PEOPLE ---------------- */
