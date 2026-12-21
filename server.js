@@ -56,6 +56,12 @@ if (main.data.settings && /^data:image\//.test(main.data.settings.logo || '')) {
   main.save();
   console.log('Logo repaired →', s.logo);
 }
+// New help pages (common sense at the desk): JUFA hotels get the ones they are missing.
+if (main.data.settings && Array.isArray(main.data.wiki)) {
+  const house = require('./lib/templates/jufa-house'), howto = require('./lib/templates/jufa-howto');
+  const n = house.addPages(main.data, new Date().toISOString(), id, [...house.wiki(), ...howto.wiki()]);
+  if (n) { main.save(); console.log('New help pages added:', n); }
+}
 const embedCfg = () => main.data.settings?.embed || { demo: false, origins: [], resetHours: 24 };
 app.use((req, res, next) => {
   const cfg = embedCfg();
