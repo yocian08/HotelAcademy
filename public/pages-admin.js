@@ -10,7 +10,7 @@ route('stats', async page => {
     ${trainingDashboard(dash)}
     ${team.rows.length ? `<div class="section"><h2>${t('How the trainees are doing')}</h2><p class="muted" style="margin-top:-6px">${t('Daily check-in of each trainee: how they feel and how they get on with Shiji (1 = bad, 5 = very good). Low answers are at the top – have a short talk with them.')}</p>
       <div class="list">${team.rows.map(r => `<div class="li"><div class="grow"><div class="t">${esc(r.name)}${r.department ? ` <span class="muted small">· ${esc(r.department)}</span>` : ''}${r.last && r.last.low ? ` <span class="pill bad">${t('Have a talk')}</span>` : ''}</div>
-        <div class="s">${r.last ? `${t('Feeling')} <b>${r.last.mood}/5</b> · Shiji <b>${r.last.shiji}/5</b> · ${esc(fmtDate(r.last.date))}${r.last.note ? ` · „${esc(r.last.note)}“` : ''}` : t('No check-in in the last 14 days')}</div></div>
+        <div class="s">${r.last ? `${t('Feeling')} <b>${r.last.mood}/5</b> · ${pmsName(true)} <b>${r.last.shiji}/5</b> · ${esc(fmtDate(r.last.date))}${r.last.note ? ` · „${esc(r.last.note)}“` : ''}` : t('No check-in in the last 14 days')}</div></div>
         <button class="btn ghost sm" data-ci="${r.userId}">${t('History')}</button></div>`).join('')}</div></div>` : ''}
     <h2 class="section" style="margin-bottom:12px">${t('Activity')}</h2>
     <div class="grid c4">
@@ -43,7 +43,7 @@ route('stats', async page => {
   drawPeople('');
   $$('[data-ci]').forEach(b => b.onclick = act(async () => {
     const h = await GET('/api/checkins?userId=' + encodeURIComponent(b.dataset.ci));
-    modal(t('Check-ins of {0}', h.name), h.list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t('Date')}</th><th>${t('Feeling')}</th><th>Shiji</th><th>${t('Note')}</th></tr></thead><tbody>
+    modal(t('Check-ins of {0}', h.name), h.list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>${t('Date')}</th><th>${t('Feeling')}</th><th>${pmsName(true)}</th><th>${t('Note')}</th></tr></thead><tbody>
       ${h.list.map(c => `<tr><td style="white-space:nowrap">${esc(fmtDate(c.date))}</td><td><span class="pill ${c.mood <= 2 ? 'bad' : c.mood >= 4 ? 'ok' : ''}">${c.mood}/5</span></td><td><span class="pill ${c.shiji <= 2 ? 'bad' : c.shiji >= 4 ? 'ok' : ''}">${c.shiji}/5</span></td><td class="small">${esc(c.note || '')}</td></tr>`).join('')}</tbody></table></div>`
       : `<p class="muted">${t('No check-ins yet.')}</p>`, { actions: [{ label: t('Close') }] });
   }));
