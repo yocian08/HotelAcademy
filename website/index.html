@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shiftora</title>
+<meta name="claude:search" content="Marketing homepage for Shiftora, a staff platform for hotels and other shift-based companies. It presents onboarding plans, SOP wiki, training with exams, signed checklists, shift handovers, team chat and reports, with a product mock-up, a day-in-a-shift timeline, white-label branding, security details and an FAQ. Clean teal and white SaaS landing page.">
+<meta name="description" content="Shiftora brings onboarding, SOPs, training, checklists, shift handovers and team chat into one place for hotels and other shift-based teams.">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230f766e'/%3E%3Cpath d='M39.37 17.84 A9 9 0 1 0 32 32' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M32 32 A9 9 0 1 1 24.63 46.16' fill='none' stroke='%2399f6e4' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='46.5' cy='13' r='4.2' fill='%23fbbf24'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+:root{
+  color-scheme:light dark;
+  --teal:#0f766e; --teal-2:#14b8a6; --mint:#99f6e4; --amber:#f59e0b; --deep:#0b3b37;
+  --bg:light-dark(#ffffff,#0b1414);
+  --soft:light-dark(#f3f7f6,#101d1c);
+  --ink:light-dark(#0f172a,#e8efee);
+  --muted:light-dark(#4b5563,#9fb2b0);
+  --line:light-dark(#e3e9e8,#1f302e);
+  --card:light-dark(#ffffff,#132322);
+  --accent:light-dark(#0f766e,#2dd4bf);
+  --on-accent:light-dark(#ffffff,#05201d);
+  --r:14px;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;letter-spacing:-.022em;line-height:1.08;font-weight:700}
+h1{font-size:clamp(38px,5.2vw,62px);letter-spacing:-.035em}
+h2{font-size:clamp(30px,3.6vw,44px)}
+h3{font-size:18px;letter-spacing:-.01em;line-height:1.3}
+p{margin:0}
+a{color:inherit}
+img,svg{max-width:100%}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:max(20px,4vw)}
+.band{padding-block:clamp(64px,9vw,120px)}
+.lead{font-size:clamp(17px,1.5vw,19.5px);color:var(--muted);max-width:60ch;line-height:1.55}
+.btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:10px;font-weight:600;font-size:15.5px;text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s;white-space:nowrap}
+.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--teal-2);outline-offset:3px}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.pri:hover{background:light-dark(#0c625b,#5eead4)}
+.btn.sec{border-color:var(--line);background:var(--card)}
+.btn.sec:hover{border-color:light-dark(#c3d0ce,#2d4644)}
+.btn svg{width:16px;height:16px}
+
+/* nav */
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s}
+header.scrolled{border-bottom-color:var(--line)}
+nav{display:flex;align-items:center;gap:28px;height:68px}
+.logo{display:flex;align-items:center;text-decoration:none;flex:none;color:var(--ink);--m1:light-dark(#0f766e,#2dd4bf);--m2:light-dark(#14b8a6,#99f6e4)}
+.logo svg{height:34px;width:auto;display:block}
+.links{display:flex;gap:26px;font-size:15px;color:var(--muted);margin-left:12px}
+.links a{text-decoration:none}.links a:hover{color:var(--ink)}
+nav .end{margin-left:auto;display:flex;gap:10px;align-items:center}
+nav .end .signin{font-size:15px;font-weight:550;text-decoration:none;padding:0 10px;color:var(--muted)}
+nav .end .signin:hover{color:var(--ink)}
+nav .btn{height:40px;padding:0 16px;font-size:14.5px}
+@media (max-width:920px){.links{display:none}}
+@media (max-width:480px){nav .end .signin{display:none}}
+
+/* hero */
+.hero{padding-top:clamp(40px,6vw,80px);padding-bottom:0;position:relative;overflow:hidden}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:56px}
+.hero h1{max-width:15ch}
+.intro{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media (min-width:1040px){.intro{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:64px;align-items:end}.intro .lead{margin-top:0}.hero h1{max-width:none}}
+.hero .lead{margin-top:22px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.hero .facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:28px;font-size:14px;color:var(--muted);list-style:none;padding:0}
+.hero .facts li{display:flex;align-items:center;gap:7px}
+.hero .facts svg{width:16px;height:16px;color:var(--accent);flex:none}
+.stage{position:relative;margin-top:8px}
+.stage::before{content:"";position:absolute;inset:18% -40vw 0;background:var(--soft);border-top:1px solid var(--line);z-index:-1}
+.note{font-size:13px;color:var(--muted);text-align:center;padding:18px 0 28px}
+
+/* app mock */
+.app{border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 0 rgba(15,23,42,.04),0 30px 60px -30px rgba(11,59,55,.35),0 12px 24px -16px rgba(15,23,42,.18);overflow:hidden;font-size:13px;line-height:1.45}
+.app .bar{height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:light-dark(#fafcfc,#0f1d1c)}
+.app .bar i{width:10px;height:10px;border-radius:50%;background:light-dark(#dfe6e5,#273836)}
+.app .bar span{margin:0 auto;font-size:12px;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:2px 40px}
+.app .body{display:grid;grid-template-columns:200px minmax(0,1fr)}
+.side{background:#14201f;color:#c9d6d4;padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.side .co{display:flex;align-items:center;gap:9px;padding:2px 8px 16px;color:#fff;font-weight:600;font-size:13.5px}
+.side .co b{width:28px;height:28px;border-radius:8px;background:var(--teal);display:grid;place-items:center;font-size:13px}
+.side .co small{display:block;font-weight:400;color:#8aa3a0;font-size:11.5px}
+.side a{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:13px}
+.side a svg{width:15px;height:15px;opacity:.85}
+.side a.on{background:var(--teal);color:#fff}
+.side a em{margin-left:auto;font-style:normal;font-size:11px;background:#f59e0b;color:#1c1300;border-radius:99px;padding:0 6px;font-weight:600}
+.side .sec{font-size:10.5px;color:#6f8986;padding:14px 10px 4px;letter-spacing:.02em}
+.main{padding:20px 22px 22px;display:grid;gap:14px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-content:start;background:light-dark(#f7faf9,#0e1918)}
+.main .hi{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.main .hi b{font-size:20px;letter-spacing:-.02em;display:block}
+.main .hi span{color:var(--muted);font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:99px;padding:3px 9px;background:light-dark(#e6f4f2,#123330);color:var(--accent);white-space:nowrap}
+.pill.am{background:light-dark(#fff4dc,#33270c);color:light-dark(#9a5b00,#fbbf24)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h4{margin:0 0 10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel h4 small{font-weight:500;color:var(--muted);font-size:11.5px}
+.ho li{list-style:none;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.ho{margin:0;padding:0}.ho li:first-child{border-top:0;padding-top:0}
+.ho svg{width:16px;height:16px;margin-top:1px}
+.ck{display:grid;gap:6px}
+.ck div{display:flex;align-items:center;gap:9px}
+.ck i{width:16px;height:16px;border-radius:5px;border:1.5px solid light-dark(#c8d3d1,#36504d);flex:none;display:grid;place-items:center}
+.ck i.y{background:var(--teal);border-color:var(--teal)}
+.ck i.y::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.ck .x{color:var(--muted);text-decoration:line-through;text-decoration-color:light-dark(#b9c5c3,#3d5653)}
+.prog{height:6px;border-radius:99px;background:light-dark(#e5eceb,#1d2f2d);overflow:hidden;margin:10px 0 2px}
+.prog b{display:block;height:100%;background:var(--teal-2);border-radius:99px}
+.chat{display:grid;gap:8px}
+.msg{display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff}
+.msg p{background:var(--soft);border-radius:4px 10px 10px 10px;padding:6px 9px}
+.msg small{color:var(--muted);font-size:11px}
+.days{display:flex;gap:5px;margin-top:8px}
+.days i{flex:1;height:22px;border-radius:5px;background:light-dark(#e5eceb,#1d2f2d);font-style:normal;font-size:10px;display:grid;place-items:center;color:var(--muted)}
+.days i.d{background:var(--teal);color:#fff}.days i.t{background:var(--amber);color:#1c1300;font-weight:700}
+@media (max-width:860px){.app .body{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+@media (max-width:620px){.main{grid-template-columns:minmax(0,1fr);padding:14px}.app .bar span{padding:2px 14px}.hide-s{display:none}}
+
+/* phone mock over the app */
+.phone{position:absolute;right:-44px;bottom:-40px;width:210px;border-radius:30px;background:#0d1615;padding:9px;box-shadow:0 30px 50px -20px rgba(11,59,55,.55);border:1px solid #23302f}
+.phone .scr{border-radius:22px;background:var(--card);overflow:hidden;font-size:12px;line-height:1.4}
+.phone .top{background:var(--teal);color:#fff;padding:22px 14px 14px}
+.phone .top small{opacity:.8;display:block;font-size:11px}
+.phone .top b{font-size:15px;letter-spacing:-.01em}
+.phone .lst{padding:10px 12px 4px;display:grid;gap:7px}
+.phone .sig{margin:6px 12px 12px;border:1px dashed light-dark(#b8c7c5,#36504d);border-radius:10px;height:54px;display:grid;place-items:center;color:var(--muted);font-size:11px;position:relative}
+.phone .sig svg{position:absolute;inset:6px 12px;width:calc(100% - 24px);height:calc(100% - 12px)}
+@media (max-width:1300px){.phone{right:-14px}}@media (min-width:1101px){.panel.chatp{padding-right:150px}}@media (max-width:1100px){.phone{display:none}}
+
+/* section heads */
+.head{max-width:720px;margin-bottom:clamp(36px,5vw,56px)}
+.head p{margin-top:16px}
+
+/* day timeline */
+.day{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.day::before{content:"";position:absolute;left:0;right:0;top:21px;height:2px;background:linear-gradient(90deg,var(--teal) 0 60%,light-dark(#1f3a37,#5eead4) 60%)}
+.slot{padding-right:24px;position:relative}
+.slot time{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 14px;border-radius:99px;background:var(--bg);border:2px solid var(--teal);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px;position:relative}
+.slot.n time{border-color:light-dark(#1f3a37,#5eead4)}
+.slot h3{margin-top:22px}
+.slot p{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.55}
+@media (max-width:900px){.day{grid-template-columns:minmax(0,1fr);gap:28px}.day::before{left:21px;right:auto;top:0;bottom:0;width:2px;height:auto;background:linear-gradient(180deg,var(--teal) 0 60%,light-dark(#1f3a37,#5eead4) 60%)}.slot{padding:0 0 0 64px}.slot time{position:absolute;left:0;top:0;width:44px;padding:0;font-size:0}.slot time::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--teal)}.slot.n time::after{background:light-dark(#1f3a37,#5eead4)}.slot h3{margin-top:0}.slot h3::before{content:attr(data-t);display:block;font-size:13.5px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:2px}}
+
+/* modules */
+.mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.mod{padding:28px 26px 30px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg);transition:background .2s}
+.mod:hover{background:var(--soft)}
+.mod svg{width:26px;height:26px;color:var(--accent)}
+.mod h3{margin-top:18px}
+.mod p{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.55}
+@media (max-width:1000px){.mods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.mods{grid-template-columns:minmax(0,1fr)}}
+
+/* brand section */
+.brandband{background:var(--soft);border-block:1px solid var(--line)}
+.split{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(36px,6vw,80px);align-items:center}
+@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.ticks{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
+.ticks li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px}
+.ticks svg{width:20px;height:20px;color:var(--accent);margin-top:2px}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.mini{border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 24px 40px -28px rgba(11,59,55,.45);font-size:12.5px}
+.mini .t{display:flex;align-items:center;gap:8px;padding:13px 12px;background:#14201f;color:#fff;font-weight:600}
+.mini .t b{width:24px;height:24px;border-radius:7px;flex:none;display:grid;place-items:center;font-size:10px;color:var(--fg)}
+.mini .c{padding:18px 14px 16px;display:grid;gap:10px}
+.mini .c i{display:block;height:8px;border-radius:99px;background:light-dark(#e5eceb,#1d2f2d)}
+.mini .c i.a{background:var(--c);width:70%}
+.mini .c span{display:inline-flex;align-self:start;justify-self:start;background:var(--c);color:var(--fg);font-weight:600;border-radius:8px;padding:8px 14px;margin-top:8px}
+.mini .c u{display:flex;gap:6px;text-decoration:none;margin-top:4px}.mini .c u em{flex:1;height:34px;border-radius:8px;background:light-dark(#f1f5f4,#1a2b2a);border:1px solid var(--line)}.mini .c u em:first-child{background:color-mix(in srgb,var(--c) 14%,var(--card));border-color:color-mix(in srgb,var(--c) 30%,var(--card))}
+.minis .mini:nth-child(2){transform:translateY(-20px)}
+@media (max-width:480px){.minis .mini:nth-child(2){transform:none}}
+.mini figcaption{padding:0 14px 14px;color:var(--muted)}
+.mini{margin:0}
+@media (max-width:480px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}.minis .mini:last-child{display:none}}
+
+/* trust */
+.trust{background:var(--deep);color:#e7f4f2}
+.trust h2{color:#fff}
+.trust .lead{color:#a9cfca}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);border-radius:var(--r);overflow:hidden;margin-top:clamp(36px,5vw,56px)}
+.tgrid div{background:var(--deep);padding:26px}
+.tgrid svg{width:24px;height:24px;color:var(--mint)}
+.tgrid h3{color:#fff;margin-top:14px}
+.tgrid p{margin-top:6px;color:#a9cfca;font-size:15px}
+@media (max-width:900px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* start steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px);counter-reset:s}
+.step{border-top:2px solid var(--ink);padding-top:20px}
+.step:nth-child(2){border-top-color:var(--teal)}.step:nth-child(3){border-top-color:var(--teal-2)}
+.step p{margin-top:8px;color:var(--muted);font-size:15.5px}
+.step .k{font-size:13.5px;font-weight:600;color:var(--accent);margin-bottom:8px;display:block}
+@media (max-width:820px){.steps{grid-template-columns:minmax(0,1fr)}}
+
+/* faq */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,6vw,80px)}
+@media (max-width:900px){.faq{grid-template-columns:minmax(0,1fr)}}
+details{border-bottom:1px solid var(--line)}
+details:first-of-type{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-weight:600;font-size:17px;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-3px,-3px);transition:transform .2s;flex:none}
+details[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+details p{padding:0 0 22px;color:var(--muted);max-width:62ch}
+
+/* cta + footer */
+.final{background:var(--teal);color:#fff;border-radius:22px;padding:clamp(36px,6vw,72px);display:grid;grid-template-columns:minmax(0,1.3fr) auto;gap:32px;align-items:center;position:relative;overflow:hidden}
+.final h2{color:#fff;max-width:18ch}
+.final p{color:#ccefea;margin-top:14px;max-width:52ch}
+.final .btn.pri{background:#fff;color:var(--deep)}
+.final .btn.pri:hover{background:#ecfdf9}
+.final .btn.sec{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+.final .btn.sec:hover{border-color:#fff}
+.final .b{display:flex;flex-wrap:wrap;gap:12px;position:relative}
+.final svg.deco{position:absolute;right:-70px;bottom:-110px;width:380px;height:380px;opacity:.12;pointer-events:none}
+@media (max-width:820px){.final{grid-template-columns:minmax(0,1fr)}}
+footer{border-top:1px solid var(--line);margin-top:clamp(64px,9vw,120px);padding-block:48px 40px;font-size:14.5px;color:var(--muted)}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:32px}
+.fgrid h4{margin:0 0 12px;font-size:14px;color:var(--ink)}
+.fgrid ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fgrid a{text-decoration:none}.fgrid a:hover{color:var(--ink)}
+.fgrid .logo svg{height:30px}
+.fgrid .about{margin-top:14px;max-width:34ch}
+.legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:44px;padding-top:24px;border-top:1px solid var(--line);font-size:13.5px}
+@media (max-width:820px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid>div:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 64 64"><path d="M39.37 17.84 A9 9 0 1 0 32 32" fill="none" stroke="var(--m1,#0f766e)" stroke-width="8" stroke-linecap="round"/><path d="M32 32 A9 9 0 1 1 24.63 46.16" fill="none" stroke="var(--m2,#14b8a6)" stroke-width="8" stroke-linecap="round"/><circle cx="46.5" cy="13" r="4.2" fill="#f59e0b"/></symbol>
+    <symbol id="logo" viewBox="0 0 210 64"><use href="#mark" width="64" height="64"/><path fill="currentColor" d="M74.6357421875 45.408203125C81.3525390625 45.408203125 85.3046875 42.1611328125 85.3046875 37.1328125C85.3046875 32.494140625 81.705078125 30.119140625 77.0478515625 29.04296875L74.54296875 28.4306640625C72.205078125 27.8740234375 70.126953125 27.001953125 70.126953125 24.9423828125C70.126953125 23.0869140625 71.759765625 21.7509765625 74.654296875 21.7509765625C77.4931640625 21.7509765625 79.255859375 23.03125 79.4599609375 25.2392578125H84.93359375C84.8408203125 20.3779296875 80.8330078125 16.982421875 74.7099609375 16.982421875C68.6982421875 16.982421875 64.3193359375 20.322265625 64.3193359375 25.3134765625C64.3193359375 29.33984375 67.12109375 31.6962890625 71.796875 32.828125L74.83984375 33.5888671875C77.845703125 34.3310546875 79.6083984375 35.203125 79.6083984375 37.095703125C79.6083984375 39.1923828125 77.6044921875 40.62109375 74.580078125 40.62109375C71.5185546875 40.62109375 69.2734375 39.2294921875 69.087890625 36.427734375H63.5771484375C63.744140625 42.3095703125 67.9931640625 45.408203125 74.6357421875 45.408203125ZM94.0632421875 32.9951171875C94.0632421875 30.2490234375 95.714609375 28.6533203125 98.089609375 28.6533203125C100.4275 28.6533203125 101.83765625 30.193359375 101.83765625 32.7724609375V45.0H107.4226171875V31.8076171875C107.4226171875 26.9462890625 104.58375 23.99609375 100.2790625 23.99609375C97.198984375 23.99609375 95.15796875 25.517578125 93.9519140625 28.2265625V17.353515625H88.4968359375V45.0H94.0632421875ZM111.39406249999999 45.0H116.96046874999999V24.255859375H111.39406249999999ZM114.17726562499999 21.546875C115.84718749999999 21.546875 117.23878906249999 20.28515625 117.23878906249999 18.689453125C117.23878906249999 17.1123046875 115.84718749999999 15.83203125 114.17726562499999 15.83203125C112.48878906249999 15.83203125 111.11574218749999 17.1123046875 111.11574218749999 18.689453125C111.11574218749999 20.28515625 112.48878906249999 21.546875 114.17726562499999 21.546875ZM132.47292968749997 24.255859375H128.13113281249997V22.845703125C128.13113281249997 21.3984375 128.76199218749997 20.544921875 130.45046874999997 20.544921875C131.17410156249997 20.544921875 131.84207031249997 20.693359375 132.30593749999997 20.8232421875L133.30789062499997 16.6298828125C132.62136718749997 16.42578125 131.06277343749997 16.0546875 129.31863281249997 16.0546875C125.47781249999998 16.0546875 122.58328124999998 18.244140625 122.58328124999998 22.66015625V24.255859375H118.92800781249998V28.5048828125H122.58328124999998V45.0H128.13113281249997V28.5048828125H132.47292968749997ZM145.59183593749998 24.255859375H141.71390624999998V19.3203125H136.14749999999998V24.255859375H133.29007812499998V28.5048828125H136.14749999999998V39.4150390625C136.14749999999998 43.21875 138.41117187499998 45.296875 142.56742187499998 45.296875C143.68070312499998 45.296875 144.92386718749998 45.1669921875 146.16703124999998 44.7958984375L145.36917968749998 40.62109375C144.96097656249998 40.732421875 144.03324218749998 40.8623046875 143.60648437499998 40.8623046875C142.25199218749998 40.8623046875 141.71390624999998 40.25 141.71390624999998 38.9326171875V28.5048828125H145.59183593749998ZM157.72734375 45.408203125C163.96171875 45.408203125 167.8767578125 41.103515625 167.8767578125 34.720703125C167.8767578125 28.30078125 163.96171875 23.99609375 157.72734375 23.99609375C151.4744140625 23.99609375 147.5779296875 28.30078125 147.5779296875 34.720703125C147.5779296875 41.103515625 151.4744140625 45.408203125 157.72734375 45.408203125ZM157.72734375 41.029296875C154.75859375 41.029296875 153.2556640625 38.3203125 153.2556640625 34.7021484375C153.2556640625 31.0283203125 154.75859375 28.375 157.72734375 28.375C160.69609375 28.375 162.217578125 31.046875 162.217578125 34.7021484375C162.217578125 38.3203125 160.69609375 41.029296875 157.72734375 41.029296875ZM170.9946875 45.0H176.56109375V33.19921875C176.56109375 30.6201171875 178.4351171875 28.857421875 180.9956640625 28.857421875C181.8120703125 28.857421875 182.906796875 28.9873046875 183.4077734375 29.1357421875V24.1630859375C182.906796875 24.0517578125 182.1831640625 23.9775390625 181.60796875 23.9775390625C179.270078125 23.9775390625 177.3589453125 25.3134765625 176.598203125 27.8740234375H176.375546875V24.255859375H170.9946875ZM191.498359375 45.408203125C194.5598828125 45.408203125 196.5637890625 44.0537109375 197.5657421875 42.1240234375H197.7512890625V45.0H203.0208203125V31.0283203125C203.0208203125 26.0 198.6790234375 23.99609375 194.2258984375 23.99609375C189.5872265625 23.99609375 186.2473828125 26.0556640625 185.189765625 29.6552734375L190.2923046875 30.5087890625C190.7376171875 29.1728515625 192.055 28.115234375 194.20734375 28.115234375C196.28546875 28.115234375 197.4544140625 29.1171875 197.4544140625 30.8798828125V30.97265625C197.4544140625 32.3271484375 195.98859375 32.4755859375 192.42609375 32.828125C188.3440625 33.2177734375 184.596015625 34.5537109375 184.596015625 39.1923828125C184.596015625 43.29296875 187.5462109375 45.408203125 191.498359375 45.408203125ZM193.0755078125 41.4931640625C191.23859375 41.4931640625 189.939765625 40.658203125 189.939765625 39.0439453125C189.939765625 37.3740234375 191.3128125 36.576171875 193.3723828125 36.279296875C194.5969921875 36.1123046875 196.805 35.8154296875 197.4915234375 35.3330078125V37.578125C197.4915234375 39.767578125 195.6731640625 41.4931640625 193.0755078125 41.4931640625Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 10.5h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14.5 8.5H17M14.5 14.5H17"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></symbol>
+    <symbol id="i-build" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 10h1M14 10h1M9 14h1M14 14h1M10.5 21v-3h3v3"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3a8 8 0 1 0 7.4 11"/><path d="M17 3l1.2 2.8L21 7l-2.8 1.2L17 11l-1.2-2.8L13 7l2.8-1.2z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2.5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-disk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  </defs>
+</svg>
+
+<header id="top">
+  <nav class="wrap" aria-label="Main">
+    <a class="logo" href="#top" aria-label="Shiftora home"><svg viewBox="0 0 210 64" role="img" aria-hidden="true"><use href="#logo"/></svg></a>
+    <div class="links">
+      <a href="#product">Product</a>
+      <a href="#day">How teams use it</a>
+      <a href="#branding">Your brand</a>
+      <a href="#security">Security</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="end">
+      <a class="signin" href="/">Sign in</a>
+      <a class="btn pri" href="/demo/">Try the demo</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap grid">
+    <div class="intro">
+      <h1>Every shift starts with a team that knows what to do.</h1>
+      <div>
+      <p class="lead">Shiftora puts onboarding, procedures, training, checklists and shift handovers in one place, so new staff get up to speed faster and nothing gets lost between the morning and the night shift.</p>
+      <div class="cta">
+        <a class="btn pri" href="/demo/">Try the live demo <svg><use href="#i-arrow"/></svg></a>
+        <a class="btn sec" href="#start">See how setup works</a>
+      </div>
+      <ul class="facts">
+        <li><svg><use href="#i-check"/></svg>No account needed for the demo</li>
+        <li><svg><use href="#i-check"/></svg>German and English built in</li>
+        <li><svg><use href="#i-check"/></svg>Works on the reception PC and on phones</li>
+      </ul>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="app" role="img" aria-label="The Shiftora home screen with the night handover, the opening checklist, a trainee's onboarding plan and the team chat">
+        <div class="bar"><i></i><i></i><i></i><span>app.shiftora.com</span></div>
+        <div class="body">
+          <div class="side" aria-hidden="true">
+            <div class="co"><b>H</b><div>Harbour Hotel<small>Front office</small></div></div>
+            <a class="on"><svg><use href="#i-home"/></svg>Home</a>
+            <a><svg><use href="#i-sun"/></svg>Today</a>
+            <a><svg><use href="#i-swap"/></svg>Handover<em>2</em></a>
+            <a><svg><use href="#i-list"/></svg>Checklists</a>
+            <a><svg><use href="#i-cap"/></svg>Training</a>
+            <a><svg><use href="#i-book"/></svg>Wiki</a>
+            <a><svg><use href="#i-chat"/></svg>Threads</a>
+            <div class="sec">Manage</div>
+            <a><svg><use href="#i-chart"/></svg>Reports</a>
+            <a><svg><use href="#i-people"/></svg>Team</a>
+          </div>
+          <div class="main">
+            <div class="hi"><div><span>Monday, 07:12 · Morning shift</span><b>Good morning, Lena</b></div><span class="pill am hide-s">2 new from the night</span></div>
+
+            <div class="panel">
+              <h4>Handover from the night shift <small>Tobias · 06:48</small></h4>
+              <ul class="ho">
+                <li><svg style="color:#f59e0b"><use href="#i-swap"/></svg><span>Room 214 asked for a 6:00 wake-up call. Done.</span></li>
+                <li><svg style="color:#14b8a6"><use href="#i-list"/></svg><span>School group arrives at 8:00. Keys for floor 3 are prepared.</span></li>
+                <li><svg style="color:#14b8a6"><use href="#i-file"/></svg><span>Invoice for Berger Ltd still open, please follow up.</span></li>
+              </ul>
+            </div>
+
+            <div class="panel">
+              <h4>Opening checklist <small>7 of 9</small></h4>
+              <div class="ck">
+                <div><i class="y"></i><span class="x">Count the cash float</span></div>
+                <div><i class="y"></i><span class="x">Check arrivals and VIP notes</span></div>
+                <div><i class="y"></i><span class="x">Print breakfast list</span></div>
+                <div><i></i><span>Test the key card encoder</span></div>
+                <div><i></i><span>Sign off with manager</span></div>
+              </div>
+              <div class="prog"><b style="width:78%"></b></div>
+            </div>
+
+            <div class="panel">
+              <h4>Your onboarding <small>Day 3 of 15</small></h4>
+              <span class="pill">Next: Check-in and ID rules · 12 min</span>
+              <div class="days" aria-hidden="true"><i class="d">1</i><i class="d">2</i><i class="t">3</i><i>4</i><i>5</i><i class="hide-s">6</i><i class="hide-s">7</i></div>
+            </div>
+
+            <div class="panel hide-s chatp">
+              <h4>Front office thread <small>3 new</small></h4>
+              <div class="chat">
+                <div class="msg"><span class="av" style="background:#0f766e">SN</span><div><p>Lift 2 is being serviced from 10 to 12. Please send guests with luggage to lift 1.</p><small>Sofia, trainer</small></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone" aria-hidden="true">
+        <div class="scr">
+          <div class="top"><small>Checklist · Housekeeping</small><b>Room 305 ready</b></div>
+          <div class="lst ck">
+            <div><i class="y"></i><span>Bed linen changed</span></div>
+            <div><i class="y"></i><span>Minibar checked</span></div>
+            <div><i class="y"></i><span>Bathroom restocked</span></div>
+            <div><i class="y"></i><span>Window and blinds</span></div>
+          </div>
+          <div class="sig">
+            <svg viewBox="0 0 160 40" fill="none"><path d="M6 30c10-22 18-22 16 0s10-16 20-12 6 14 16 6 12-18 22-8 8 14 20 6 14-10 26-4" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Sample hotel and people, made up for this page.</p>
+</section>
+
+<section class="band" id="day">
+  <div class="wrap">
+    <div class="head">
+      <h2>Built around a real day of shifts.</h2>
+      <p class="lead">Hotels never close, and neither does the work. Shiftora follows the day from the first handover to the night audit, so each person sees what matters for their shift.</p>
+    </div>
+    <div class="day">
+      <div class="slot"><time>06:45</time><h3 data-t="06:45">Handover</h3><p>The night shift leaves open items, arrivals and cash notes. The morning team reads and confirms them.</p></div>
+      <div class="slot"><time>07:00</time><h3 data-t="07:00">Opening checklist</h3><p>Every step ticked on a phone or the desk PC, signed off and saved as a PDF.</p></div>
+      <div class="slot"><time>10:30</time><h3 data-t="10:30">Ten minutes of training</h3><p>New staff work through today's lesson in their plan and take a short quiz.</p></div>
+      <div class="slot"><time>15:00</time><h3 data-t="15:00">Questions answered</h3><p>The assistant answers from your own procedures. Anything else goes to the team thread.</p></div>
+      <div class="slot n"><time>22:30</time><h3 data-t="22:30">Night audit</h3><p>Security walk, end-of-day steps and the handover for tomorrow, with clear escalation rules.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="product" style="padding-top:0">
+  <div class="wrap">
+    <div class="head">
+      <h2>One place instead of folders, group chats and paper lists.</h2>
+      <p class="lead">Each part works on its own, and together they connect. A wiki page becomes a lesson, a lesson becomes a step in the onboarding plan, and a finished checklist shows up in the reports.</p>
+    </div>
+    <div class="mods" id="mods"></div>
+  </div>
+</section>
+
+<section class="band brandband" id="branding">
+  <div class="wrap split">
+    <div>
+      <h2>Your name and colours on every screen.</h2>
+      <p class="lead" style="margin-top:16px">Staff should feel they are using their hotel's own app. Upload your logo, pick your brand colour, and Shiftora takes care of the rest, including readable text on light and dark colours.</p>
+      <ul class="ticks">
+        <li><svg><use href="#i-check"/></svg><span>Logo, colour and name on sign-in, menus, emails and PDFs</span></li>
+        <li><svg><use href="#i-check"/></svg><span>One group with several hotels, each with its own staff and content</span></li>
+        <li><svg><use href="#i-check"/></svg><span>Start from a ready-made template and change what you need</span></li>
+      </ul>
+    </div>
+    <div class="minis" id="minis"></div>
+  </div>
+</section>
+
+<section class="band trust" id="security">
+  <div class="wrap">
+    <div class="head" style="margin-bottom:0">
+      <h2>Staff data handled with care.</h2>
+      <p class="lead">Training records and signatures are personal data. Shiftora is built to keep them safe and to make audits easy.</p>
+    </div>
+    <div class="tgrid" id="trust"></div>
+  </div>
+</section>
+
+<section class="band" id="start">
+  <div class="wrap">
+    <div class="head">
+      <h2>Up and running in an afternoon.</h2>
+      <p class="lead">No consultants and no long project. Most teams start with a template and fill in their own details over the first week.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="k">Day one</span><h3>Create your workspace</h3><p>Add your company name, logo and colour, and choose a template with wiki pages, courses, checklists and onboarding plans.</p></div>
+      <div class="step"><span class="k">First week</span><h3>Fill in your house rules</h3><p>Replace the examples with your own rates, contacts and procedures. Each page can be read in German and English.</p></div>
+      <div class="step"><span class="k">From then on</span><h3>Invite the team</h3><p>Send a link or show a QR code at the staff entrance. New hires see their plan from the first login.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq" style="padding-top:0">
+  <div class="wrap faq">
+    <div>
+      <h2>Questions teams ask before they start.</h2>
+      <p class="lead" style="margin-top:16px">Can't find your answer? Try the demo, it shows the product as a new employee, a trainer and a manager.</p>
+    </div>
+    <div id="qa"></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="final">
+    <svg class="deco" viewBox="0 0 64 64" aria-hidden="true" style="--m1:#fff;--m2:#99f6e4"><use href="#mark"/></svg>
+    <div>
+      <h2>See Shiftora with your own eyes.</h2>
+      <p>The demo opens straight away with a sample hotel, a team and a week of activity. Try it as a new employee, a trainer or a manager.</p>
+    </div>
+    <div class="b">
+      <a class="btn pri" href="/demo/">Open the demo <svg><use href="#i-arrow"/></svg></a>
+      <a class="btn sec" href="/demo/?as=manager">View as a manager</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div>
+        <a class="logo" href="#top" aria-label="Shiftora home"><svg viewBox="0 0 210 64" aria-hidden="true"><use href="#logo"/></svg></a>
+        <p class="about">Onboarding, training and daily operations for hotels and other teams that work in shifts.</p>
+      </div>
+      <div><h4>Product</h4><ul><li><a href="#product">Features</a></li><li><a href="#day">How teams use it</a></li><li><a href="#branding">Your brand</a></li><li><a href="/demo/">Live demo</a></li></ul></div>
+      <div><h4>Trust</h4><ul><li><a href="#security">Security</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+      <div><h4>Account</h4><ul><li><a href="/">Sign in</a></li><li><a href="/demo/?as=staff">Demo as new employee</a></li><li><a href="/demo/?as=trainer">Demo as trainer</a></li></ul></div>
+    </div>
+    <div class="legal"><span>© <span id="yr">2026</span> Shiftora</span><span>Made for teams that work while others sleep.</span></div>
+  </div>
+</footer>
+
+<script>
+{
+  const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const mods = [
+    ['i-cap', 'Onboarding plans', 'Day-by-day plans per department: what to read, learn and practise, with sign-off from the trainer.'],
+    ['i-book', 'Wiki and procedures', 'Your SOPs in one searchable place. Search finds the exact sentence, even with typos and missing umlauts.'],
+    ['i-spark', 'Training and exams', 'Short lessons with quizzes, final exams with a pass mark, and dated certificates for mandatory training.'],
+    ['i-list', 'Checklists with signatures', 'Opening, closing, housekeeping and night audit lists, signed on screen and stored as PDFs.'],
+    ['i-swap', 'Shift handover', 'Open items, arrivals and cash notes passed from one shift to the next, with read confirmations.'],
+    ['i-chat', 'Team threads', 'Discussions by topic and department instead of private group chats, with notices everyone must read.'],
+    ['i-chart', 'Reports', 'Training progress, overdue items and compliance status per person, team and hotel, ready for inspections.'],
+    ['i-build', 'Several hotels', 'Run a whole group: shared content from head office, local details per hotel, and staff who work in more than one.'],
+  ];
+  document.getElementById('mods').innerHTML = mods.map(([i, t, d]) => `<div class="mod">${icon(i)}<h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
+
+  const minis = [
+    ['Harbour Hotel', '#0f766e', '#ffffff', 'Teal'],
+    ['Alpenhof Resort', '#fbc71e', '#1c1c1c', 'Yellow'],
+    ['Riverside Suites', '#4338ca', '#ffffff', 'Indigo'],
+  ];
+  document.getElementById('minis').innerHTML = minis.map(([n, c, fg, label]) => `
+    <figure class="mini" style="--c:${c};--fg:${fg}">
+      <div class="t"><b style="background:${c}">${esc(n[0])}</b>${esc(n)}</div>
+      <div class="c"><i class="a"></i><i></i><i style="width:80%"></i><u><em></em><em></em><em></em></u><span>Sign off</span></div>
+      <figcaption>${esc(label)} brand colour</figcaption>
+    </figure>`).join('');
+
+  const trust = [
+    ['i-lock', 'Two-step sign-in', 'Authenticator app codes for managers, or for everyone. Admins decide.'],
+    ['i-eye', 'Audit log', 'Every change is recorded with who and when, never with the content itself.'],
+    ['i-disk', 'Daily backups', 'Automatic backups every day, plus a full export you can download at any time.'],
+    ['i-server', 'Your choice of hosting', 'Run it on your own server or in the cloud region you choose.'],
+    ['i-people', 'Works council mode', 'Team statistics only for groups large enough that no one can be singled out.'],
+    ['i-globe', 'Bilingual by design', 'Every page, course and checklist in German and English, chosen per person.'],
+  ];
+  document.getElementById('trust').innerHTML = trust.map(([i, t, d]) => `<div>${icon(i)}<h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
+
+  const qa = [
+    ['Is Shiftora only for hotels?', 'It started in hotels and the templates are written for them, but anything built on shifts works the same way: restaurants, care homes, retail, facility services. Departments, shifts and content are all yours to name.'],
+    ['Do we have to write all the content ourselves?', 'No. You start from a template with example wiki pages, courses, checklists and onboarding plans, then replace the examples with your own details. Content can also be copied from one hotel to another.'],
+    ['Does it work on phones?', 'Yes. Staff open it in the browser and can add it to their home screen like an app. Checklists, lessons and handovers are made for small screens.'],
+    ['What happens to our data if we stop?', 'You can download a full backup and an export of all content at any time. Nothing is locked in.'],
+    ['Can staff use it in their own language?', 'Every person chooses German or English, and all content is stored in both. Empty translations show the other language as a guide for whoever edits.'],
+  ];
+  document.getElementById('qa').innerHTML = qa.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('');
+
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const hdr = document.querySelector('header');
+  const onScroll = () => hdr.classList.toggle('scrolled', scrollY > 8);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+}
+</script>
+</body>
+</html>
