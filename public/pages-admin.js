@@ -69,7 +69,7 @@ route('people', async page => {
     <div class="form-grid"><label class="f"><span>Start date</span><input type="date" id="u-s" value="${u.startDate || today()}"><small>Day 1 of their onboarding plan</small></label>
     <label class="f"><span>Onboarding plan</span><select id="u-p">${opts(paths.map(p => [p.id, L(p.name)]), u.pathId || '', 'Automatic (by department)')}</select></label></div>
     ${multiHotel() ? `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Works in')}</span>${hotelPickHtml(u.id ? u.hotels : [S.hotel !== '*' ? S.hotel : S.hotels[0]?.id], { forPeople: true })}</div>` : ''}
-    <label class="f"><span>${t('Email (for reminders)')}</span><input type="text" id="u-m" value="${esc(u.email || '')}" placeholder="name@jufa.eu"></label>
+    <label class="f"><span>${t('Email (for reminders)')}</span><input type="text" id="u-m" value="${esc(u.email || '')}" placeholder="${EG.mail}"></label>
     ${u.id ? '' : `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('How do they get access?')}</span><div class="seg" id="u-how"><button type="button" class="on" data-how="invite">${t('Invite link')}</button><button type="button" data-how="password">${t('Temporary password')}</button></div><small class="muted" id="u-how-h">${t('They get a link (or QR code) and choose their own password. They can read their first-day info and the welcome course before day 1.')}</small></div>`}
     <label class="f" id="u-pw-f" ${u.id ? '' : 'hidden'}><span>${u.id ? 'Reset password' : 'Temporary password'}</span><input type="text" id="u-pw" placeholder="${u.id ? 'Leave empty to keep current password' : 'At least 6 characters'}"><small>Share it with them in person; they can change it under ⋯ → Your account.</small></label>
     ${u.id && u.id !== S.me.id ? `<div class="row" style="gap:8px"><button type="button" class="btn sm" id="u-rl">${t('Reset link')}</button>${tfa[u.id] ? `<button type="button" class="btn ghost sm" id="u-r2">${t('Reset two-step sign-in')}</button>` : ''}<span class="muted small">${t('Safer than typing a password for them.')}</span></div>` : ''}
@@ -239,7 +239,7 @@ route('settings', async page => {
       <div class="row" style="gap:20px"><label class="f" style="flex:1;min-width:260px"><span>Logo</span><div class="row"><span class="logo-prev" id="lg-prev">${logoHtml(s)}</span><input type="text" id="lg" value="${esc(s.logo)}" style="flex:1;min-width:160px"><button type="button" class="btn sm" id="lg-up">${t('Upload image')}</button></div><small>${t('Upload a PNG with a transparent background – it is saved straight away. Or type an emoji / 1–2 letters.')}</small></label>
       <label class="f"><span>Brand colour</span><div class="row"><input type="color" id="ac" value="${esc(s.accent)}"><div class="row" id="presets">${['#fbc71e', '#4f46e5', '#0f766e', '#b45309', '#be123c', '#1d4ed8', '#18181b', '#7c3aed', '#15803d'].map(c => `<button type="button" data-c="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;background:${c};cursor:pointer"></button>`).join('')}</div></div></label></div>
       <label class="f"><span>Shiji test system (address)</span><input type="text" id="sj" value="${esc(s.shijiUrl || '')}" placeholder="https://…"><small>${t('Shown as the “Test Shiji” button on the practice screen. Leave empty to hide the button.')}</small></label>
-      <label class="f"><span>${t('Shiji test system – tenant ID')}</span><input type="text" id="sjt" maxlength="60" value="${esc(s.shijiTenant || '')}" placeholder="JUFAUAT"><small>${t('Shown next to the button. Login details are not stored here: staff ask their manager.')}</small></label>
+      <label class="f"><span>${t('Shiji test system – tenant ID')}</span><input type="text" id="sjt" maxlength="60" value="${esc(s.shijiTenant || '')}" placeholder="${EG.tenant}"><small>${t('Shown next to the button. Login details are not stored here: staff ask their manager.')}</small></label>
       <label class="f"><span>Welcome message for new starters</span><textarea id="wm" rows="3" placeholder="${esc(otherText(s.welcome))}">${esc(Lonly(s.welcome))}</textarea></label>
       <label class="f"><span>Default language</span><select id="dl" style="width:auto">${opts([['de', 'Deutsch'], ['en', 'English']], s.defaultLang || 'en')}</select><small>For new staff until they switch with the DE/EN button. Texts like tagline and welcome are saved in the language you are using now.</small></label></div>
     <div id="hub-settings"></div>
@@ -328,6 +328,7 @@ async function embedSettings(host) {
 </div>`;
   host.innerHTML = `
     <label class="toggle"><input type="checkbox" id="em-demo" ${cfg.demo ? 'checked' : ''}> <span class="toggle-txt"><b>Public demo on</b> – anyone with the link can try it at <a href="${demoUrl}" target="_blank">${esc(demoUrl)}</a></span></label>
+    <label class="toggle"><input type="checkbox" id="em-shiftora" ${cfg.shiftora ? 'checked' : ''}> <span class="toggle-txt"><b>${t('Shiftora sales demo')}</b> – ${t('the product page {0} and a demo with a made-up sample hotel at {1}, for showing the platform to other hotels. Nothing from this hotel is shown there.', `<a href="${location.origin}/shiftora/" target="_blank">${esc(location.origin)}/shiftora/</a>`, `<a href="${location.origin}/try/" target="_blank">/try/</a>`)}</span></label>
     <div class="f" id="em-links"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Direct demo links')}</span>
       <small class="muted">${t('Send one of these links – it opens the demo straight away in that role, with a sample team, events and guest feedback.')}</small>
       <div class="list" style="margin-top:6px">${[['staff', t('New employee')], ['trainer', t('Trainer')], ['manager', t('Manager')]].map(([as, label]) => `<div class="li"><div class="grow"><div class="t">${label}</div><div class="s" data-notr>${esc(demoUrl + '?as=' + as)}</div></div><button type="button" class="btn sm" data-copy="${esc(demoUrl + '?as=' + as)}">${t('Copy link')}</button></div>`).join('')}</div></div>
@@ -343,7 +344,7 @@ async function embedSettings(host) {
   const origins = tagEditor($('#em-origins'), cfg.origins || [], 'https://www.your-website.com');
   $$('[data-copy]', host).forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('Link copied')); } catch { prompt(t('Copy link'), b.dataset.copy); } });
   $('#em-save').onclick = act(async () => {
-    await PUT('/api/embed', { demo: $('#em-demo').checked, origins: origins.value, resetHours: +$('#em-hours').value });
+    await PUT('/api/embed', { demo: $('#em-demo').checked, shiftora: $('#em-shiftora').checked, origins: origins.value, resetHours: +$('#em-hours').value });
     toast(t('Saved')); embedSettings(host);
   });
   $('#em-reset').onclick = act(async () => {

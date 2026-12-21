@@ -11,7 +11,7 @@ const SHELL_FILES = ['/', '/style.css', '/vendor/marked.js', '/i18n.js', '/i18n-
   '/pages-content.js', '/pages-ops.js', '/pages-admin.js', '/pages-academy.js', '/pages-practice.js', '/pages-hub.js', '/pages-info.js', '/pages-videos.js',
   '/pages-compliance.js', '/pages-today.js', '/pages-onboard.js', '/pages-contacts.js', '/pages-security.js', '/pages-guest.js', '/pages-assistant.js',
   '/pages-starter.js', '/start.js', '/img/icon-192.png', '/img/jufa-logo.png'];
-// answers worth keeping for offline reading (GET only; the path without /demo and without the query)
+// answers worth keeping for offline reading (GET only; the path without /demo or /try and without the query)
 const KEEP = [/^\/api\/me$/, /^\/api\/home$/, /^\/api\/today$/, /^\/api\/next-step$/, /^\/api\/onboarding$/, /^\/api\/wiki$/, /^\/api\/wiki\/[\w-]+$/,
   /^\/api\/checklists$/, /^\/api\/checklists\/[\w-]+$/, /^\/api\/contacts$/, /^\/api\/oncall$/, /^\/api\/survival$/, /^\/api\/glossary$/, /^\/api\/phrases$/,
   /^\/api\/courses$/, /^\/api\/courses\/[\w-]+$/, /^\/api\/groups$/, /^\/api\/notices$/, /^\/api\/events$/, /^\/api\/picture-cards$/];
@@ -38,7 +38,7 @@ const marked = r => { const h = new Headers(r.headers); h.set('X-HH-Offline', '1
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
-  const p = url.pathname.replace(/^\/demo(?=\/|$)/, '') || '/';
+  const p = url.pathname.replace(/^\/(demo|try)(?=\/|$)/, '') || '/';
   if (FILE_RE.test(p)) return e.respondWith(fileFirst(req));
   if (p.startsWith('/api/')) {
     if (!KEEP.some(re => re.test(p))) return e.respondWith(fetch(req).catch(offlineJson));

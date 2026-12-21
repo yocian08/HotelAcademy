@@ -312,7 +312,7 @@ Object.assign(DE, {
   'Important – the next shift must see this first': 'Wichtig – die nächste Schicht muss das zuerst sehen', 'Save handover': 'Übergabe speichern', 'Handover saved': 'Übergabe gespeichert',
   'Every person belongs to one or more hotels. Shift history, handovers, local checklists and wiki pages are kept per hotel; courses, plans and shared pages are for all hotels. Head office (permission “See all hotels”) can switch between hotels at the top.': 'Jede Person gehört zu einem oder mehreren Hotels. Schichtverlauf, Übergaben, lokale Checklisten und Wiki-Seiten gelten pro Hotel; Kurse, Pläne und gemeinsame Seiten für alle Hotels. Die Zentrale (Berechtigung „Alle Hotels sehen“) kann oben zwischen den Hotels wechseln.',
   'Add hotel': 'Hotel hinzufügen', 'Add many at once': 'Viele auf einmal hinzufügen', 'Save hotels': 'Hotels speichern', 'Hotel name': 'Hotelname', 'City': 'Ort', 'Hotels saved': 'Hotels gespeichert',
-  'Add many hotels': 'Viele Hotels hinzufügen', 'One hotel per line. Optional: city after a comma, e.g. “JUFA Hotel Graz City, Graz”.': 'Ein Hotel pro Zeile. Optional: Ort nach einem Komma, z. B. „JUFA Hotel Graz City, Graz“.', 'Add': 'Hinzufügen',
+  'Add many hotels': 'Viele Hotels hinzufügen', 'One hotel per line. Optional: city after a comma, e.g. “{0}”.': 'Ein Hotel pro Zeile. Optional: Ort nach einem Komma, z. B. „{0}“.', 'Add': 'Hinzufügen',
   'Once a day, everyone with an email address gets a short list of what is due: mandatory courses, expiring training, pages to read, overdue onboarding steps and unread handovers. Nobody gets an email when nothing is due. Works with any mail account (e.g. Microsoft 365: smtp.office365.com, port 587).': 'Einmal am Tag bekommt jede Person mit E-Mail-Adresse eine kurze Liste, was fällig ist: Pflichtkurse, ablaufende Schulungen, Pflichtseiten, überfällige Einarbeitungsschritte und ungelesene Übergaben. Ist nichts fällig, kommt keine E-Mail. Funktioniert mit jedem Mailkonto (z. B. Microsoft 365: smtp.office365.com, Port 587).',
   'Send daily reminder emails': 'Tägliche Erinnerungs-E-Mails senden', 'Mail server (SMTP)': 'Mailserver (SMTP)', 'Send at (hour)': 'Senden um (Uhr)', 'User name': 'Benutzername', 'Password': 'Passwort',
   'saved – leave empty to keep': 'gespeichert – leer lassen, um es zu behalten', 'Sender address': 'Absenderadresse', 'Platform address (for links)': 'Adresse der Plattform (für Links)',
@@ -1568,4 +1568,8 @@ Object.assign(DE, {
   "No check-ins yet.": "Noch keine Check-ins.",
   "The daily check-in is for trainees": "Der tägliche Check-in ist für Trainees",
   "Searched for": "Gesucht nach",
+  "A sample hotel to try {0}. All names and content are made up.": "Ein Beispiel-Hotel zum Ausprobieren von {0}. Alle Namen und Inhalte sind erfunden.",
+  "About Shiftora": "Über Shiftora",
+  "Shiftora sales demo": "Shiftora-Verkaufsdemo",
+  "the product page {0} and a demo with a made-up sample hotel at {1}, for showing the platform to other hotels. Nothing from this hotel is shown there.": "die Produktseite {0} und eine Demo mit einem erfundenen Beispiel-Hotel unter {1}, um die Plattform anderen Hotels zu zeigen. Von diesem Hotel wird dort nichts gezeigt.",
 });

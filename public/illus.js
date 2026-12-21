@@ -73,7 +73,7 @@
   const magnifier = () => circ(-15, -15, 55, '#DDE8FB', `stroke="${D}" stroke-width="14"`) + line(25, 25, 80, 80, D, 22);
   const list = (n = 5) => rect(-90, -115, 180, 230, W, 12, `stroke="${D}" stroke-width="8"`) + Array.from({ length: n }, (_, i) => circ(-55, -75 + i * 38, 9, i % 2 ? Y : B) + line(-35, -75 + i * 38, 60, -75 + i * 38, L, 8)).join('');
   const moon = (f = Y) => pathF('M30 -70 A75 75 0 1 0 70 40 A60 60 0 1 1 30 -70 Z', f);
-  const building = () => rect(-150, -140, 300, 280, W, 8, `stroke="${D}" stroke-width="8"`) + rect(-150, -170, 300, 40, Y, 8) + txt(0, -138, 'JUFA', 30) + Array.from({ length: 12 }, (_, i) => rect(-120 + (i % 4) * 65, -110 + Math.floor(i / 4) * 65, 44, 44, '#BFD3F7', 6)).join('') + rect(-35, 70, 70, 70, D, 6);
+  const building = () => rect(-150, -140, 300, 280, W, 8, `stroke="${D}" stroke-width="8"`) + rect(-150, -170, 300, 40, Y, 8) + txt(0, -138, EG.brand, 30) + Array.from({ length: 12 }, (_, i) => rect(-120 + (i % 4) * 65, -110 + Math.floor(i / 4) * 65, 44, 44, '#BFD3F7', 6)).join('') + rect(-35, 70, 70, 70, D, 6);
   const monitor = () => rect(-170, -120, 340, 220, D, 16) + rect(-155, -105, 310, 190, W, 6) + rect(-155, -105, 310, 30, B, 6) + rect(-140, -60, 90, 130, S, 6) + Array.from({ length: 4 }, (_, i) => line(-30, -50 + i * 32, 130, -50 + i * 32, L, 8)).join('') + rect(-30, 100, 60, 30, D, 0) + rect(-80, 128, 160, 14, D, 7);
   const bell = () => pathF('M-110 40 A110 110 0 0 1 110 40 Z', Y) + rect(-130, 40, 260, 22, D, 8) + rect(-10, -90, 20, 25, D, 6) + pathS('M-60 0 A70 70 0 0 1 -20 -50', W, 9);
   const cap = () => pathF('M0 -90 L160 -30 L0 30 L-160 -30 Z', D) + pathF('M-90 0 V60 Q0 110 90 60 V0 L0 30 Z', '#3A3A3A') + line(130, -30, 130, 50, Y, 8) + circ(130, 58, 12, Y);
