@@ -1,4 +1,11 @@
 /* Several hotels (switcher, hotel picker), reminders (bell) and the shift handover. */
+/** first letter of a hotel's own name, without the group name in front (e.g. "Acme Hotel Graz" → "G") */
+const hotelInitial = name => {
+  const group = String(S.settings?.hotelName || '').trim().split(/\s+/)[0] || '';
+  const re = group.length > 1 ? new RegExp('^' + group.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+(Hotels?\\s+)?', 'i') : null;
+  const own = re ? String(name || '').replace(re, '') : String(name || '');
+  return (own || name || '?').trim().slice(0, 1).toUpperCase();
+};
 
 /* ---------------- hotels ---------------- */
 const multiHotel = () => (S.settings.hotels || []).length > 1;
@@ -24,7 +31,7 @@ function wireHotelSwitch() {
     pop.innerHTML = `<div class="hotel-pop-h">${t('Which hotel are you working in?')}</div>
       ${opts.length > 8 ? `<input type="search" class="hotel-pop-q" placeholder="${esc(t('Filter hotels…'))}">` : ''}
       <div class="hotel-bubbles">${opts.map(h => `<button type="button" class="hotel-bubble ${S.hotel === h.id ? 'on' : ''}" data-h="${esc(h.id)}" data-name="${esc((h.name + ' ' + (h.city || '')).toLowerCase())}">
-        <span class="hb-dot">${h.id === '*' ? '★' : esc((h.name || '?').replace(/^JUFA\s+(Hotel\s+)?/i, '').slice(0, 1).toUpperCase())}</span>
+        <span class="hb-dot">${h.id === '*' ? '★' : esc(hotelInitial(h.name))}</span>
         <span class="hb-text"><b>${esc(h.name)}</b>${h.city ? `<small>${esc(h.city)}</small>` : ''}</span>${S.hotel === h.id ? '<span class="hb-check">✓</span>' : ''}</button>`).join('')}</div>`;
     document.body.appendChild(pop);
     const r = btn.getBoundingClientRect();
@@ -179,7 +186,7 @@ function hubSettings(host) {
         <div class="form-grid"><label class="f"><span>Port</span><input type="number" id="ml-port" value="${esc(m.port || 587)}"></label><label class="f"><span>${t('Send at (hour)')}</span><input type="number" id="ml-hour" min="0" max="23" value="${esc(m.hour ?? 7)}"></label></div></div>
       <div class="form-grid"><label class="f"><span>${t('User name')}</span><input type="text" id="ml-user" value="${esc(m.user || '')}" autocomplete="off"></label>
         <label class="f"><span>${t('Password')}</span><input type="password" id="ml-pass" autocomplete="new-password" placeholder="${m.hasPass ? esc(t('saved – leave empty to keep')) : ''}"></label></div>
-      <div class="form-grid"><label class="f"><span>${t('Sender address')}</span><input type="text" id="ml-from" value="${esc(m.from || '')}" placeholder="academy@jufa.eu"></label>
+      <div class="form-grid"><label class="f"><span>${t('Sender address')}</span><input type="text" id="ml-from" value="${esc(m.from || '')}" placeholder="training@example.com"></label>
         <label class="f"><span>${t('Platform address (for links)')}</span><input type="text" id="ml-url" value="${esc(m.appUrl || location.origin)}"></label></div>
       <label class="toggle"><input type="checkbox" id="ml-sec" ${m.secure ? 'checked' : ''}> ${t('SSL from the start (port 465). Leave off for port 587.')}</label>
       <div class="row"><input type="text" id="ml-to" placeholder="${esc(t('Send a test to…'))}" value="${esc(S.me.email || '')}" style="max-width:260px"><button class="btn sm" type="button" id="ml-test">${t('Send test email')}</button>
@@ -193,7 +200,7 @@ function hubSettings(host) {
   };
   draw();
   $('#ht-add').onclick = () => { hotels.push({ name: '', city: '' }); draw(); $$('[data-hn]').pop().focus(); };
-  $('#ht-bulk').onclick = () => modal(t('Add many hotels'), `<p class="muted" style="margin-top:0">${t('One hotel per line. Optional: city after a comma, e.g. “JUFA Hotel Graz City, Graz”.')}</p><textarea id="ht-text" rows="12"></textarea>`,
+  $('#ht-bulk').onclick = () => modal(t('Add many hotels'), `<p class="muted" style="margin-top:0">${t('One hotel per line. Optional: city after a comma, e.g. “Harbour Hotel City, Vienna”.')}</p><textarea id="ht-text" rows="12"></textarea>`,
     { actions: [{ label: 'Cancel' }, { label: t('Add'), primary: true, onClick: async b => {
       for (const line of $('#ht-text', b).value.split('\n')) { const [name, city] = line.split(',').map(x => x.trim()); if (name && !hotels.some(h => h.name === name)) hotels.push({ name, city: city || '' }); }
       draw();
