@@ -69,7 +69,7 @@ route('people', async page => {
     <div class="form-grid"><label class="f"><span>Start date</span><input type="date" id="u-s" value="${u.startDate || today()}"><small>Day 1 of their onboarding plan</small></label>
     <label class="f"><span>Onboarding plan</span><select id="u-p">${opts(paths.map(p => [p.id, L(p.name)]), u.pathId || '', 'Automatic (by department)')}</select></label></div>
     ${multiHotel() ? `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('Works in')}</span>${hotelPickHtml(u.id ? u.hotels : [S.hotel !== '*' ? S.hotel : S.hotels[0]?.id], { forPeople: true })}</div>` : ''}
-    <label class="f"><span>${t('Email (for reminders)')}</span><input type="text" id="u-m" value="${esc(u.email || '')}" placeholder="${EG.mail}"></label>
+    <label class="f"><span>${t('Email (for reminders)')}</span><input type="text" id="u-m" value="${esc(u.email || '')}" placeholder="name@example.com"></label>
     ${u.id ? '' : `<div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">${t('How do they get access?')}</span><div class="seg" id="u-how"><button type="button" class="on" data-how="invite">${t('Invite link')}</button><button type="button" data-how="password">${t('Temporary password')}</button></div><small class="muted" id="u-how-h">${t('They get a link (or QR code) and choose their own password. They can read their first-day info and the welcome course before day 1.')}</small></div>`}
     <label class="f" id="u-pw-f" ${u.id ? '' : 'hidden'}><span>${u.id ? 'Reset password' : 'Temporary password'}</span><input type="text" id="u-pw" placeholder="${u.id ? 'Leave empty to keep current password' : 'At least 6 characters'}"><small>Share it with them in person; they can change it under ⋯ → Your account.</small></label>
     ${u.id && u.id !== S.me.id ? `<div class="row" style="gap:8px"><button type="button" class="btn sm" id="u-rl">${t('Reset link')}</button>${tfa[u.id] ? `<button type="button" class="btn ghost sm" id="u-r2">${t('Reset two-step sign-in')}</button>` : ''}<span class="muted small">${t('Safer than typing a password for them.')}</span></div>` : ''}
@@ -234,18 +234,19 @@ route('settings', async page => {
   page.innerHTML = `<div class="page narrow">
     <div class="page-head"><div><h1>Settings</h1><p>Make the platform yours. Changes apply to everyone.</p></div></div>
     <div class="card stack"><h2>Your hotel</h2>
-      <div class="form-grid"><label class="f"><span>Hotel name</span><input type="text" id="hn" value="${esc(s.hotelName)}"></label>
+      <div class="form-grid"><label class="f"><span>${t('Company or hotel name')}</span><input type="text" id="hn" value="${esc(s.hotelName)}"></label>
+      <label class="f"><span>${t('Platform name')}</span><input type="text" id="pn" maxlength="60" value="${esc(s.productName || '')}" placeholder="${esc(s.productName ? '' : s.product || '')}"><small>${t('Shown in the browser tab, emails and PDFs. Leave empty for the standard name.')}</small></label>
       <label class="f"><span>Tagline</span><input type="text" id="tg" value="${esc(Lonly(s.tagline))}" data-other="${esc(otherText(s.tagline))}"></label></div>
       <div class="row" style="gap:20px"><label class="f" style="flex:1;min-width:260px"><span>Logo</span><div class="row"><span class="logo-prev" id="lg-prev">${logoHtml(s)}</span><input type="text" id="lg" value="${esc(s.logo)}" style="flex:1;min-width:160px"><button type="button" class="btn sm" id="lg-up">${t('Upload image')}</button></div><small>${t('Upload a PNG with a transparent background – it is saved straight away. Or type an emoji / 1–2 letters.')}</small></label>
-      <label class="f"><span>Brand colour</span><div class="row"><input type="color" id="ac" value="${esc(s.accent)}"><div class="row" id="presets">${['#fbc71e', '#4f46e5', '#0f766e', '#b45309', '#be123c', '#1d4ed8', '#18181b', '#7c3aed', '#15803d'].map(c => `<button type="button" data-c="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;background:${c};cursor:pointer"></button>`).join('')}</div></div></label></div>
+      <label class="f"><span>Brand colour</span><div class="row"><input type="color" id="ac" value="${esc(s.accent)}"><div class="row" id="presets">${['#0f766e', '#fbc71e', '#4f46e5', '#b45309', '#be123c', '#1d4ed8', '#18181b', '#7c3aed', '#15803d'].map(c => `<button type="button" data-c="${c}" style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ddd;background:${c};cursor:pointer"></button>`).join('')}</div></div></label></div>
       <label class="f"><span>Shiji test system (address)</span><input type="text" id="sj" value="${esc(s.shijiUrl || '')}" placeholder="https://…"><small>${t('Shown as the “Test Shiji” button on the practice screen. Leave empty to hide the button.')}</small></label>
-      <label class="f"><span>${t('Shiji test system – tenant ID')}</span><input type="text" id="sjt" maxlength="60" value="${esc(s.shijiTenant || '')}" placeholder="${EG.tenant}"><small>${t('Shown next to the button. Login details are not stored here: staff ask their manager.')}</small></label>
+      <label class="f"><span>${t('Shiji test system – tenant ID')}</span><input type="text" id="sjt" maxlength="60" value="${esc(s.shijiTenant || '')}" placeholder="JUFAUAT"><small>${t('Shown next to the button. Login details are not stored here: staff ask their manager.')}</small></label>
       <label class="f"><span>Welcome message for new starters</span><textarea id="wm" rows="3" placeholder="${esc(otherText(s.welcome))}">${esc(Lonly(s.welcome))}</textarea></label>
       <label class="f"><span>Default language</span><select id="dl" style="width:auto">${opts([['de', 'Deutsch'], ['en', 'English']], s.defaultLang || 'en')}</select><small>For new staff until they switch with the DE/EN button. Texts like tagline and welcome are saved in the language you are using now.</small></label></div>
     <div id="hub-settings"></div>
     <div class="card stack section"><h2>${t('Page photos')}</h2><p class="muted" style="margin:-6px 0 0">${t('A photo for the header of each page, e.g. your lobby, a room or the team at work. Wide photos (landscape) work best. Pages without a photo show an icon.')}</p><div class="pp-list" id="pp-list"></div></div>
     <div class="card stack section"><h2>Templates</h2><p class="muted" style="margin:-6px 0 0">Replace the wiki, courses, checklists, onboarding plans and tours with a ready-made set. Staff, threads and the shift history are kept.</p>
-      <div class="row"><select id="tpl" style="width:auto">${opts((window.__templates || []).map(x => [x.id, L(x.name)]), 'jufa')}</select><button class="btn" id="tplgo">Load template</button></div></div>
+      <div class="row"><select id="tpl" style="width:auto">${opts((window.__templates || []).map(x => [x.id, L(x.name)]), s.template || 'example')}</select><button class="btn" id="tplgo">Load template</button></div></div>
     <div class="card stack section"><h2>Features</h2><p class="muted" style="margin:-6px 0 0">Turn off anything you don't need – it disappears from the menu.</p>
       ${MODS.map(([k, l, d]) => `<label class="toggle" style="justify-content:space-between;width:100%"><span><b>${l}</b><br><span class="muted small">${d}</span></span><input type="checkbox" data-mod="${k}" ${s.modules[k] ? 'checked' : ''}></label>`).join('')}</div>
     <div class="card stack section"><h2>Lists</h2>
@@ -254,7 +255,7 @@ route('settings', async page => {
       <div class="f"><span style="display:block;font-weight:550;margin-bottom:6px">Wiki categories</span><div id="l-wc"></div></div>
       <div class="f"><span style="display:block;font-weight:550;margin-bottom:6px">Wiki areas</span><small class="muted" style="display:block;margin-bottom:8px">Group the wiki categories into a few areas. The wiki start page shows one tile per area. Categories without an area appear under “More”.</small><div id="l-wa" class="stack"></div><button class="btn sm" id="wa-add" type="button" style="margin-top:8px">+ Add area</button></div>
       <div class="f"><span style="display:block;font-weight:550;margin-bottom:6px">Thread categories</span><div id="l-tc"></div></div></div>
-    <div class="card stack section" id="embed-card"><h2>Website & demo</h2><p class="muted" style="margin:-6px 0 0">Show the platform on your own website as a test platform. Visitors try it without an account in a separate demo copy with the JUFA content – it never touches your real staff, results or shift history.</p><div id="embed-body" class="stack"></div></div>
+    <div class="card stack section" id="embed-card"><h2>Website & demo</h2><p class="muted" style="margin:-6px 0 0">Show the platform on your own website as a test platform. Visitors try it without an account in a separate demo copy with your template content – it never touches your real staff, results or shift history.</p><div id="embed-body" class="stack"></div></div>
     <div class="card stack section"><h2>Checklists</h2>
       <label class="toggle"><input type="checkbox" id="rai" ${s.requireAllItems ? 'checked' : ''}> Every item must be ticked before signing off (otherwise only items marked “required”)</label></div>
     <div class="card stack section"><h2>Backup & templates</h2>
@@ -291,7 +292,7 @@ route('settings', async page => {
   $('#save').onclick = act(async () => {
     sync();
     const modules = {}; $$('[data-mod]').forEach(x => modules[x.dataset.mod] = x.checked);
-    S.settings = await PUT('/api/settings', { hotelName: $('#hn').value, tagline: setL(s.tagline, $('#tg').value), logo: $('#lg').value, accent: $('#ac').value, welcome: setL(s.welcome, $('#wm').value), defaultLang: $('#dl').value, shijiUrl: $('#sj').value, shijiTenant: $('#sjt').value, modules, requireAllItems: $('#rai').checked,
+    S.settings = await PUT('/api/settings', { hotelName: $('#hn').value, productName: $('#pn').value, tagline: setL(s.tagline, $('#tg').value), logo: $('#lg').value, accent: $('#ac').value, welcome: setL(s.welcome, $('#wm').value), defaultLang: $('#dl').value, shijiUrl: $('#sj').value, shijiTenant: $('#sjt').value, modules, requireAllItems: $('#rai').checked,
       departments: lists.departments.value, shifts: lists.shifts.value, wikiCategories: lists.wikiCategories.value, threadCategories: lists.threadCategories.value, wikiAreas: areas.map(({ _chips, ...a }) => a) });
     applyTheme(S.settings); renderShell(); router(); toast('Settings saved');
   });
@@ -304,7 +305,7 @@ route('settings', async page => {
   $('#restore').onchange = act(async e => {
     const f = e.target.files[0]; if (!f) return;
     const backup = JSON.parse(await f.text());
-    if (backup.format !== 'hotelhub-backup') throw new Error(t('This is not a HotelHub full backup file.'));
+    if (backup.format !== 'hotelhub-backup') throw new Error(t('This is not a full backup file.'));
     if (!(await modal(t('Restore full backup?'), `<p>${t('This replaces EVERYTHING – staff, content, results and shift history – with the backup from {0}. A safety copy of the current state is saved on the server first.', esc(fmtDate(backup.createdAt)))}</p>`, { actions: [{ label: 'Cancel' }, { label: t('Restore'), primary: true, value: true }] }))) return;
     await POST('/api/backup/restore', { backup }); toast(t('Backup restored – please sign in.')); setToken(''); location.hash = ''; boot();
   });
@@ -320,9 +321,10 @@ route('settings', async page => {
 async function embedSettings(host) {
   const cfg = await GET('/api/embed');
   const demoUrl = location.origin + '/demo/';
-  const code = `<!-- JUFA Academy – Test-Plattform / test platform -->
+  const title = S.settings.hotelName || S.settings.product || 'Demo';
+  const code = `<!-- ${title.replace(/--/g, '-')} – Test-Plattform / test platform -->
 <div style="width:100%;max-width:1200px;height:820px;margin:0 auto">
-  <iframe src="${demoUrl}" title="JUFA Academy Demo"
+  <iframe src="${demoUrl}" title="${esc(title)} Demo"
     style="width:100%;height:100%;border:1px solid #e5e5e5;border-radius:12px"
     allow="clipboard-write" loading="lazy"></iframe>
 </div>`;
@@ -333,7 +335,8 @@ async function embedSettings(host) {
       <small class="muted">${t('Send one of these links – it opens the demo straight away in that role, with a sample team, events and guest feedback.')}</small>
       <div class="list" style="margin-top:6px">${[['staff', t('New employee')], ['trainer', t('Trainer')], ['manager', t('Manager')]].map(([as, label]) => `<div class="li"><div class="grow"><div class="t">${label}</div><div class="s" data-notr>${esc(demoUrl + '?as=' + as)}</div></div><button type="button" class="btn sm" data-copy="${esc(demoUrl + '?as=' + as)}">${t('Copy link')}</button></div>`).join('')}</div></div>
     <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Websites allowed to embed it</span><div id="em-origins"></div>
-      <small class="muted">The exact address of your website, e.g. https://www.jufahotels.com (also add the version without www if you use it). Other websites can't show the platform in a frame.</small></div>
+      <small class="muted">The exact address of your website, e.g. https://www.your-company.com (also add the version without www if you use it). Other websites can't show the platform in a frame.</small></div>
+    <label class="f"><span>${t('Demo content')}</span><select id="em-tpl" style="width:auto">${opts([['', t('Same as my template')], ...(window.__templates || []).map(x => [x.id, L(x.name)])], cfg.template || '')}</select><small>${t('Takes effect when the demo is reset.')}</small></label>
     <label class="f"><span>Reset the demo every … hours</span><input type="number" id="em-hours" min="1" max="720" value="${cfg.resetHours || 24}" style="width:100px"></label>
     <div class="row"><button class="btn primary" id="em-save">Save</button><button class="btn" id="em-reset">Reset demo now</button>
       <span class="muted small">${cfg.demoCreatedAt ? t('Demo created {0} · {1} visitors since', fmtTime(cfg.demoCreatedAt), cfg.demoUsers) : ''}</span></div>
@@ -344,11 +347,11 @@ async function embedSettings(host) {
   const origins = tagEditor($('#em-origins'), cfg.origins || [], 'https://www.your-website.com');
   $$('[data-copy]', host).forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast(t('Link copied')); } catch { prompt(t('Copy link'), b.dataset.copy); } });
   $('#em-save').onclick = act(async () => {
-    await PUT('/api/embed', { demo: $('#em-demo').checked, shiftora: $('#em-shiftora').checked, origins: origins.value, resetHours: +$('#em-hours').value });
+    await PUT('/api/embed', { demo: $('#em-demo').checked, shiftora: $('#em-shiftora').checked, origins: origins.value, resetHours: +$('#em-hours').value, template: $('#em-tpl').value });
     toast(t('Saved')); embedSettings(host);
   });
   $('#em-reset').onclick = act(async () => {
-    if (!(await confirmBox(t('Reset demo?'), t('All demo visitors and everything they entered are deleted, and the demo starts fresh with the JUFA content.'), t('Reset')))) return;
+    if (!(await confirmBox(t('Reset demo?'), t('All demo visitors and everything they entered are deleted, and the demo starts fresh with the template content.'), t('Reset')))) return;
     await POST('/api/demo/reset'); toast(t('Demo reset')); embedSettings(host);
   });
   $('#em-copy').onclick = act(async () => { await navigator.clipboard.writeText(code); toast(t('Copied')); });

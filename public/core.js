@@ -36,9 +36,6 @@ const deepCopy = o => JSON.parse(JSON.stringify(o));
 const BASE = (/^\/(demo|try)(?=\/|$)/.exec(location.pathname) || [''])[0];
 const IS_DEMO = BASE !== '';
 if (BASE === '/try') document.documentElement.classList.add('shiftora'); // Shiftora's own blue-and-white look
-// examples in input fields: neutral in the Shiftora demo, the house's own everywhere else
-const EG = BASE === '/try' ? { mail: 'name@your-hotel.com', from: 'academy@your-hotel.com', tenant: 'HOTELUAT', hotel: 'Hotel Seeblick, Lakeside', brand: 'HOTEL' }
-  : { mail: 'name@jufa.eu', from: 'academy@jufa.eu', tenant: 'JUFAUAT', hotel: 'JUFA Hotel Graz City, Graz', brand: 'JUFA' };
 const EMBEDDED = window.top !== window;
 const TOKEN_KEY = 'hh_token' + BASE;
 const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } };
@@ -543,6 +540,7 @@ function readImage(file, max = 1800) {
 /* ---------- auth screens ---------- */
 async function renderAuth() {
   const st = await GET('/api/status');
+  window.__product = st.product;
   S.settings = st.settings || { defaultLang: 'de' };
   if (localStorage.getItem('hh-lang')) S.settings.defaultLang = localStorage.getItem('hh-lang');
   applyTheme(st.settings || {});
@@ -571,15 +569,15 @@ async function renderAuth() {
   }
   if (!st.setup) {
     app.innerHTML = `<div class="auth"><div class="card stack">
-      <div class="brand"><div class="logo">H</div><div>Welcome to HotelHub<small>Let's set up your hotel – takes 1 minute</small></div></div>
+      <div class="brand"><div class="logo">${esc((st.product || 'S').slice(0, 1).toUpperCase())}</div><div>${t('Welcome to {0}', esc(st.product || ''))}<small>${t("Let's set up your company – takes 1 minute")}</small></div></div>
       ${st.setupKey ? `<label class="f"><span>${t('Setup key')}</span><input type="password" id="s-key" autocomplete="off"><small>${t('Protects a new installation. You find it in your hosting settings (SETUP_TOKEN) or in the server log.')}</small></label>` : ''}
-      <label class="f"><span>Hotel name</span><input type="text" id="s-hotel" placeholder="e.g. Grand Harbour Hotel"></label>
+      <label class="f"><span>${t('Company or hotel name')}</span><input type="text" id="s-hotel" placeholder="e.g. Grand Harbour Hotel"></label>
       <label class="f"><span>Your name</span><input type="text" id="s-name" placeholder="e.g. Maria Lopez"></label>
       <div class="form-grid"><label class="f"><span>Username</span><input type="text" id="s-user" autocomplete="username"></label>
       <label class="f"><span>Password</span><input type="password" id="s-pass" autocomplete="new-password"><small>At least 6 characters</small></label></div>
       <div class="form-grid"><label class="f"><span>Language</span><select id="s-lang">${opts([['de', 'Deutsch'], ['en', 'English']], LANG())}</select></label>
-      <label class="f"><span>Start with</span><select id="s-tpl">${opts(st.templates.map(x => [x.id, L(x.name)]), 'jufa')}<option value="">${t('Empty')}</option></select></label></div>
-      <button class="btn primary" id="s-go" style="width:100%;justify-content:center">Create my hotel</button>
+      <label class="f"><span>Start with</span><select id="s-tpl">${opts(st.templates.map(x => [x.id, L(x.name)]), 'example')}<option value="">${t('Empty')}</option></select></label></div>
+      <button class="btn primary" id="s-go" style="width:100%;justify-content:center">${t('Create my workspace')}</button>
       <p class="muted small" style="text-align:center;margin:0">${t('Moving from another computer?')} <label style="cursor:pointer;text-decoration:underline"><input type="file" accept=".json" id="s-restore" hidden>${t('Restore a full backup')}</label></p></div></div>`;
     $('#s-restore').onchange = act(async e => {
       const f = e.target.files[0]; if (!f) return;
@@ -619,12 +617,15 @@ function applyTheme(s) {
     const root = document.documentElement.style, h = s.accent.replace('#', '');
     root.setProperty('--accent', s.accent);
     const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-    // dark text on light brand colours (e.g. JUFA yellow), white text on dark ones
+    // dark text on light brand colours (e.g. yellow), white text on dark ones
     if (h.length === 6) root.setProperty('--on-accent', 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? '#1c1c1c' : '#ffffff');
   }
   const fav = document.querySelector('link[rel=icon]');
   if (fav && isImgLogo(s.logo)) fav.href = s.logo;
-  document.title = s.hotelName ? s.hotelName + ' · HotelHub' : 'HotelHub';
+  const product = s.product || window.__product || 'Shiftora';
+  document.title = s.hotelName ? s.hotelName + ' · ' + product : product;
+  const tc = document.querySelector('meta[name=theme-color]');
+  if (tc && s.accent) tc.content = s.accent;
 }
 
 /* ---------- layout & router ---------- */
@@ -827,7 +828,7 @@ function accountMenu() {
     <div class="seg" id="pf-tech">${[['beginner', t('I am a beginner')], ['confident', t('I am confident')]].map(([v, l]) => `<button type="button" data-tech="${v}" class="${S.me.techLevel === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <small class="muted">${t('Beginners get the short menu with only the most important pages.')}</small>
     <h3>${t('Email reminders')}</h3>
-    <label class="f"><span>${t('Email address')}</span><input type="text" id="pf-mail" value="${esc(S.me.email || '')}" placeholder="${EG.mail}"></label>
+    <label class="f"><span>${t('Email address')}</span><input type="text" id="pf-mail" value="${esc(S.me.email || '')}" placeholder="name@example.com"></label>
     <label class="toggle"><input type="checkbox" id="pf-on" ${S.me.mailOff ? '' : 'checked'}> ${t('Send me a short email each morning when something is due')}</label>
     <button class="btn sm" id="pf-save" type="button" style="align-self:flex-start">${t('Save email settings')}</button>
     <div id="tf-box" class="stack"></div>

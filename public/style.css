@@ -1,5 +1,5 @@
 :root {
-  --accent: #4f46e5;
+  --accent: #0f766e;
   --accent-soft: color-mix(in srgb, var(--accent) 10%, white);
   --bg: #ffffff;
   --side: #fafafa;
@@ -338,18 +338,19 @@ mark { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; 
 .assign-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 14px; }
 
 /* =====================================================================
-   Brand design (JUFA style): dark menu, brand-colour accents, warm page,
-   rounded cards. Works with any brand colour set in Settings.
+   Brand design: dark menu, brand-colour accents, a page tinted with the
+   brand colour, rounded cards. The neutral default (teal) is replaced by
+   each company's own colour from Settings.
    ===================================================================== */
 :root {
-  --accent: #fbc71e;
-  --on-accent: #1c1c1c;
+  --accent: #0f766e;
+  --on-accent: #ffffff;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, white);
   --accent-ink: color-mix(in srgb, var(--accent) 45%, #1c1c1c);
-  --bg: #f7f5f0;
+  --bg: color-mix(in srgb, var(--accent) 4%, #f6f6f4);
   --side: #2b2b2b;
-  --line: #ebe6dc;
-  --line-strong: #ddd6c8;
+  --line: color-mix(in srgb, var(--accent) 6%, #e8e8e5);
+  --line-strong: color-mix(in srgb, var(--accent) 8%, #d9d9d5);
   --r: 14px;
   --shadow: 0 1px 2px rgba(40,30,0,.04), 0 4px 14px rgba(40,30,0,.05);
 }
@@ -472,8 +473,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px color-mix(in s
 .promo span { font-size: 13.5px; line-height: 1.5; opacity: .85; }
 
 /* =====================================================================
-   One design for every page (from the JUFA mockup): big bold page titles,
-   yellow corner shape, pill tabs and buttons, white rounded panels,
+   One design for every page: big bold page titles,
+   brand-colour corner shape, pill tabs and buttons, white rounded panels,
    airy tables and lists.
    ===================================================================== */
 .main { position: relative; overflow-x: clip; }
