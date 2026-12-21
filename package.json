@@ -1,5 +1,5 @@
 {
-  "name": "teamkeys",
+  "name": "shiftora",
   "version": "1.0.0",
   "description": "Onboarding, wiki, training, checklists, reports and team chat for hotels and other shift-based companies",
   "main": "server.js",

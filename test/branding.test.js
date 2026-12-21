@@ -40,8 +40,8 @@ async function startServer(env = {}) {
 }
 
 test('brand helpers: neutral default, per-company override', () => {
-  assert.equal(brand.PRODUCT.name, 'Teamkeys');
-  assert.equal(brand.productName({}), 'Teamkeys');
+  assert.equal(brand.PRODUCT.name, 'Shiftora');
+  assert.equal(brand.productName({}), 'Shiftora');
   assert.equal(brand.productName({ productName: ' Crewdesk ' }), 'Crewdesk');
   assert.equal(brand.accentOf({ accent: '#fbc71e' }), '#fbc71e');
   assert.equal(brand.accentOf({ accent: 'red' }), brand.PRODUCT.accent);
@@ -64,10 +64,10 @@ test('a new company gets the neutral theme and can set its own brand', async t =
   t.after(srv.stop);
   let st = await srv.call('GET', '/api/status');
   assert.equal(st.body.setup, false);
-  assert.equal(st.body.product, 'Teamkeys');
+  assert.equal(st.body.product, 'Shiftora');
   assert.equal(st.body.templates[0].id, 'example', 'the general template is offered first');
   let mf = await srv.call('GET', '/manifest.webmanifest');
-  assert.equal(mf.body.name, 'Teamkeys');
+  assert.equal(mf.body.name, 'Shiftora');
   assert.equal(mf.body.theme_color, brand.PRODUCT.accent);
 
   await srv.setup('Acme Logistics', 'example');
@@ -91,7 +91,7 @@ test('a new company gets the neutral theme and can set its own brand', async t =
   assert.equal((await srv.call('GET', '/api/status')).body.settings.accent, '#123abc');
   // emptied platform name falls back to the product
   r = await srv.call('PUT', '/api/settings', { productName: '' });
-  assert.equal(r.body.product, 'Teamkeys');
+  assert.equal(r.body.product, 'Shiftora');
 
   // starter phrase cards speak in the company's name, not JUFA's
   const ph = await srv.call('GET', '/api/phrases');
@@ -119,7 +119,7 @@ test('JUFA keeps working as one configured company', async t => {
   assert.equal(st.body.settings.hotelName, 'JUFA Hotels');
   assert.equal(st.body.settings.logo, '/img/jufa-logo.png');
   assert.equal(st.body.settings.accent, '#fbc71e');
-  assert.equal(st.body.product, 'Teamkeys');
+  assert.equal(st.body.product, 'Shiftora');
   const me = await srv.call('GET', '/api/me');
   assert.equal(me.status, 200);
   assert.equal(me.body.settings.template, 'jufa');

@@ -1,4 +1,4 @@
-# Teamkeys
+# Shiftora
 
 Onboarding, wiki, training, shift checklists, reports and team chat for hotels and other shift-based companies, in one simple web app.
 
@@ -10,7 +10,7 @@ Each installation serves one company. Its brand is set in **Settings → Your ho
 - **Brand colour**: buttons, the menu highlight, the page tint and the phone app colour all follow it. Text on the colour switches between dark and white automatically.
 - **Platform name** (optional, for white label): replaces the product name in the browser tab, emails and PDFs.
 
-Before a company sets its own brand, the neutral default is used: the name **Teamkeys** and a teal colour. To sell the platform under another name, set `PRODUCT_NAME` (and optionally `BRAND_ACCENT`, e.g. `#0f766e`) in the hosting environment.
+Before a company sets its own brand, the neutral default is used: the name **Shiftora** and a teal colour. To sell the platform under another name, set `PRODUCT_NAME` (and optionally `BRAND_ACCENT`, e.g. `#0f766e`) in the hosting environment.
 
 Templates can bring their own brand. The **JUFA Hotels** template sets the JUFA logo, JUFA yellow and German defaults, so JUFA is simply one configured company. The public demo shows the content of the template the company started with; this can be changed under **Settings → Website & demo → Demo content**.
 

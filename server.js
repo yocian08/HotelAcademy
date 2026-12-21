@@ -1,4 +1,4 @@
-// Teamkeys – onboarding, wiki, training, checklists and team chat for hotels and other shift-based companies.
+// Shiftora – onboarding, wiki, training, checklists and team chat for hotels and other shift-based companies.
 // The product name and default colour come from lib/brand.js; each company's own name, logo and colour from Settings.
 // Run:  npm install  then  npm start  →  open http://localhost:3000
 const express = require('express');
