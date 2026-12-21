@@ -71,6 +71,8 @@ test('a new company gets the neutral theme and can set its own brand', async t =
   let st = await srv.call('GET', '/api/status');
   assert.equal(st.body.setup, false);
   assert.equal(st.body.product, 'Shiftora');
+  assert.equal(st.body.productLogo, '/img/shiftora-mark.svg');
+  assert.equal((await fetch(srv.base + st.body.productLogo)).status, 200);
   assert.equal(st.body.templates[0].id, 'example', 'the general template is offered first');
   let mf = await srv.call('GET', '/manifest.webmanifest');
   assert.equal(mf.body.name, 'Shiftora');

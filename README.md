@@ -1,3 +1,5 @@
+<img src="public/img/shiftora-logo.svg" alt="Shiftora" width="260">
+
 # Shiftora
 
 Onboarding, wiki, training, shift checklists, reports and team chat for hotels and other shift-based companies, in one simple web app.

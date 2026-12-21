@@ -346,7 +346,7 @@ function login(req, res, user) {
 // ---------- setup & auth ----------
 app.get('/api/status', (req, res) => {
   const s = db().settings;
-  res.json({ demo: !!req.isDemo, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo, product: brand.productName(s), settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en', product: brand.productName(s) }, templates: TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
+  res.json({ demo: !!req.isDemo, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo, product: brand.productName(s), productLogo: brand.PRODUCT_LOGO, settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en', product: brand.productName(s) }, templates: TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
 });
 const TEMPLATES = [
   { id: 'example', name: { de: 'Beispiel-Hotel (allgemein)', en: 'Example hotel (general)' }, build: adminId => starterContent(adminId) },
