@@ -1567,4 +1567,5 @@ Object.assign(DE, {
   "Check-ins of {0}": "Check-ins von {0}",
   "No check-ins yet.": "Noch keine Check-ins.",
   "The daily check-in is for trainees": "Der tägliche Check-in ist für Trainees",
+  "Searched for": "Gesucht nach",
 });
