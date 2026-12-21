@@ -1,16 +1,16 @@
-/* HotelHub offline helper (service worker).
+/* Offline helper (service worker).
    - The app itself (pages, scripts, styles) and what people have opened (wiki/SOPs, checklists, contacts, Today …)
      are kept on the phone, so they still open without a connection.
    - Always "network first": with a connection people get the newest version; the stored copy is only used offline.
    - Stored answers are kept per signed-in person (the sign-in token is part of the key) and are wiped on sign-out,
      so on a shared front-desk phone nobody sees someone else's data.
    - Nothing is ever sent while offline: saving needs a connection (checklists keep their ticks on the phone). */
-const VERSION = 'hh-v5';
+const VERSION = 'hh-v6';
 const SHELL = 'hh-shell-' + VERSION, API = 'hh-api', FILES = 'hh-files';
 const SHELL_FILES = ['/', '/style.css', '/vendor/marked.js', '/i18n.js', '/i18n-de.js', '/i18n-de-portal.js', '/i18n-de-practice.js', '/core.js', '/illus.js', '/tours.js',
   '/pages-content.js', '/pages-ops.js', '/pages-admin.js', '/pages-academy.js', '/pages-practice.js', '/pages-hub.js', '/pages-info.js', '/pages-videos.js',
   '/pages-compliance.js', '/pages-today.js', '/pages-onboard.js', '/pages-contacts.js', '/pages-security.js', '/pages-guest.js', '/pages-assistant.js',
-  '/pages-starter.js', '/start.js', '/img/icon-192.png', '/img/jufa-logo.png'];
+  '/pages-starter.js', '/start.js', '/img/icon-192.png'];
 // answers worth keeping for offline reading (GET only; the path without /demo and without the query)
 const KEEP = [/^\/api\/me$/, /^\/api\/home$/, /^\/api\/today$/, /^\/api\/next-step$/, /^\/api\/onboarding$/, /^\/api\/wiki$/, /^\/api\/wiki\/[\w-]+$/,
   /^\/api\/checklists$/, /^\/api\/checklists\/[\w-]+$/, /^\/api\/contacts$/, /^\/api\/oncall$/, /^\/api\/survival$/, /^\/api\/glossary$/, /^\/api\/phrases$/,

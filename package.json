@@ -1,10 +1,11 @@
 {
-  "name": "hotelhub",
+  "name": "shiftready",
   "version": "1.0.0",
-  "description": "Onboarding, wiki, training and checklists for hotels",
+  "description": "Onboarding, wiki, training, checklists, reports and team chat for hotels and other shift-based companies",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
   },
   "author": "",
   "license": "ISC",

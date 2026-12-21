@@ -1,6 +1,20 @@
-# HotelHub
+# ShiftReady
 
-Onboarding, wiki, training and shift checklists for hotels, in one simple web app.
+Onboarding, wiki, training, shift checklists, reports and team chat for hotels and other shift-based companies, in one simple web app.
+
+## Branding: one platform, many companies
+
+Each installation serves one company. Its brand is set in **Settings → Your hotel**:
+
+- **Company or hotel name**, **tagline** and **logo** (upload a PNG, or type 1–2 letters / an emoji).
+- **Brand colour**: buttons, the menu highlight, the page tint and the phone app colour all follow it. Text on the colour switches between dark and white automatically.
+- **Platform name** (optional, for white label): replaces the product name in the browser tab, emails and PDFs.
+
+Before a company sets its own brand, the neutral default is used: the name **ShiftReady** and a teal colour. To sell the platform under another name, set `PRODUCT_NAME` (and optionally `BRAND_ACCENT`, e.g. `#0f766e`) in the hosting environment.
+
+Templates can bring their own brand. The **JUFA Hotels** template sets the JUFA logo, JUFA yellow and German defaults, so JUFA is simply one configured company. The public demo shows the content of the template the company started with; this can be changed under **Settings → Website & demo → Demo content**.
+
+Run the tests with `npm test`.
 
 ## Start it
 
@@ -21,7 +35,7 @@ To let staff use it on other devices (reception PC, tablets, phones), run it on 
 
 ## JUFA Hotels template
 
-On first setup choose **Start with: JUFA Hotels** (or later: **Settings → Templates → Load template**). It contains everything from the Shiji / Daylight training documents, in German and English:
+On first setup choose **Start with: JUFA Hotels** (the default is the general example hotel) (or later: **Settings → Templates → Load template**). It contains everything from the Shiji / Daylight training documents, in German and English:
 
 - **18 wiki pages:** Shiji overview, check-in/out, rooms and queue, profiles, reservations, Meetings & Events, school bookings in Daylight, posting free places, end of day, deposits (TSE / GlobalTrust), the cashier and lost postings, small procedures (baby cot, VIP, VCC, invoices), the 12 step-by-step guides, outages and escalation, and housekeeping logic. Two pages are visible to trainers only: the exam answer key (parts B–D) and a list of house-specific details to fill in.
 - **3 courses with exams:** *Shiji front desk – basic training* (modules 1–12, the original 20-question exam, pass mark 85 %), *School groups & free places*, and *End of day, cashier & payments*.

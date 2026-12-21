@@ -1,4 +1,5 @@
-// HotelHub – onboarding, wiki, training and checklists for hotels.
+// ShiftReady – onboarding, wiki, training, checklists and team chat for hotels and other shift-based companies.
+// The product name and default colour come from lib/brand.js; each company's own name, logo and colour from Settings.
 // Run:  npm install  then  npm start  →  open http://localhost:3000
 const express = require('express');
 const path = require('path');
@@ -8,6 +9,7 @@ const { db: getDb, save, id, now, pdfDir, uploadDir, currentStore, isDemo, main,
 const { submissionPdf, blankPdf } = require('./lib/pdf');
 const { defaultSettings, starterContent } = require('./lib/starter');
 const { seedDemo } = require('./lib/demo-seed');
+const brand = require('./lib/brand');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -41,6 +43,10 @@ if (main.data.settings && !main.data.settings.themeV) {
   if (/jufa/i.test(s.hotelName || '') && (!s.logo || s.logo.length <= 2)) { s.logo = '/img/jufa-logo.png'; s.accent = '#fbc71e'; }
   s.themeV = 2; main.save();
 }
+// Installs from before the template was remembered: JUFA installs keep the JUFA demo, all others get the general example.
+if (main.data.settings && main.data.settings.template === undefined) {
+  main.data.settings.template = /jufa/i.test(main.data.settings.hotelName || '') ? 'jufa' : 'example'; main.save();
+}
 // Logos saved as embedded image text (older versions) become a real image file; a cut-off (broken) one is replaced.
 if (main.data.settings && /^data:image\//.test(main.data.settings.logo || '')) {
   const s = main.data.settings;
@@ -52,7 +58,7 @@ if (main.data.settings && /^data:image\//.test(main.data.settings.logo || '')) {
     const file = `brand-logo-${crypto.randomBytes(5).toString('hex')}.${ext}`;
     fs.writeFileSync(path.join(main.uploadDir, file), buf);
     s.logo = '/brand/' + file;
-  } else s.logo = /jufa/i.test(s.hotelName || '') ? '/img/jufa-logo.png' : (s.hotelName || 'H').slice(0, 1).toUpperCase();
+  } else s.logo = /jufa/i.test(s.hotelName || '') ? '/img/jufa-logo.png' : brand.initial(s.hotelName); // JUFA: legacy installs before the template set the logo
   main.save();
   console.log('Logo repaired →', s.logo);
 }
@@ -85,15 +91,27 @@ function resetDemo() {
     store.wipe();
     const d = db();
     const m = main.data.settings || {};
-    d.settings = defaultSettings(m.hotelName || 'JUFA Hotels');
-    const sys = { id: id('u'), name: 'JUFA Academy', username: '__system', pass: '', role: 'admin', department: '', createdAt: now(), active: false };
+    d.settings = defaultSettings(m.hotelName);
+    const sys = { id: id('u'), name: brand.productName(m), username: '__system', pass: '', role: 'admin', department: '', createdAt: now(), active: false };
     d.users.push(sys);
-    applyTemplate('jufa', sys.id);
+    // the demo shows the content of the template the company chose (Settings → Website & demo)
+    applyTemplate(demoTemplateOf(m), sys.id);
     // the sample manager writes the demo's notices, events and feedback (no password: nobody signs in as her directly)
-    d.users.push({ id: id('u'), name: 'Maria Huber', username: '__demo_manager', pass: '', role: 'admin', department: 'Hausleitung', startDate: now().slice(0, 10), createdAt: now(), active: true });
-    Object.assign(d.settings, { hotelName: m.hotelName || d.settings.hotelName, logo: m.logo || d.settings.logo, accent: m.accent || d.settings.accent, demoCreatedAt: now(), demoSeeded: false });
+    d.users.push({ id: id('u'), name: 'Maria Huber', username: '__demo_manager', pass: '', role: 'admin', department: demoDepts(d.settings).mgmt, startDate: now().slice(0, 10), createdAt: now(), active: true });
+    Object.assign(d.settings, { hotelName: m.hotelName || d.settings.hotelName, logo: m.logo || d.settings.logo, accent: m.accent || d.settings.accent,
+      productName: m.productName || '', demoCreatedAt: now(), demoSeeded: false });
     store.flush();
   });
+}
+/** which template fills the demo: the one chosen for the demo, else the one the company started with */
+function demoTemplateOf(m) {
+  return [m.embed?.template, m.template].find(t => t && TEMPLATES.some(x => x.id === t)) || 'example';
+}
+/** the demo company's own departments for the sample people (German or English templates) */
+function demoDepts(s) {
+  const deps = (s && s.departments) || [], find = re => deps.find(x => re.test(x));
+  const front = find(/rezeption|front|empfang|reception/i) || deps[0] || '';
+  return { front, night: find(/nacht|night/i) || front, mgmt: find(/leitung|manage/i) || deps[deps.length - 1] || '' };
 }
 // Sample team and activity are added through the demo's own API once the demo is reachable (lib/demo-seed.js).
 let seeding = null;
@@ -103,7 +121,7 @@ function seedDemoOnce() {
   const mgr = store.data.users.find(u => u.username === '__demo_manager');
   const newSession = userId => { const t = crypto.randomBytes(32).toString('hex'); store.data.sessions[t] = { userId, exp: Date.now() + 36e5 }; return t; };
   seeding = new Promise(r => setImmediate(r))
-    .then(() => mgr && seedDemo(`http://127.0.0.1:${server.address().port}/demo`, newSession, mgr.id))
+    .then(() => mgr && seedDemo(`http://127.0.0.1:${server.address().port}/demo`, newSession, mgr.id, demoDepts(store.data.settings)))
     .catch(e => console.error('Demo sample data:', e.message))
     // tried once per reset, also after an error (no endless retries)
     .finally(() => { if (store.data.settings?.demoCreatedAt === created) { store.data.settings.demoSeeded = true; store.save(); } seeding = null; });
@@ -158,10 +176,10 @@ app.use('/api', (req, res, next) => {
 app.get('/sw.js', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Content-Type', 'text/javascript; charset=utf-8'); res.sendFile(path.join(__dirname, 'public', 'sw.js')); });
 app.get(['/manifest.webmanifest', '/demo/manifest.webmanifest'], (req, res) => {
   const demo = req.path.startsWith('/demo'), s = (demo ? demoStore() : main).data?.settings || {};
-  const name = String(s.hotelName || 'HotelHub').slice(0, 60), accent = /^#[0-9a-f]{6}$/i.test(s.accent || '') ? s.accent : '#f9c51b';
+  const name = String(s.hotelName || brand.productName(s)).slice(0, 60), accent = brand.accentOf(s);
   res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
   res.json({ name: demo ? name + ' Demo' : name, short_name: name.length > 12 ? name.split(/\s+/)[0].slice(0, 12) : name, start_url: demo ? '/demo/' : '/',
-    scope: demo ? '/demo/' : '/', display: 'standalone', background_color: '#f7f5f0', theme_color: accent, lang: s.defaultLang || 'de',
+    scope: demo ? '/demo/' : '/', display: 'standalone', background_color: '#f6f6f4', theme_color: accent, lang: s.defaultLang || 'de',
     icons: [{ src: '/img/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] });
 });
 app.use(express.static(path.join(__dirname, 'public')));
@@ -269,7 +287,7 @@ const mayEditItem = (req, item) => can(req.user, 'content.central') || ((item.ho
 /** settings sent to the browser: never the mail password; mail settings only for admins */
 // JUFA's Shiji test system was set up before the tenant field existed: show its tenant until an admin sets one
 const withTenant = s => (s.shijiTenant === undefined && /\.abovecloud\.io\//i.test(s.shijiUrl || '') ? { ...s, shijiTenant: 'JUFAUAT' } : s);
-const settingsOut = (s, u) => { const { mail, ...rest } = withTenant(s || {}); return can(u, 'settings.manage') && mail ? { ...rest, mail: { ...mail, pass: '', hasPass: !!mail.pass } } : rest; };
+const settingsOut = (s, u) => { const { mail, ...rest } = { ...withTenant(s || {}), product: brand.productName(s) }; return can(u, 'settings.manage') && mail ? { ...rest, mail: { ...mail, pass: '', hasPass: !!mail.pass } } : rest; };
 
 // Sign-in token: from the Authorization header (works inside embedded frames, where browsers often block cookies)
 // or from the cookie. Links to files (PDFs, pictures, CSV) carry ?fk= – a separate key of the same sign-in that
@@ -314,11 +332,11 @@ function login(req, res, user) {
 // ---------- setup & auth ----------
 app.get('/api/status', (req, res) => {
   const s = db().settings;
-  res.json({ demo: !!req.isDemo, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo, settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en' }, templates: TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
+  res.json({ demo: !!req.isDemo, resetHours: Number(embedCfg().resetHours) || 24, setup: !!s, setupKey: !s && !req.isDemo, product: brand.productName(s), settings: s && { hotelName: s.hotelName, tagline: s.tagline, accent: s.accent, logo: s.logo, defaultLang: s.defaultLang || 'en', product: brand.productName(s) }, templates: TEMPLATES.map(t => ({ id: t.id, name: t.name })) });
 });
 const TEMPLATES = [
-  { id: 'jufa', name: { de: 'JUFA Hotels – Rezeption & Shiji/Daylight', en: 'JUFA Hotels – Front office & Shiji/Daylight' }, build: require('./lib/templates/jufa') },
   { id: 'example', name: { de: 'Beispiel-Hotel (allgemein)', en: 'Example hotel (general)' }, build: adminId => starterContent(adminId) },
+  { id: 'jufa', name: { de: 'JUFA Hotels – Rezeption & Shiji/Daylight', en: 'JUFA Hotels – Front office & Shiji/Daylight' }, build: require('./lib/templates/jufa') },
 ];
 function applyTemplate(tid, adminId) {
   const t = TEMPLATES.find(x => x.id === tid);
@@ -351,6 +369,7 @@ function applyTemplate(tid, adminId) {
   // template threads replace earlier copies with the same title (loading a template twice doesn't duplicate them)
   if (c.threads) d.threads = [...c.threads, ...d.threads.filter(x => !c.threads.some(n => n.title === x.title))];
   if (c.settings) d.settings = { ...d.settings, ...c.settings, modules: { ...d.settings.modules, ...(c.settings.modules || {}) } };
+  if (d.settings) d.settings.template = tid; // remembered so the website demo can show the same content
   // drop progress that pointed at removed content
   d.wikiReads = d.wikiReads.filter(r => d.wiki.some(w => w.id === r.pageId));
   d.progress = d.progress.filter(p => d.courses.some(x => x.id === p.courseId));
@@ -390,7 +409,7 @@ app.post('/api/demo/start', (req, res) => {
   const lang = LANGS.includes(req.body?.lang) ? req.body.lang : d.settings.defaultLang;
   const NAME = { staff: 'Demo-Gast ', trainer: 'Demo-Trainer:in ', manager: 'Demo-Leitung ' }, ROLE = { staff: 'trainee', trainer: 'trainer', manager: 'admin' };
   const u = { id: id('u'), name: NAME[as] + n, username: 'demo' + n + id(), pass: '', role: ROLE[as],
-    department: as === 'manager' ? 'Hausleitung' : 'Rezeption', startDate: now().slice(0, 10), createdAt: now(), active: true, lang, demo: true };
+    department: as === 'manager' ? demoDepts(d.settings).mgmt : demoDepts(d.settings).front, startDate: now().slice(0, 10), createdAt: now(), active: true, lang, demo: true };
   d.users.push(u);
   res.json({ ok: true, token: login(req, res, u) });
 });
@@ -410,7 +429,8 @@ app.put('/api/embed', auth('settings.manage'), (req, res) => {
   const origins = (Array.isArray(b.origins) ? b.origins : []).map(o => String(o).trim().replace(/\/+$/, '')).filter(Boolean);
   const badOrigin = origins.find(o => !ORIGIN_RE.test(o));
   if (badOrigin) return bad(res, `"${badOrigin}" is not a website address. Use the form https://www.example.com`);
-  db().settings.embed = { demo: !!b.demo, origins, resetHours: Math.min(720, Math.max(1, Number(b.resetHours) || 24)) };
+  db().settings.embed = { demo: !!b.demo, origins, resetHours: Math.min(720, Math.max(1, Number(b.resetHours) || 24)),
+    template: TEMPLATES.some(x => x.id === b.template) ? b.template : '' };
   save();
   res.json(db().settings.embed);
 });
@@ -541,7 +561,9 @@ const imgPath = v => (typeof v === 'string' && /^\/(brand|img)\/[\w./-]{1,200}$/
 app.put('/api/settings', auth('settings.manage'), (req, res) => {
   if (req.isDemo) return bad(res, 'Not allowed', 403);
   const s = db().settings, b = req.body || {};
-  for (const k of ['hotelName', 'accent']) if (k in b) s[k] = str(b[k], 2000);
+  if ('hotelName' in b) s.hotelName = str(b.hotelName, 100).trim() || s.hotelName;
+  if ('productName' in b) s.productName = str(b.productName, 60).trim();
+  if ('accent' in b) { if (!brand.HEX.test(String(b.accent || ''))) return bad(res, 'The brand colour must look like #1a2b3c'); s.accent = String(b.accent).toLowerCase(); }
   if ('logo' in b) {
     const l = str(b.logo, 500).trim();
     if (l.startsWith('data:')) return bad(res, 'Please use the “Upload image” button for the logo');
@@ -599,7 +621,7 @@ app.post('/api/backup/restore', (req, res, next) => {
 function restoreBackup(req, res) {
   if (req.isDemo) return bad(res, 'Not allowed', 403);
   const b = req.body?.backup;
-  if (!b || b.format !== 'hotelhub-backup' || !b.db || !b.db.settings || !Array.isArray(b.db.users)) return bad(res, 'This is not a HotelHub full backup file.');
+  if (!b || b.format !== 'hotelhub-backup' || !b.db || !b.db.settings || !Array.isArray(b.db.users)) return bad(res, 'This is not a full backup file.');
   const store = currentStore();
   // safety copy of the current state
   const safeDir = path.join(store.dir, 'backups'); fs.mkdirSync(safeDir, { recursive: true });
@@ -1349,5 +1371,5 @@ function pruneSessions(store) {
 pruneSessions(main);
 setInterval(() => { pruneSessions(main); pruneSessions(demoStore()); }, 60 * 60 * 1000).unref();
 
-const server = app.listen(PORT, () => console.log(`HotelHub running → http://localhost:${PORT}${main.loadedFrom.startsWith('backup') ? '  (started from ' + main.loadedFrom + ')' : ''}`));
+const server = app.listen(PORT, () => console.log(`${brand.PRODUCT.name} running → http://localhost:${PORT}${main.loadedFrom.startsWith('backup') ? '  (started from ' + main.loadedFrom + ')' : ''}`));
 server.keepAliveTimeout = 65000; server.headersTimeout = 66000; // longer than typical load balancer idle timeouts
