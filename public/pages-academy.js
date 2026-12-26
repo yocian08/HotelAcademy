@@ -266,7 +266,7 @@ const AUDIT_LABELS = [
   [/^POST \/api\/templates\//, 'Loaded a template'], [/^POST \/api\/import$/, 'Imported content'],
   [/^POST \/api\/wiki$/, 'Created a wiki page'], [/^PUT \/api\/wiki\//, 'Edited a wiki page'], [/^DELETE \/api\/wiki\//, 'Deleted a wiki page'], [/^POST \/api\/wiki\/[^/]+\/read$/, 'Confirmed reading a page'],
   [/^POST \/api\/courses$/, 'Created a course'], [/^PUT \/api\/courses\//, 'Edited a course'], [/^DELETE \/api\/courses\//, 'Deleted a course'], [/^POST \/api\/courses\/[^/]+\/exam$/, 'Took an exam'],
-  [/^POST \/api\/checklists$/, 'Created a checklist'], [/^PUT \/api\/checklists\//, 'Edited a checklist'], [/^DELETE \/api\/checklists\//, 'Deleted a checklist'], [/^POST \/api\/submissions$/, 'Signed off a checklist'],
+  [/^POST \/api\/checklists$/, 'Created a checklist'], [/^PUT \/api\/checklists\//, 'Edited a checklist'], [/^DELETE \/api\/checklists\//, 'Deleted a checklist'], [/^POST \/api\/submissions$/, 'Signed off a checklist'], [/^PUT \/api\/submissions\//, 'Edited a signed checklist'],
   [/^(POST|PUT|DELETE) \/api\/paths/, 'Changed an onboarding plan'], [/^(POST|PUT|DELETE) \/api\/tours/, 'Changed a guided tour'],
   [/^PUT \/api\/competency-records$/, 'Changed a competency status'], [/^(POST|PUT|DELETE) \/api\/competencies/, 'Changed the competency list'], [/^POST \/api\/qualification\//, 'Approved or withdrew a qualification'],
   [/^POST \/api\/daily$/, 'Created a daily task list'], [/^PUT \/api\/daily\//, 'Updated a daily task list'], [/^DELETE \/api\/daily\//, 'Deleted a daily task list'],

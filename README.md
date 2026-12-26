@@ -340,7 +340,7 @@ The platform must be online over **https** (e.g. `https://academy.your-hotel.at`
 | **My onboarding** | A day-by-day plan for each new starter: pages to read, courses to pass, checklists to practise and tasks to tick. Steps tick themselves off. |
 | **Wiki** | Pages written with a simple formatting toolbar and a live preview. Categories, search, departments, and **required reading** with "I have read this" confirmations. |
 | **Training** | Courses made of lessons and a final exam (one answer, several answers, or true/false) with a pass mark. Staff can retake the exam, and every attempt is saved. |
-| **Checklists** | Build one from sections and items, and mark items as required. Staff can **tick it off online** or **print a blank copy, fill it in by hand and upload a photo**. Then they add the date, shift and shift notes, and sign in a signature box. |
+| **Checklists** | Build one from sections and items, and mark items as required. Staff can **tick it off online** or **print a blank copy, fill it in by hand and upload a photo**. Then they add the date, shift and shift notes, and sign in a signature box. People can edit a checklist they signed themselves for 24 hours (they sign again and the PDF is replaced); after that it is final. |
 | **Shift history** | Every sign-off becomes a **PDF** with the ticks, item notes, shift notes, signature, name, date and time. Filter by checklist, person, date or text, then view or download. |
 | **Threads** | A discussion board with categories. Managers can pin, lock and delete. |
 | **Statistics** | Course completion, average scores, first-try pass rate, the hardest questions, required-reading progress, checklists per day and per-person progress. |

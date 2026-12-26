@@ -1140,39 +1140,93 @@ app.delete('/api/checklists/:id', auth('content.edit'), (req, res) => {
 });
 
 // ---------- submissions (signed shift records) ----------
+/** people may correct what they signed themselves for 24 hours; after that the record is final */
+const EDIT_MS = 24 * 36e5;
+const inEditWindow = s => Date.now() - new Date(s.createdAt) < EDIT_MS;
+const mayEditSubmission = (u, s) => s.userId === u.id && can(u, 'checklists.use') && inEditWindow(s);
+/** first problem with a sign-off (date, name, signature, required items, photo) or '' */
+function signOffProblem(b, mode, sections, lang) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return 'Pick the date of the shift';
+  if (!str(b.signedName).trim()) return 'Type your name next to the signature';
+  if (!/^data:image\/png;base64,/.test(b.signature || '')) return 'Please sign in the signature box';
+  if (mode === 'online') {
+    const missing = sections.flatMap(s => s.items).filter(i => (i.required || db().settings.requireAllItems) && !i.checked);
+    if (missing.length) return (lang === 'de' ? 'Bitte abhaken: ' : 'Please tick: ') + missing.map(i => i.text).join(', ');
+  }
+  if (mode === 'paper' && b.scan && !/^data:image\/(png|jpe?g);base64,/.test(b.scan)) return 'Scan must be a JPG or PNG photo';
+  return '';
+}
+/** put the ticks and item notes into the sections of a checklist */
+const fillSections = (sections, ticks, mode, lang) => sections.map(s => ({ title: pick(s.title, lang), items: s.items.map(i => ({ ...i, text: pick(i.text, lang), checked: mode === 'online' && !!ticks[i.id]?.checked, note: str(ticks[i.id]?.note, 1000) })) }));
+/** write the PDF next to the old one and swap it in, so a failed or half-written PDF never replaces a good one */
+async function writeSubmissionPdf(sub) {
+  const file = path.join(pdfDir(), sub.id + '.pdf'), tmp = path.join(pdfDir(), `${sub.id}.${id('t')}.tmp`);
+  try { await submissionPdf(sub, db().settings, tmp); await fs.promises.rename(tmp, file); }
+  catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw e; }
+}
+// The photo of a paper checklist is kept as a file while the record can still be edited (a new PDF needs it again).
+const scanPath = sub => path.join(pdfDir(), sub.id + '.scan');
+async function keepScan(sub, scan) { await fs.promises.writeFile(scanPath(sub), scan); sub.hasScan = true; }
+const readScan = sub => sub.hasScan ? fs.promises.readFile(scanPath(sub), 'utf8').catch(() => '') : '';
+function dropOldScans() {
+  for (const s of db().submissions) if (s.hasScan && !inEditWindow(s)) { delete s.hasScan; fs.promises.unlink(scanPath(s)).catch(() => {}); }
+}
+
 app.post('/api/submissions', auth('checklists.use'), async (req, res) => {
   const b = req.body || {};
   const c = checklistHere(req, b.checklistId);
   if (!c) return bad(res, 'Checklist not found');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return bad(res, 'Pick the date of the shift');
-  if (!str(b.signedName).trim()) return bad(res, 'Type your name next to the signature');
-  if (!/^data:image\/png;base64,/.test(b.signature || '')) return bad(res, 'Please sign in the signature box');
   const mode = b.mode === 'paper' ? 'paper' : 'online';
-  const ticks = b.items || {};
   const lang = langOf(req.user);
-  const sections = c.sections.map(s => ({ title: pick(s.title, lang), items: s.items.map(i => ({ ...i, text: pick(i.text, lang), checked: mode === 'online' && !!ticks[i.id]?.checked, note: str(ticks[i.id]?.note, 1000) })) }));
-  if (mode === 'online') {
-    const missing = sections.flatMap(s => s.items).filter(i => (i.required || db().settings.requireAllItems) && !i.checked);
-    if (missing.length) return bad(res, (lang === 'de' ? 'Bitte abhaken: ' : 'Please tick: ') + missing.map(i => i.text).join(', '));
-  }
-  if (mode === 'paper' && b.scan && !/^data:image\/(png|jpe?g);base64,/.test(b.scan)) return bad(res, 'Scan must be a JPG or PNG photo');
+  const sections = fillSections(c.sections, b.items || {}, mode, lang);
+  const problem = signOffProblem(b, mode, sections, lang);
+  if (problem) return bad(res, problem);
   const sub = { id: id('s'), lang, checklistId: c.id, title: pick(c.title, lang), department: c.department, mode, date: b.date, shift: str(b.shift, 80), notes: str(b.notes, 10000),
     signedName: str(b.signedName, 120), signature: b.signature, scan: mode === 'paper' ? (b.scan || '') : '', userId: req.user.id, userName: req.user.name, createdAt: now(), sections, hotelId: homeOf(req) };
   try {
-    await submissionPdf(sub, db().settings, path.join(pdfDir(), sub.id + '.pdf'));
+    await writeSubmissionPdf(sub);
+    if (sub.scan) await keepScan(sub, sub.scan);
   } catch (e) {
     console.error(e);
     return bad(res, 'Could not create the PDF', 500);
   }
   delete sub.scan; // the scan lives inside the PDF; keep the database small
   db().submissions.push(sub);
+  dropOldScans();
   save();
   res.json({ id: sub.id });
+});
+// correct one's own signed checklist (24 hours): same items as signed, new signature, new PDF under the same record
+app.put('/api/submissions/:id', auth('checklists.use'), async (req, res) => {
+  const s = db().submissions.find(x => x.id === req.params.id);
+  if (!s || !maySee(req, s)) return bad(res, 'Not found', 404);
+  if (s.userId !== req.user.id) return bad(res, 'You can only edit checklists you signed yourself', 403);
+  if (!inEditWindow(s)) return bad(res, 'A signed checklist can only be edited for 24 hours', 403);
+  const b = req.body || {};
+  // the checklist may have been changed or deleted since: the signed copy stays the basis
+  const sections = fillSections(s.sections, b.items || {}, s.mode, s.lang);
+  const problem = signOffProblem(b, s.mode, sections, langOf(req.user));
+  if (problem) return bad(res, problem);
+  const next = { ...s, date: b.date, shift: str(b.shift, 80), notes: str(b.notes, 10000), signedName: str(b.signedName, 120), signature: b.signature, sections, editedAt: now() };
+  try {
+    const newScan = s.mode === 'paper' ? b.scan || '' : '';
+    await writeSubmissionPdf({ ...next, scan: newScan || await readScan(s) });
+    if (newScan) await keepScan(next, newScan);
+  } catch (e) {
+    console.error(e);
+    return bad(res, 'Could not create the PDF', 500);
+  }
+  // only the edited fields: a colleague may have confirmed the takeover while the PDF was written
+  for (const k of ['date', 'shift', 'notes', 'signedName', 'signature', 'sections', 'editedAt', 'hasScan']) if (next[k] !== undefined) s[k] = next[k];
+  look.reset(); // the shift date is part of the lookup index
+  save();
+  res.json({ id: s.id });
 });
 app.get('/api/submissions', auth(), (req, res) => {
   const { checklistId, userId, from, to, q } = req.query;
   // without history.view people only see what they signed themselves
   let list = (can(req.user, 'history.view') ? db().submissions : db().submissions.filter(s => s.userId === req.user.id)).filter(s => recordHere(req.hotel, s.hotelId));
+  if (req.query.editable) list = list.filter(s => mayEditSubmission(req.user, s));
   if (checklistId) list = list.filter(s => s.checklistId === checklistId);
   if (userId) list = list.filter(s => s.userId === userId);
   if (from) list = list.filter(s => s.date >= from);
@@ -1180,7 +1234,7 @@ app.get('/api/submissions', auth(), (req, res) => {
   if (q) { const n = String(q).toLowerCase(); list = list.filter(s => (s.notes + ' ' + s.signedName + ' ' + s.title).toLowerCase().includes(n)); }
   res.json(list.slice().sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map(s => {
     const items = s.sections.flatMap(x => x.items);
-    return { id: s.id, checklistId: s.checklistId, title: s.title, department: s.department, hotelName: hotelName(s.hotelId), date: s.date, shift: s.shift, mode: s.mode, userName: s.userName, signedName: s.signedName, createdAt: s.createdAt,
+    return { id: s.id, checklistId: s.checklistId, title: s.title, department: s.department, hotelName: hotelName(s.hotelId), date: s.date, shift: s.shift, mode: s.mode, userName: s.userName, signedName: s.signedName, createdAt: s.createdAt, editedAt: s.editedAt || '', editable: mayEditSubmission(req.user, s),
       ticked: items.filter(i => i.checked).length, total: items.length, notes: s.notes };
   }));
 });

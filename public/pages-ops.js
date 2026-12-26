@@ -1,14 +1,19 @@
 /* Pages: checklists (fill online or on paper, sign off) and shift history (PDFs) */
 
 route('checklists', async (page, cid, sub) => {
+  if (cid === 'signed') return checklistRun(page, null, sub); // correct one's own signed checklist
   if (cid === 'new' || sub === 'edit') return checklistEdit(page, cid === 'new' ? null : cid);
   if (cid) return checklistRun(page, cid);
-  const list = await GET('/api/checklists');
+  const [list, recent] = await Promise.all([GET('/api/checklists'), can('checklists.use') ? GET('/api/submissions?editable=1').catch(() => []) : []]);
   const deps = ['', ...new Set(list.map(c => c.department).filter(Boolean))];
   let dep = S.me.department && deps.includes(S.me.department) ? S.me.department : '';
   page.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>Checklists</h1><p>Tick items off here, or print a paper copy and fill it in by hand. Either way, you sign off at the end and a PDF is saved to the shift history.</p></div>
       ${isEditor() ? '<a class="btn primary" href="#/checklists/new" data-tour="checklist-new">+ New checklist</a>' : ''}</div>
+    ${recent.length ? `<div class="card" id="recent" style="margin-bottom:18px"><h3>${t('Signed by you in the last 24 hours')}</h3>
+      <p class="muted small" style="margin:4px 0 10px">${t('Something wrong or forgotten? You can still edit these. After 24 hours the record is final.')}</p>
+      <div class="list">${recent.map(s => `<div class="li"><div class="grow"><div class="t" data-notr>${esc(s.title)}</div><div class="s">${fmtTime(s.createdAt)}${s.shift ? ' · ' + esc(s.shift) : ''}${s.editedAt ? ' · ' + t('edited') : ''}</div></div>
+        <a class="btn ghost sm" href="${fileUrl(`/api/submissions/${s.id}/pdf`)}" target="_blank">PDF</a><a class="btn sm" href="#/checklists/signed/${s.id}">${t('Edit')}</a></div>`).join('')}</div></div>` : ''}
     <div class="tabs" id="dt" style="margin-bottom:16px"></div><div id="cl"></div></div>`;
   const draw = () => {
     $('#dt').innerHTML = deps.map(d => `<button class="${d === dep ? 'on' : ''}" data-d="${esc(d)}">${esc(d || 'All')}</button>`).join('');
@@ -25,20 +30,24 @@ route('checklists', async (page, cid, sub) => {
   draw();
 });
 
-async function checklistRun(page, cid) {
-  const c = await GET('/api/checklists/' + cid);
+/** Fill in a checklist and sign it. With editId: correct one's own signed checklist (allowed for 24 hours). */
+async function checklistRun(page, cid, editId) {
+  const rec = editId ? await GET('/api/submissions/' + editId) : null;
+  // the signed copy is the basis, even if the checklist itself was changed since
+  const c = rec ? { title: rec.title, description: '', sections: rec.sections } : await GET('/api/checklists/' + cid);
   const key = `hh-draft-${cid}-${S.me.id}`;
-  const saved = JSON.parse(localStorage.getItem(key) || 'null') || {};
+  const saved = rec ? { ...rec, items: Object.fromEntries(rec.sections.flatMap(s => s.items).map(i => [i.id, { checked: i.checked, note: i.note }])) }
+    : JSON.parse(localStorage.getItem(key) || 'null') || {};
   const st = { mode: saved.mode || 'online', items: saved.items || {}, notes: saved.notes || '', date: saved.date || today(), shift: saved.shift ?? (c.shift || ''), scan: '' };
-  const persist = () => localStorage.setItem(key, JSON.stringify({ mode: st.mode, items: st.items, notes: st.notes, date: st.date, shift: st.shift }));
+  const persist = () => rec || localStorage.setItem(key, JSON.stringify({ mode: st.mode, items: st.items, notes: st.notes, date: st.date, shift: st.shift }));
   const all = c.sections.flatMap(s => s.items);
   const reqAll = S.settings.requireAllItems;
 
   page.innerHTML = `<div class="page narrow">
     <div class="crumbs"><a href="#/checklists">Checklists</a> / ${esc(L(c.title))}</div>
     ${c.trainer ? `<div class="help" style="margin-bottom:14px">${t('Trainer sign-off: the trainer ticks each point once the trainee has shown it, then both sign. Use the notes box for the trainee name and results.')}</div>` : ''}
-    <div class="page-head"><div><h1>${esc(L(c.title))}</h1><p>${esc(L(c.description))}</p></div>${isEditor() ? `<a class="btn sm" href="#/checklists/${cid}/edit">Edit</a>` : ''}</div>
-    <div class="row between" style="margin-bottom:16px"><div class="tabs" data-tour="checklist-mode"><button data-m="online">Tick off online</button><button data-m="paper">Fill in on paper</button></div>
+    <div class="page-head"><div><h1>${esc(L(c.title))}</h1><p>${rec ? t('Signed on {0}. Change what is needed and sign again – the PDF is replaced.', fmtTime(rec.createdAt)) : esc(L(c.description))}</p></div>${isEditor() && !rec ? `<a class="btn sm" href="#/checklists/${cid}/edit">Edit</a>` : ''}</div>
+    <div class="row between" style="margin-bottom:16px"><div class="tabs${rec ? ' hidden' : ''}" data-tour="checklist-mode"><button data-m="online">Tick off online</button><button data-m="paper">Fill in on paper</button></div>
       <span class="muted small" id="cnt"></span></div>
     <div id="body"></div>
     ${c.widget ? `<div class="section" data-widget="${c.widget}"></div>` : ''}
@@ -73,7 +82,10 @@ async function checklistRun(page, cid) {
       $('#clear').onclick = () => { st.items = {}; persist(); drawBody(); };
       if (!jumped) { jumped = true; jumpToHit($('#body')); }
     } else {
-      $('#body').innerHTML = `<div class="card stack">
+      $('#body').innerHTML = rec ? `<div class="card stack"><h3>${t('Photo of the paper checklist')}</h3>
+        <p class="muted small" style="margin:0">${rec.hasScan ? t('The photo you added is kept. Add a new one only to replace it.') : t('No photo is stored. If the paper copy had one, please add it again.')}</p>
+        <div><label class="btn"><input type="file" accept="image/*" capture="environment" id="scan" hidden>${t('Add photo')}</label> <span id="scanname" class="muted small"></span>
+          <img id="scanprev" class="hidden" style="display:block;max-width:220px;margin-top:10px;border-radius:8px;border:1px solid var(--line)"></div></div>` : `<div class="card stack">
         <div class="row" style="gap:14px;align-items:flex-start"><span style="font-size:28px">1</span><div style="flex:1"><h3>Print a blank copy</h3><p class="muted small" style="margin:4px 0 8px">Fill it in by hand during your shift.</p><a class="btn" href="${fileUrl(`/api/checklists/${cid}/blank.pdf?lang=${LANG()}`)}" target="_blank">Open printable PDF</a></div></div>
         <div class="row" style="gap:14px;align-items:flex-start"><span style="font-size:28px">2</span><div style="flex:1"><h3>Photograph or scan it <span class="muted small">(optional, recommended)</span></h3><p class="muted small" style="margin:4px 0 8px">The photo is attached to the PDF in the history.</p>
           <label class="btn"><input type="file" accept="image/*" capture="environment" id="scan" hidden>Add photo</label> <span id="scanname" class="muted small"></span>
@@ -112,12 +124,12 @@ async function checklistRun(page, cid) {
     const p = modal('Sign off', `<div class="stack">
       <div class="card" style="padding:12px 14px;background:#fafafa"><div class="row between"><b>${esc(L(c.title))}</b><span class="muted small">${fmtDate(st.date)}${st.shift ? ' · ' + esc(st.shift) : ''}</span></div>
       <div class="muted small" style="margin-top:4px">${st.mode === 'online' ? t('{0} of {1} items ticked', ticked, all.length) : t('Completed on paper') + (st.scan ? ' · ' + t('photo attached') : '')}${st.notes ? ' · ' + t('notes added') : ''}</div></div>
-      <label class="f"><span>Your full name</span><input type="text" id="sg-name" value="${esc(S.me.name)}"></label>
+      <label class="f"><span>Your full name</span><input type="text" id="sg-name" value="${esc(rec ? rec.signedName : S.me.name)}"></label>
       <div class="f"><span style="display:block;font-weight:550;font-size:13px;margin-bottom:6px">Signature</span><div id="sg-pad"></div></div>
       <p class="muted small" style="margin:0">By signing you confirm the checklist above is accurate. A PDF record will be saved with your name, the date and time.</p></div>`,
     { actions: [{ label: 'Cancel' }, { label: 'Sign & save PDF', primary: true, onClick: async b => {
       if (pad.isEmpty()) { $('#sg-pad', b).scrollIntoView({ block: 'center', behavior: 'smooth' }); throw new Error('Please sign in the box'); }
-      const r = await POST('/api/submissions', { checklistId: cid, mode: st.mode, items: st.items, notes: st.notes, date: st.date, shift: st.shift, signedName: $('#sg-name', b).value, signature: pad.toDataURL(), scan: st.scan || undefined });
+      const r = await (rec ? PUT : POST)('/api/submissions' + (rec ? '/' + rec.id : ''), { checklistId: cid || undefined, mode: st.mode, items: st.items, notes: st.notes, date: st.date, shift: st.shift, signedName: $('#sg-name', b).value, signature: pad.toDataURL(), scan: st.scan || undefined });
       return r;
     } }] });
     pad = signaturePad($('#sg-pad', modal.last));
