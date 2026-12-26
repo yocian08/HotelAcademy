@@ -59,7 +59,7 @@ Object.assign(DE, {
   'Changed settings': 'Einstellungen geändert', 'Changed website & demo settings': 'Website- & Demo-Einstellungen geändert', 'Reset the demo': 'Demo zurückgesetzt', 'Loaded a template': 'Vorlage geladen', 'Imported content': 'Inhalte importiert',
   'Created a wiki page': 'Wiki-Seite erstellt', 'Edited a wiki page': 'Wiki-Seite bearbeitet', 'Deleted a wiki page': 'Wiki-Seite gelöscht', 'Confirmed reading a page': 'Lesen einer Seite bestätigt',
   'Created a course': 'Kurs erstellt', 'Edited a course': 'Kurs bearbeitet', 'Deleted a course': 'Kurs gelöscht', 'Took an exam': 'Prüfung abgelegt', 'Created a checklist': 'Checkliste erstellt', 'Edited a checklist': 'Checkliste bearbeitet',
-  'Deleted a checklist': 'Checkliste gelöscht', 'Signed off a checklist': 'Checkliste abgezeichnet', 'Changed an onboarding plan': 'Einarbeitungsplan geändert', 'Changed a guided tour': 'Geführte Tour geändert',
+  'Deleted a checklist': 'Checkliste gelöscht', 'Signed off a checklist': 'Checkliste abgezeichnet', 'Edited a signed checklist': 'Abgezeichnete Checkliste bearbeitet', 'Changed an onboarding plan': 'Einarbeitungsplan geändert', 'Changed a guided tour': 'Geführte Tour geändert',
   'Changed a competency status': 'Kompetenzstatus geändert', 'Changed the competency list': 'Kompetenzliste geändert', 'Approved or withdrew a qualification': 'Qualifikation freigegeben oder zurückgezogen',
   'Created a daily task list': 'Tagesaufgaben erstellt', 'Updated a daily task list': 'Tagesaufgaben aktualisiert', 'Deleted a daily task list': 'Tagesaufgaben gelöscht', 'Uploaded a file': 'Datei hochgeladen',
   'Posted or changed a thread': 'Forumsbeitrag gepostet oder geändert', 'Ticked an onboarding task': 'Einarbeitungsaufgabe abgehakt',
